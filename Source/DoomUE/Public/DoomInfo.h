@@ -111,7 +111,7 @@ struct DOOMUE_API FDoomThingDef
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body", meta = (Bitmask, BitmaskEnum = "/Script/DoomUE.EDoomThingFlagBits"))
 	int32 Flags = 0;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (DisplayName = "Attack Kind"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (DisplayName = "Attack Kind", ScriptName = "AttackKind"))
 	EDoomAttack Attack_ = EDoomAttack::None;
 	/** FDoomProjectileDef name for missile attacks. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")

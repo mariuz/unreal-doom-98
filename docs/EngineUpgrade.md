@@ -150,7 +150,28 @@ Enhanced Input and Dynamic Mesh plugins, and `Engine/Config`.
     picture otherwise (floors and walls textured): Lumen's lighting, as with the known 5.8 failure
     on this machine. Approve a 5.9 image only after comparing on the machine that approved the
     current one.
-  * Steps 7 to 9 of the checklist: `-perftest`, a packaged build, a hand play.
+  * Step 9 of the checklist: a hand play.
+* **Performance** (step 7, `-perftest` at 960x540 with vsync and the frame cap off, on a GTX 950
+  with 2 GB). 5.8 ran in a worktree at the last 5.8 commit, and the engines took turns run by run:
+  a single run is not enough here, since the first matrix had 5.9 up to twice as slow in places and
+  the runs back to back showed the same numbers. Median frame, monsters asleep / awake:
+
+  | E1M1 | 5.8 | 5.9 |
+  |---|---|---|
+  | Classic | 3.2–3.8 / 3.9–4.4 ms | 3.4 / 4.2–4.3 ms |
+  | Modern, SM6 | 46.7–52.4 / 48.2–55.1 ms | 51.8 / 52.6–54.1 ms |
+  | Modern, SM5 | 13.4–13.5 / 15.4–15.5 ms | 13.2–13.7 / 15.5–16.2 ms |
+
+  MAP29 (one run each): classic 3.2 / 8.2 ms on 5.8 and 4.2 / 9.2 ms on 5.9; SM5 19.0 / 21.1 and
+  19.9 / 21.3 ms; SM6 67 / 89 and 58 / 76 ms. So 5.9 runs as fast as 5.8, within the run-to-run
+  noise. On this card SM6 is about 3.5 times slower than SM5.
+* **Packaged build** (step 8, `Tools\package.bat`): bakes, builds, cooks and stages in about
+  10 minutes with no errors (1.3 GB). E1M1 plays in both renderers with no ensures, and the modern
+  renderer draws the static chunk from 18 baked Nanite tiles. On a 2 GB card the modern renderer
+  shows "Video memory has been exhausted" (about 1.9 GB over budget; 5.8 shows it too, with 1.7 GB,
+  and also a virtual shadow map queue overflow that 5.9 no longer has). The cook's one project
+  warning, `DoomThingDef.Attack` and `Attack_` sharing the Python name `attack`, is fixed: `Attack_`
+  is `attack_kind` to Python (`ScriptName`).
 * **The switch** (step 10, `engine/5.9`): `EngineAssociation` 5.9, the default engine folder in
   `Tools/*.bat`, the README and AGENTS.md; the 71 generated assets as 5.9 regenerated them.
 

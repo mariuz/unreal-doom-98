@@ -44,14 +44,15 @@ Pascal port, mariuz/castle-doom, is the reference for map geometry (E1M1: 682 su
 ```
 
 ```bash
-Tools/run_tests.bat DoomUE -NullRHI
+Tools/run_tests.bat DoomUE
 ```
 
 * **Tests:** 51 automation tests (see [docs/Testing.md](docs/Testing.md)): 18 for maps, patches, collision,
   the game, the editor and the screenshots, 29 `DoomUE.PlayTest.<step>` and 4 `DoomUE.Input` key-press
   tests, all passing at the time of writing.
   * Run them before merging.
-  * Run without `-NullRHI` when rendering changes: that also compares the screenshots.
+  * Run them with rendering (no `-NullRHI`): headless, the key-press tests, `PlayTest.automap`,
+    `PlayTest.commonui` and `Render.ModernQuality` fail on 5.8 and 5.9 alike, and the screenshots skip.
   * The `-savetest`, `-exittest`, `-patchtest` and similar switches still work in `-game` runs.
   * `-playtest` (with `-warp`) is the scripted play-through of the interactive features: run it on
     E1M1 (and Freedoom 2's MAP01) after gameplay changes; every step should PASS or SKIP. Its steps
@@ -247,6 +248,8 @@ Tools/run_tests.bat DoomUE -NullRHI
 ## Where things stand
 
 * **Done, newest first:**
+  * the 5.9 follow-ups: `-perftest` on 5.9 against 5.8 (the same, measured in turns on a GTX 950)
+    and a packaged build that plays ([docs/EngineUpgrade.md](docs/EngineUpgrade.md), "The 5.9.0 run");
   * Unreal Engine 5.9 (`engine/5.9`): `EngineAssociation`, the tools' default engine, assets
     regenerated with 5.9; its fixes in `fix/ue59-compat` (menu keys, AI Assistant off, Nanite usage);
   * `UDoomWorld::MovePlane` returns `EPlaneMove` (`Moving`, `Arrived`, `Blocked`);
