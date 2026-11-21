@@ -820,7 +820,9 @@ Low-resolution classic mode (`feature/classic-lowres`): **Options > Pixels** (FU
 320X200; `-pixels=200`) draws the classic 3D view at that many rows (`r.ScreenPercentage` from the
 window's height, updated each frame so a resize keeps it) and scales it up with nearest-neighbour
 filtering (`r.Upscale.Quality 0`). The status bar, weapon and menus draw afterwards at the window's
-resolution. The modern renderer and the end of the game bring the project's values back.
+resolution, but their graphics are Doom's own 320x200 art, so at 320X200 their pixels are already
+the 3D view's size (checked on the approved 1080p image; on 16:9 their grid sits a fraction of a
+pixel sideways from the view's, which doesn't show). The modern renderer and the end of the game bring the project's values back.
 `DoomUE.Render.E1M1Classic200` compares the 320x200 view with its approved image, and
 `DoomUE.Input.MenuKeys` steps the Pixels row with the keys. The key tests now also hold off the real
 mouse while they run: the pointer moving over the editor window hovered menu rows and chose them.
@@ -852,7 +854,6 @@ Not done yet (roughly in priority order):
    * **CI**: a BuildGraph script (or a GitHub Actions runner with the engine) that builds both modules, runs `Tools/run_tests.bat` (with a GPU: 7 tests fail without one, see [docs/Testing.md](docs/Testing.md)) and the `-nodetest` / `-wadtest` / `-gentest` checks on every push.
    * **UI framework, the rest**: the game's menu runs on CommonUI now; the in-game map editor's panels are still plain UMG built in code (CommonUI buttons would give them gamepad navigation).
 7. **Rendering**:
-   * **The status bar and weapon at the low resolution too**: Options > Pixels lowers the 3D view only; the HUD (canvas) stays sharp at the window's resolution.
    * **MegaLights for the modern renderer**: projectiles, explosions, the muzzle flash and lamps are all shadow-casting point lights, and a slaughter map has dozens at once; MegaLights is made for many shadowed lights at a steady cost. Measure on MAP29 first.
    * **Make SM6 pay off**: the tiles are Nanite now, but SM6 is slower than SM5 on a GTX 1660 Ti (E1M1 modern frame 12.3 ms against 7.7). Virtual shadow maps suffer from the non-Nanite parts: give the moving chunks and sprites cheaper shadows (or none), try `r.Shadow.Virtual.Cache`, and measure Nanite against `r.Nanite 0` again; if SM6 stays slower, default the modern renderer to SM5 and keep SM6 opt-in. On a GTX 950 (2 GB) SM6 is about 3.5 times slower than SM5 on E1M1 (47-52 ms against 13.5), and SM6 runs out of video memory there. The quality presets showed the limit is the render thread (10-17 ms on SM6, against a 4-10 ms GPU): profile it with Unreal Insights first.
    * **Shader warm-up for packaged builds**: a bundled PSO cache (and PSO precaching for the generated materials and Niagara effects), so the first rocket or explosion doesn't hitch.
