@@ -825,6 +825,10 @@ resolution. The modern renderer and the end of the game bring the project's valu
 `DoomUE.Input.MenuKeys` steps the Pixels row with the keys. The key tests now also hold off the real
 mouse while they run: the pointer moving over the editor window hovered menu rows and chose them.
 
+The modern sky (`fix/modern-sky`): the sky is unlit, and the modern view's exposure bias of +1
+doubled it, so Freedoom's pale SKY1 burned out to white (E1M3). `M_DoomSky` now halves its colour
+in modern, and the clouds and hills show as in classic.
+
 Not done yet (roughly in priority order):
 
 1. **A hand play-through**: the keys are tested now (`DoomUE.Input`), but feel (mouse, gamepad, HUD
@@ -852,7 +856,6 @@ Not done yet (roughly in priority order):
    * **MegaLights for the modern renderer**: projectiles, explosions, the muzzle flash and lamps are all shadow-casting point lights, and a slaughter map has dozens at once; MegaLights is made for many shadowed lights at a steady cost. Measure on MAP29 first.
    * **Make SM6 pay off**: the tiles are Nanite now, but SM6 is slower than SM5 on a GTX 1660 Ti (E1M1 modern frame 12.3 ms against 7.7). Virtual shadow maps suffer from the non-Nanite parts: give the moving chunks and sprites cheaper shadows (or none), try `r.Shadow.Virtual.Cache`, and measure Nanite against `r.Nanite 0` again; if SM6 stays slower, default the modern renderer to SM5 and keep SM6 opt-in. On a GTX 950 (2 GB) SM6 is about 3.5 times slower than SM5 on E1M1 (47-52 ms against 13.5), and SM6 runs out of video memory there. The quality presets showed the limit is the render thread (10-17 ms on SM6, against a 4-10 ms GPU): profile it with Unreal Insights first.
    * **Shader warm-up for packaged builds**: a bundled PSO cache (and PSO precaching for the generated materials and Niagara effects), so the first rocket or explosion doesn't hitch.
-   * **E1M3's sky**: the modern renderer shows a white open sky there (with or without baked tiles).
    * **The play-test's last 7 commercial maps**: TNT MAP10, two mancubus corpses end up thousands of units under the map after the renderer switch (the `renderer` step there also sees the player moved 8 units); monsters with free directions that neither walk nor attack in `chase` (Plutonia MAP03 and MAP07, Doom II MAP13); Doom II MAP16's 20 imps behind monster-only teleporters never come through; SMART flyers (pain elementals, cacodemons) drift off their paths on TNT MAP28; TNT MAP11's lift corpse stops 32 units above the lowered floor.
 8. **Future engine versions**:
    * **Fewer custom HLSL nodes**: the generated materials use 22 `UMaterialExpressionCustom` nodes, the part most likely to break across engine versions and with Substrate; standard nodes or material functions where possible, and the generator checked with Substrate on.

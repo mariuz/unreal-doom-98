@@ -248,6 +248,8 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * the modern sky: `M_DoomSky` halves its colour in modern to cancel the view's +1 exposure bias
+    (E1M3's pale sky burned out to white);
   * the 5.9 follow-ups: `-perftest` on 5.9 against 5.8 (the same, measured in turns on a GTX 950)
     and a packaged build that plays ([docs/EngineUpgrade.md](docs/EngineUpgrade.md), "The 5.9.0 run");
   * Unreal Engine 5.9 (`engine/5.9`): `EngineAssociation`, the tools' default engine, assets
