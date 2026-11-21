@@ -16,12 +16,15 @@ Tools/run_tests.bat DoomUE -NullRHI
 ```
 
 The first command runs everything, the screenshot comparisons included. The second needs no GPU;
-the `DoomUE.Render` tests then skip with a warning. A group name runs only that group, for example
+the `DoomUE.Render` tests then skip with a warning, but 7 others fail: the four `DoomUE.Input` key
+tests (no key reaches the game without a renderer), `PlayTest.automap`, `PlayTest.commonui` and
+`Render.ModernQuality` (measured on 5.8 and 5.9 alike). Use it for a quick check of the rest, and
+the first command before a merge. A group name runs only that group, for example
 `Tools/run_tests.bat DoomUE.Game`. The script exits non-zero when any test fails, and writes an
 HTML and JSON report to `Saved/Automation/Report`. Directly:
 
 ```bash
-"C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe" DoomUE.uproject -ExecCmds="Automation RunTests DoomUE; Quit" -unattended -nopause -NullRHI -testexit="Automation Test Queue Empty" -ReportExportPath=Saved/Automation/Report
+"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor.exe" DoomUE.uproject -ExecCmds="Automation RunTests DoomUE; Quit" -unattended -nopause -NullRHI -testexit="Automation Test Queue Empty" -ReportExportPath=Saved/Automation/Report
 ```
 
 ## The tests
