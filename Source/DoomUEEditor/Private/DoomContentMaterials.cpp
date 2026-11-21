@@ -402,7 +402,9 @@ else if (doomLevel >= 0.0)
 		Wire(Fixed, TEXT(""), SkyLevel, TEXT("Fixed"));
 		UMaterialExpression* Exact = PaletteExact(M, MPC, UV, SkyLevel, Out, ColorDefault, LinearDefaultTex, 300, 300, true);
 		UMaterialExpressionCollectionParameter* Modern = Global(M, MPC, 300, 600, TEXT("Modern"));
-		UMaterialExpressionCustom* Final = Custom(M, 550, 100, TEXT("SkySelect"), TEXT("return Modern > 0.5 ? Lit : Classic;"),
+		// modern: the view's exposure bias is +1 (UDoomWorld::SetupEnvironment) and the sky is unlit, so
+		// half its colour shows the texture's own; at full, Freedoom's pale SKY1 burned out to white (E1M3)
+		UMaterialExpressionCustom* Final = Custom(M, 550, 100, TEXT("SkySelect"), TEXT("return Modern > 0.5 ? Lit * 0.5 : Classic;"),
 			CMOT_Float3, { TEXT("Lit"), TEXT("Classic"), TEXT("Modern") });
 		WireIndex(Out, 0, Final, TEXT("Lit"));
 		WireIndex(Exact, 0, Final, TEXT("Classic"));
