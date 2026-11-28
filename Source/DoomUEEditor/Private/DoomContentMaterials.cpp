@@ -135,7 +135,10 @@ else if (doomLevel >= 0.0)
 	// panels made here from the pixel's place in the map, not with the WAD's texture: seams, bevels
 	// lit from above, bolts, the padding's rounded inset. It replaces c, the colour Doom's light
 	// then shades. Detail fades where a panel is only a few pixels wide.
+	// Roles 8 to 10 draw what glows or flows (a liquid in Tint98's colour, a console of screens, a
+	// light panel in Tint98's light) and give glow98, light of their own that the code after adds.
 	const TCHAR* Surface98HLSL = TEXT(R"(
+float3 glow98 = float3(0.0, 0.0, 0.0);
 if (L98 > 0.5 && Role98 > 0.5)
 {
 	float3 sg = cross(ddx(WP), ddy(WP));
@@ -163,8 +166,8 @@ if (L98 > 0.5 && Role98 > 0.5)
 	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.17, 0.165, 0.155); bolts = 0.0; bevel = 0.12; }
 	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.21, 0.125, 0.04); }
 	float ribbed = 0.0, rocky = 0.0;
-	if (Role98 > 6.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065); }
-	else if (Role98 > 5.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.13, 0.145, 0.165); }
+	if (Role98 > 6.5 && Role98 < 7.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065); }
+	else if (Role98 > 5.5 && Role98 < 6.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.13, 0.145, 0.165); }
 	float2 q = st / cell;
 	if (Role98 > 2.5 && Role98 < 3.5) q.x += 0.5 * fmod(abs(floor(q.y)), 2.0);
 	float2 id = floor(q);
@@ -217,6 +220,46 @@ if (L98 > 0.5 && Role98 > 0.5)
 		// a floor: a yellow line along every fourth row of plates
 		float row = fmod(abs(id.y), 4.0);
 		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.5, 0.33, 0.02), 0.75 * fade);
+	}
+	if (Role98 > 7.5)
+	{
+		float t98 = Tic / 35.0;
+		if (Role98 > 9.5)
+		{
+			// a light panel: a grey frame around strips of light
+			float2 lp = frac(st / float2(32.0, 16.0));
+			float strip = step(0.1, lp.x) * step(lp.x, 0.9) * step(0.24, lp.y) * step(lp.y, 0.76);
+			col = lerp(float3(0.1, 0.105, 0.11), Tint98 * 0.9, strip);
+			glow98 = Tint98 * 0.8 * strip;
+		}
+		else if (Role98 > 8.5)
+		{
+			// a console: dark casing with a screen in most cells, each with its own lines and blink
+			float2 cq = st / 32.0;
+			float2 ci = floor(cq);
+			float2 cf = cq - ci;
+			float ch = frac(sin(dot(ci, float2(41.3, 289.1))) * 43758.5453);
+			float inside = step(0.12, cf.x) * step(cf.x, 0.88) * step(0.15, cf.y) * step(cf.y, 0.85);
+			col = float3(0.03, 0.033, 0.04) * (0.8 + 0.4 * ch);
+			col *= lerp(1.0, lerp(0.4, 1.0, smoothstep(0.5, 1.5, min(min(cf.x, 1.0 - cf.x), min(cf.y, 1.0 - cf.y)) * 32.0)), fade);
+			if (ch > 0.3)
+			{
+				float row = floor(cf.y * 7.0);
+				float typed = step(0.4, frac(cf.y * 7.0)) * step(cf.x, 0.2 + 0.6 * frac(ch * 13.0 + row * 0.31));
+				float blink = 0.75 + 0.25 * sin(t98 * (2.0 + ch * 5.0) + ch * 40.0);
+				float3 screen = ch > 0.75 ? float3(0.1, 0.8, 0.25) : float3(0.08, 0.4, 0.95);
+				glow98 = screen * inside * (0.12 + 0.75 * typed * fade) * blink;
+				col = lerp(col, float3(0.005, 0.01, 0.02), inside);
+			}
+		}
+		else
+		{
+			// a liquid: slow ripples in its own colour; down a wall it falls
+			float2 lq = st + (level ? float2(0.0, 0.0) : float2(0.0, t98 * 26.0));
+			float wave = sin(lq.x / 9.0 + t98 * 1.1) * sin(lq.y / 11.0 - t98 * 0.8) + 0.6 * sin((lq.x + lq.y) / 17.0 + t98 * 1.6);
+			col = Tint98 * (0.34 + 0.12 * wave);
+			glow98 = Tint98 * 0.04 * (1.0 + wave);
+		}
 	}
 	if (Mark > 0.25 && Mark < 0.75)
 	{
@@ -523,15 +566,22 @@ if (L98 > 0.5 && Role98 > 0.5)
 		else
 		{
 			Code = FString(TEXT("float3 c = TexRGBA.rgb;\nfloat Fake = UV1.y;\nfloat Offset98 = 1.0;\nfloat Light = LightRGB.r * 255.0 + Fake;\n"))
-				+ Light98HLSL + Surface98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
+				+ Light98HLSL + Surface98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc + (Fixed < 0.0 ? glow98 : float3(0.0, 0.0, 0.0));");
 		}
 		// the modern renderer with '98's built surfaces (the Look98 global, -look98): the same panels
 		// as the base colour of a lit material, under Lumen and the map's real lights
 		UMaterialExpressionCustom* LitBase = nullptr;
 		if (bModern)
 		{
-			LitBase = Custom(M, -580, -480, TEXT("Surface98Lit"), FString(TEXT("float3 c = TexRGB;\n")) + Surface98HLSL + TEXT("return c;"), CMOT_Float3,
-				{ TEXT("TexRGB"), TEXT("WP"), TEXT("L98"), TEXT("Role98"), TEXT("Scale"), TEXT("Mark") });
+			LitBase = Custom(M, -580, -480, TEXT("Surface98Lit"), FString(TEXT("float3 c = TexRGB;\n")) + Surface98HLSL + TEXT("return c + glow98;"), CMOT_Float3,
+				{ TEXT("TexRGB"), TEXT("WP"), TEXT("L98"), TEXT("Role98"), TEXT("Scale"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic") });
+			{
+				UMaterialExpressionVectorParameter* Tint = Expr<UMaterialExpressionVectorParameter>(M, -800, -360);
+				Tint->ParameterName = TEXT("Tint98");
+				Tint->DefaultValue = FLinearColor::White;
+				WireIndex(Tint, 0, LitBase, TEXT("Tint98"));
+				Wire(Tic, TEXT(""), LitBase, TEXT("Tic"));
+			}
 			Wire(Tex, TEXT("RGB"), LitBase, TEXT("TexRGB"));
 			WireIndex(Expr<UMaterialExpressionWorldPosition>(M, -800, -600), 0, LitBase, TEXT("WP"));
 			Wire(Global(M, MPC, -800, -520, TEXT("Look98")), TEXT(""), LitBase, TEXT("L98"));
@@ -544,9 +594,14 @@ if (L98 > 0.5 && Role98 > 0.5)
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
 			: Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"),
-					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98"), TEXT("Mark") });
+					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic") });
 		if (!bModern)
 		{
+			UMaterialExpressionVectorParameter* Tint = Expr<UMaterialExpressionVectorParameter>(M, -800, 1600);
+			Tint->ParameterName = TEXT("Tint98");
+			Tint->DefaultValue = FLinearColor::White;
+			WireIndex(Tint, 0, Shade, TEXT("Tint98"));
+			Wire(Tic, TEXT(""), Shade, TEXT("Tic"));
 			WireIndex(VC, 2, Shade, TEXT("Mark")); // the vertex colour's green: '98's detail marks hazard-striped faces
 			WireLight98(M, MPC, Shade, LinearDefaultTex, -800, 900);
 			Wire(Scalar(M, -800, 1500, TEXT("Role98"), 0.f), TEXT(""), Shade, TEXT("Role98"));

@@ -238,7 +238,9 @@ Tools/run_tests.bat DoomUE
   only by `UDoomWorld::IsLook98Lit`; with it off the modern renderer must look as before
   (`E1M1Modern`). Code that is part of the look asks `IsLook98()` ('98, or modern with the lit
   look), not `IsDoom98()`, which is only the classic pipeline's state (the light sheet, FXAA, the
-  post-process). Roles: 1-4 the wall roles, 5 plates, 6 doors, 7 rock.
+  post-process). Roles: 1-4 the wall roles, 5 plates, 6 doors, 7 rock, 8 liquids, 9 consoles, 10 light
+  panels (the last three add `glow98`; `Tint98` is their colour). Options > Renderer has four
+  states now (CLASSIC, MODERN, '98, '98 LIT); '98 LIT is `bDoom98LitLook` with the modern renderer.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -321,6 +323,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M11, liquids, consoles and light panels as built surfaces (`Tint98`, `glow98`), '98 LIT in Options > Renderer;
   * '98 M10, the whole look in the lit mode (`IsLook98`), door, crate and rock surfaces, FXAA, `-playtest -r98`;
   * '98 M9, signs, holographic panels, struts, railings, baked model textures, lit panels (`-modern -look98`), `role_coverage.py`;
   * '98 M8, the modern look (`Surface98HLSL` panels by role, Freedoom's names, `-retro98`, the overlay HUD, green weapons);
