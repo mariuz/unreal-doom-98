@@ -17,6 +17,7 @@
 #include "StaticMeshAttributes.h"
 #include "Misc/Crc.h"
 #include "Async/ParallelFor.h"
+#include "Doom98Detail.h"
 #if WITH_EDITOR
 #include "StaticMeshCompiler.h"
 #endif
@@ -200,6 +201,13 @@ void ADoomLevel::BeginBuild(FDoomMap& InMap, FDoomGraphics& InGfx, const TSet<in
 	SectorLightTex->UpdateResource();
 	UpdateSectorLights();
 
+	Detail98Movable = MovableSectors;
+	Detail98Heights.Reset(Map->Sectors.Num());
+	for (const FDoomSector& S : Map->Sectors)
+	{
+		Detail98Heights.Add(FVector2f(S.Floor, S.Ceiling));
+	}
+
 	// chunks: 0 = static, then one per movable sector, then one per switch line
 	Chunks.Reset();
 	Chunks.AddDefaulted();
@@ -316,6 +324,14 @@ void ADoomLevel::ClearGeometry()
 	}
 	MeshComponents.Reset();
 	BakedComponents.Reset();
+	Detail98 = nullptr; // one of MeshComponents
+	Detail98Slots.Reset();
+	Detail98Movable.Reset();
+	Detail98Heights.Reset();
+	for (int32& N : Detail98Counts)
+	{
+		N = 0;
+	}
 	BakedSignature = 0;
 	Chunks.Reset();
 	SectorChunks.Reset();
@@ -567,6 +583,50 @@ void ADoomLevel::Commit(UDynamicMeshComponent* Comp, TMap<FName, int32>& Slots, 
 	{
 		Comp->UpdateCollision(false); // one cook for the whole chunk
 	}
+}
+
+void ADoomLevel::SetDetail98(bool bShow)
+{
+	bShow = bShow && Map && Gfx && !bModern && !bEditorPreview;
+	if (bShow && !Detail98)
+	{
+		TMap<FName, FSectionData> Sections;
+		const Doom98::FDetailStats Stats = Doom98::GenerateDetail(*Map, *Gfx, Detail98Movable, Detail98Heights, Sections);
+		Detail98Counts[0] = Stats.Baseboards;
+		Detail98Counts[1] = Stats.Cornices;
+		Detail98Counts[2] = Stats.Pilasters;
+		Detail98Counts[3] = Stats.DoorFrames;
+		Detail98Counts[4] = Stats.StepNosings;
+		// no collision at all (NewMeshComponent turns it off): the game plays on Doom's walls alone
+		Detail98 = NewMeshComponent(TEXT("Detail98"), false);
+		Commit(Detail98, Detail98Slots, Sections, false);
+		int32 Triangles = 0;
+		for (const TPair<FName, FSectionData>& P : Sections)
+		{
+			Triangles += P.Value.I.Num() / 3;
+		}
+		UE_LOG(LogDoomRender, Log, TEXT("'98 detail: %d baseboards, %d cornices, %d pilasters, %d door frames, %d step nosings (%d triangles, %d textures)"),
+			Stats.Baseboards, Stats.Cornices, Stats.Pilasters, Stats.DoorFrames, Stats.StepNosings, Triangles, Sections.Num());
+	}
+	if (Detail98)
+	{
+		Detail98->SetVisibility(bShow);
+	}
+}
+
+bool ADoomLevel::IsDetail98Shown() const
+{
+	return Detail98 && Detail98->IsVisible();
+}
+
+int32 ADoomLevel::NumDetail98(int32& Baseboards, int32& Cornices, int32& Pilasters, int32& DoorFrames, int32& StepNosings) const
+{
+	Baseboards = Detail98Counts[0];
+	Cornices = Detail98Counts[1];
+	Pilasters = Detail98Counts[2];
+	DoorFrames = Detail98Counts[3];
+	StepNosings = Detail98Counts[4];
+	return Baseboards + Cornices + Pilasters + DoorFrames + StepNosings;
 }
 
 void ADoomLevel::SectorChanged(int32 Sector)

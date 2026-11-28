@@ -379,6 +379,10 @@ void UDoomWorld::ApplyDoom98()
 	{
 		PostProcess->Settings.WeightedBlendables.Array[0].Weight = bDoom98 ? 1.f : 0.f;
 	}
+	if (Level)
+	{
+		Level->SetDetail98(bDoom98);
+	}
 }
 
 void UDoomWorld::PlaySound(const FString& Name, const FVector* Location, float Volume)

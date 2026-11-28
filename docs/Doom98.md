@@ -40,18 +40,38 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 The concept's main move is making Doom's flat walls into built places: door frames with struts,
 steps with edges, wall bases and tops, pillars at corners, hazard stripes at drops. In DoomUE terms:
 
-* A **detailing pass** after `ADoomLevel` builds a map's walls: it reads linedefs and sectors
-  (`FDoomMap`) and places kit pieces as instanced static meshes. Door and lift sectors (from
-  `SpecialLines`) get frames; height changes get step trims; long walls get panel breaks every 64
-  or 128 units; convex corners get pillars.
-* **Texture roles** decide the kit: a table maps WAD texture and flat names to roles (tech panel,
-  computer, metal door, nuclear plant, hell rock, wood). LyraDoom's role materials (local, not
-  upstreamed yet, see AGENTS.md) are the starting point. Unknown textures fall back to the WAD's
-  picture, so PWADs still work.
-* Generated, not hand-placed: the pass is deterministic per map, so the tile and signature
-  machinery (`FindSavedTiles`) can bake it like the modern tiles.
-* Collision stays Doom's: detail meshes don't collide (set both `DoomMonster` and `DoomMissile`
-  responses, see AGENTS.md), so the game plays exactly as the WAD says.
+The first pass is done in M2 (`Doom98Detail.h`, `Doom98::GenerateDetail`): it reads the map's
+lines and sectors and generates trim boxes, drawn with the WAD's own textures through the classic
+world material, so Doom's sector light (flickers included) lights them and '98's bilinear sampling
+applies.
+
+| Piece | Where | Size (map units) |
+|---|---|---|
+| Baseboard | one-sided walls at least 32 long and 48 high, by the wall texture's role | 8 high, 2 deep |
+| Cornice | the same walls with the Tech role, 96 or higher, under a real ceiling (not sky) | 6 high, 2 deep |
+| Pilaster | Tech walls 192 or longer: one every 128 or so, floor to ceiling | 8 wide, 3 deep |
+| Door frame | both faces of a door (a movable sector shut in the WAD): two jambs and a lintel at the height the door opens to | 6 wide, 3 deep |
+| Step nosing | the edge of a step 4 to 24 high between floors that don't move | 2 high, 2 deep |
+
+* **Texture roles** (`Doom98::RoleOf`) decide what a wall gets, from its texture's name: Tech
+  (`STARTAN`, `BROWN`, `TEKWALL`, `GRAY`...), Metal, Masonry, Wood, or None (computers, switches,
+  doors, rock, flesh and every name the table doesn't know, so a PWAD's own textures are left
+  alone). Each role lists trim textures by vanilla name (`METAL`, `SUPPORT2`, `DOORSTOP`,
+  `SHAWN2`...); the first one the loaded WADs have is used, and a piece with none is skipped. The
+  table is code for now; it moves to the game data asset when M3 adds lights to the roles.
+* **One mesh that never collides**: `ADoomLevel::SetDetail98` builds it the first time '98 is shown
+  and hides it in classic. The game plays on Doom's walls alone: trims are at most 3 units deep, and
+  a player can stand with a shoulder inside one.
+* **Nothing on what moves**: the pass uses the floors and ceilings the WAD starts with, skips walls
+  of movable sectors and lines with a special (switches stay clear), and frames a door on its
+  neighbours' side, so no piece ever needs rebuilding.
+* Generated, not hand-placed, and the same every time for a map.
+
+On Freedoom's E1M1 this gives 84 baseboards, 52 cornices, 3 pilasters, 29 door frames and 223 step
+nosings in 3,916 triangles; on Freedoom 2's MAP01, 47, 33, 3, 12 and 157 in 2,468.
+
+Still to do here: corner pillars, hazard stripes at drops, signage, kit meshes richer than boxes,
+and baking the detail into tiles with the rest of the static chunk.
 
 ### 2. Light
 
@@ -115,8 +135,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 1. **M0, the repository**: DoomUE forked as `unreal-doom-98`, this document, the roadmap.
 2. **M1, the '98 renderer switch** (done): a third renderer in Options and `-r98`, bilinear WAD
    textures, smooth colours, 640x480, the 16-bit dither. `DoomUE.Render.E1M1Doom98` compares E1M1.
-3. **M2, texture roles and the detailing pass on E1M1**: frames, steps, trims, pillars; checked on
-   Freedoom's E1M1 and MAP01 and on a commercial IWAD.
+3. **M2, texture roles and the detailing pass** (done): baseboards, cornices, pilasters, door
+   frames and step nosings from the map's lines and sectors, on Freedoom's E1M1 and MAP01. Not yet
+   looked at on a commercial IWAD.
 4. **M3, baked light**: lightmaps on the baked tiles, coloured role lights, overbright, light grid
    for things.
 5. **M4, view models**: the pistol and shotgun first.
