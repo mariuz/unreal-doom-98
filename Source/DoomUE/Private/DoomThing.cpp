@@ -1,4 +1,5 @@
 #include "DoomThing.h"
+#include "Doom98ThingModel.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "DoomWorld.h"
@@ -102,6 +103,7 @@ void ADoomThing::InitThing(UDoomWorld* InWorld, const FDoomThingDef* InDef, floa
 	// turned to the camera in UDoomWorld's batched pass; torches and glowing items keep ticking
 	Sprite->bSleepWhenStatic = true;
 	SnapToPlanes();
+	UDoom98ThingModel::Attach(*this); // '98: a model for the kinds that have one
 
 	const bool bGlows = Def->LightColor.A > 0 || (Def->Flags & EThingFlag::FullBright);
 	if (DoomWorld->IsModern() && bGlows)

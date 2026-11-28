@@ -250,6 +250,10 @@ Tools/run_tests.bat DoomUE
   no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
   `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
   hide things behind them.
+* **A new thing model is a row in `PROPS`** (`make_models.py`, built about a metre tall) and its
+  thing's name with a height in map units in `UDoom98ThingModel::HeightFor`; then Blender
+  (`-- --props --only <Name>`) and `-run=DoomContent -models98 -only98=<Name>`. Turn pickups by
+  Doom's tics only (the '98 screenshot shows several).
 * **'98's corner face is `ADoom98FaceRig`** (a poseable mesh under the map, a scene capture, a render
   target the status bar draws). Keep it counted in Doom's tics (`UDoomWorld::GetTic`), never in
   seconds or random numbers: the '98 screenshot is compared. Its mesh is seen by the capture alone
@@ -339,6 +343,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M16, models for the things (`UDoom98ThingModel`, `PROPS`): pickups, the barrel, lamps;
   * '98 M15, the live corner face (`ADoom98FaceRig`, `M_Doom98Face`), blood as an effect, grim monster textures, corpses that burn away;
   * '98 M14, the engine's sky, the sculpted face, models for all seventeen monsters (`BESTIARY`, `ModelFor`);
   * '98 M13, switches, key frames, exit signs, teleporter pads, fire and faces built (only the sky is the WAD's); `E1M1Modern` re-approved on this GPU;

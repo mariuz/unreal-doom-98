@@ -32,6 +32,8 @@
 #include "Doom98FrontEnd.h"
 #include "Doom98MonsterModel.h"
 #include "Doom98FaceRig.h"
+#include "Doom98ThingModel.h"
+#include "DoomThing.h"
 #include "Doom98Detail.h"
 #include "EngineUtils.h"
 #include "DoomAssets.h"
@@ -579,6 +581,26 @@ namespace DoomTest
 				}
 				Test->AddInfo(FString::Printf(TEXT("'98 monster models: %d of %d monsters with a model listed"), Modelled, Listed));
 				Test->TestEqual(TEXT("every listed monster has its mesh and five animations"), Modelled, Listed);
+				{
+					// pickups, barrels and lamps with a model listed show it, not their sprites
+					int32 ListedThings = 0, ModelledThings = 0, Turning = 0;
+					for (TActorIterator<ADoomThing> It(PlayWorld()); It; ++It)
+					{
+						if (It->GetDef() && !It->IsEffect() && !It->IsDead() && UDoom98ThingModel::HasModel(It->GetDef()->Name))
+						{
+							++ListedThings;
+							const UDoom98ThingModel* Prop = It->FindComponentByClass<UDoom98ThingModel>();
+							ModelledThings += Prop && Prop->IsModelShown() && Prop->GetSkeletalMeshAsset() ? 1 : 0;
+							Turning += Prop && Prop->Turns() ? 1 : 0;
+						}
+					}
+					Test->AddInfo(FString::Printf(TEXT("'98 thing models: %d of %d things with a model listed, %d of them pickups that turn"), ModelledThings, ListedThings, Turning));
+					Test->TestTrue(TEXT("E1M1 has things with models"), ListedThings > 10);
+					Test->TestEqual(TEXT("every listed thing shows its model"), ModelledThings, ListedThings);
+					Test->TestTrue(TEXT("pickups turn, barrels don't"), Turning > 0 && Turning < ListedThings);
+					Test->TestTrue(TEXT("a barrel has a model"), UDoom98ThingModel::HasModel(TEXT("Barrel")));
+					Test->TestFalse(TEXT("a hanging body stays a sprite"), UDoom98ThingModel::HasModel(TEXT("HangingVictim")));
+				}
 				{
 					// the corner face is a live head: its rig is there, and Doom's face lumps pose it
 					const ADoom98FaceRig* Rig = ADoom98FaceRig::Get(*DoomTest::Doom());
