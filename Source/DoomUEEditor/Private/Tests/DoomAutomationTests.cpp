@@ -620,9 +620,17 @@ namespace DoomTest
 					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %s"), *Model->BuiltFor(), Model->IsRigged() ? TEXT("rigged") : TEXT("built in code")));
 					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));
 					Test->TestTrue(TEXT("the pistol is a rigged model"), Model->IsRigged());
+					// every weapon has its model in the hand
+					int32 Weapons = 0;
+					for (const TCHAR* Sprite : { TEXT("PUNG"), TEXT("PISG"), TEXT("SHTG"), TEXT("SHT2"), TEXT("CHGG"), TEXT("MISG"), TEXT("PLSG"), TEXT("BFGG"), TEXT("SAWG") })
+					{
+						Weapons += UDoom98ViewModel::HasModel(Sprite) ? 1 : 0;
+					}
+					Test->TestEqual(TEXT("all nine weapons have a view model"), Weapons, 9);
+					Test->TestEqual(TEXT("the chaingun's model"), UDoom98ViewModel::ModelFor(TEXT("CHGG")), FString(TEXT("ViewChaingun")));
 					Test->TestEqual(TEXT("it plays Idle"), Model->GetPlaying(), FName(TEXT("Idle")));
 					Test->TestTrue(TEXT("shotguns have a model"), UDoom98ViewModel::HasModel(TEXT("SHTG")));
-					Test->TestFalse(TEXT("the chaingun stays a psprite"), UDoom98ViewModel::HasModel(TEXT("CHGG")));
+					Test->TestFalse(TEXT("a sprite that is no weapon has no model"), UDoom98ViewModel::HasModel(TEXT("TROO")));
 					Test->TestFalse(TEXT("no flash at rest"), Model->IsFlashShown());
 					// the front end: the art is there, every face of the status bar has its picture
 					Test->TestNotNull(TEXT("the portraits' atlas"), DoomAssets::Doom98Faces());

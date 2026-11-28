@@ -1291,8 +1291,161 @@ PROPS = {
     'TechColumn': prop_tech_column,
 }
 
+# ============================================================================ the other weapons ====
+# The rest of the weapons in the hand (Doom98ViewModel.h), from one generator: a receiver, barrels,
+# a part that moves, a muzzle's flash or glow and one or two hands, with an Idle sway and a Fire as
+# long as the weapon's shot. From the eye, like the pistol and the shotgun: -Y is ahead, -X right.
+VG = (-0.10, -0.25, -0.095)
+
+
+def view_bones(origin, muzzle):
+    return {
+        'root': ((0, 0, 0), (0, -0.1, 0), None),
+        'gun': (origin, at(origin, (0, -0.1, 0)), 'root'),
+        'mover': (at(origin, (0, -0.12, 0)), at(origin, (0, -0.22, 0)), 'gun'),
+        'flash': (at(origin, (0, -muzzle, 0.012)), at(origin, (0, -muzzle - 0.08, 0.012)), 'gun'),
+    }
+
+
+def view_idle(arm, sway=1.0):
+    new_action(arm, 'Idle')
+    for frame, t in ((1, 0.0), (23, 1.0), (45, 0.0), (67, -1.0), (89, 0.0)):
+        key(arm, frame, {'gun': [(X, 0.4 * sway * t), (Z, 0.3 * sway * t)]}, {'gun': (0.001 * t, 0, 0.002 * abs(t))}, {'flash': 0.001})
+    return 89
+
+
+def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels=((0, 0.012, 0.011),), barrel_len=0.2, barrel_color=STEEL_BRIGHT,
+             moving='none', stock=True, left_hand=True, flame=0.08, glow=None, muzzle_glow=None, strips=None,
+             kick=10.0, back=0.04, frames=16, origin=VG):
+    """barrels: (across, up, radius) each. moving: 'spin' (the barrels turn, a chaingun), 'break' (they
+    drop open and shut, a double barrel), 'none'. muzzle_glow: a ball of light in place of a flame."""
+    muzzle = body[1] / 2 + barrel_len
+
+    def mesh():
+        bone_of_barrels = 'mover' if moving in ('spin', 'break') else 'gun'
+        box(at(origin, (0, 0, 0)), body, body_color, 'gun', taper=0.85)                                  # the receiver
+        box(at(origin, (0, 0.01, body[2] / 2)), (body[0] * 0.7, body[1] * 0.7, 0.008), trim, 'gun')       # a rail on it
+        for i in range(4):
+            box(at(origin, (0, -body[1] * 0.3 + i * body[1] * 0.2, body[2] * 0.15)), (body[0] * 1.03, 0.008, body[2] * 0.4), trim, 'gun')
+        for across, up, radius in barrels:
+            start = at(origin, (across, -body[1] / 2 + 0.01, up))
+            end = at(origin, (across, -muzzle, up))
+            limb(start, end, radius, radius, barrel_color, bone_of_barrels, sides=10)
+            limb(at(end, (0, 0.004, 0)), at(end, (0, -0.002, 0)), radius * 0.7, radius * 0.7, BORE, bone_of_barrels, sides=8)
+        if bone_of_barrels == 'gun':
+            box(at(origin, (body[0] * 0.5, -0.02, 0.0)), (0.008, 0.03, 0.012), trim, 'mover')             # a charging handle, so the bone has something
+        if strips:
+            for sx in (-1, 1):
+                glow_box(at(origin, (sx * body[0] * 0.52, 0, 0)), (0.004, body[1] * 0.6, body[2] * 0.3), strips, 'gun')
+        box(at(origin, (0, body[1] * 0.3, -body[2] * 0.9)), (0.026, 0.04, 0.09), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))   # the grip
+        if stock:
+            box(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0))
+        hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)
+        if left_hand:
+            box(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.03, 0.09, 0.025), GREEN_DARK, 'gun')      # the fore-end it holds
+            hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1)
+        centre = at(origin, (0, -muzzle - 0.01, 0.012))
+        if muzzle_glow:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=flame, location=centre)
+            finish(bpy.context.active_object, muzzle_glow, 'flash', smooth=True, glow=True)
+        else:
+            flash(centre, flame, 'flash')
+        if glow:
+            glow_box(at(origin, (0, -body[1] * 0.2, body[2] / 2 + 0.006)), (0.012, 0.05, 0.006), glow, 'gun')
+
+    def animate(arm):
+        lengths = {'Idle': view_idle(arm)}
+        new_action(arm, 'Fire')
+        last = max(frames, 3)
+        key(arm, 1, None, None, {'flash': 0.001})
+        spin = {'mover': [(Y, 45)]} if moving == 'spin' else {}
+        key(arm, 2, dict({'gun': [(X, -kick * 0.6)]}, **spin), {'gun': (0, back * 0.7, back * 0.15)}, {'flash': 1.0})
+        if last > 5:
+            key(arm, 4, dict({'gun': [(X, -kick)]}, **({'mover': [(Y, 90)]} if moving == 'spin' else {})), {'gun': (0, back, back * 0.3)}, {'flash': 0.001})
+            if moving == 'break' and last > 30:
+                # break it open, two shells in, shut: the barrels drop on their hinge and the gun rolls to the hand
+                third = last // 3
+                key(arm, third, {'gun': [(X, -6), (Y, -10)]}, {'gun': (0, back * 0.4, -0.01)}, {'flash': 0.001})
+                key(arm, third + 5, {'gun': [(X, -8), (Y, -16)], 'mover': [(X, 32)]}, {'gun': (0, back * 0.4, -0.015)}, {'flash': 0.001})
+                key(arm, 2 * third + 4, {'gun': [(X, -8), (Y, -16)], 'mover': [(X, 32)]}, {'gun': (0, back * 0.4, -0.015)}, {'flash': 0.001})
+                key(arm, 2 * third + 9, {'gun': [(X, -5), (Y, -8)]}, {'gun': (0, back * 0.2, -0.005)}, {'flash': 0.001})
+            else:
+                key(arm, (4 + last) // 2, {'gun': [(X, -kick * 0.35)]}, {'gun': (0, back * 0.3, back * 0.1)}, {'flash': 0.001})
+        key(arm, last, {'mover': [(Y, 90)]} if moving == 'spin' else None, None, {'flash': 0.001})
+        lengths['Fire'] = last
+        return lengths
+    return view_bones(origin, muzzle), mesh, animate
+
+
+def view_fist():
+    origin = (-0.14, -0.3, -0.16)
+
+    def mesh():
+        hand(origin, (-0.24, 0.2, -0.46), 'gun', fingers_side=1)
+        box(at(origin, (0, -0.04, 0.0)), (0.056, 0.02, 0.08), ARM, 'mover')        # the knuckles' face
+        box(at(origin, (0, -0.2, 0.0)), (0.002, 0.002, 0.002), ARM, 'flash')       # nothing to flash: a speck for the bone
+
+    def animate(arm):
+        lengths = {'Idle': view_idle(arm, 1.5)}
+        new_action(arm, 'Fire')       # Doom's punch: 22 tics, out by the ninth
+        key(arm, 1, None, None, {'flash': 0.001})
+        key(arm, 3, {'gun': [(X, 14)]}, {'gun': (0, 0.06, -0.03)}, {'flash': 0.001})
+        key(arm, 7, {'gun': [(X, -22), (Z, -10)]}, {'gun': (0.06, -0.26, 0.11)}, {'flash': 0.001})
+        key(arm, 10, {'gun': [(X, -18), (Z, -8)]}, {'gun': (0.05, -0.22, 0.1)}, {'flash': 0.001})
+        key(arm, 18, None, None, {'flash': 0.001})
+        lengths['Fire'] = 18
+        return lengths
+    return view_bones(origin, 0.2), mesh, animate
+
+
+def view_saw():
+    origin = (-0.09, -0.24, -0.12)
+
+    def mesh():
+        box(origin, (0.11, 0.16, 0.1), (0.45, 0.2, 0.05), 'gun')                                   # the engine
+        box(at(origin, (0, 0, 0.055)), (0.07, 0.1, 0.012), STEEL, 'gun')
+        box(at(origin, (0, -0.25, 0.0)), (0.014, 0.36, 0.07), STEEL_BRIGHT, 'mover')              # the bar
+        for i in range(12):                                                                       # the chain's teeth
+            box(at(origin, (0, -0.09 - i * 0.03, 0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
+            box(at(origin, (0, -0.09 - i * 0.03, -0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
+        box(at(origin, (0, 0.02, 0.09)), (0.14, 0.02, 0.02), STEEL, 'gun')                         # the top handle
+        hand(at(origin, (0.05, 0.02, 0.09)), (0.26, 0.1, -0.4), 'gun', fingers_side=-1)
+        hand(at(origin, (0, 0.11, -0.03)), (-0.2, 0.24, -0.42), 'gun', fingers_side=1)
+        box(at(origin, (0, -0.45, 0.0)), (0.002, 0.002, 0.002), STEEL, 'flash')
+
+    def animate(arm):
+        new_action(arm, 'Idle')       # it idles shaking
+        for frame in range(1, 10):
+            t = 1.0 if frame % 2 else -1.0
+            key(arm, frame, {'gun': [(Y, 0.6 * t)]}, {'gun': (0, 0, 0.0015 * t)}, {'flash': 0.001})
+        new_action(arm, 'Fire')       # and bites harder, pushed in
+        for frame in range(1, 6):
+            t = 1.0 if frame % 2 else -1.0
+            key(arm, frame, {'gun': [(Y, 2.0 * t), (X, -3)]}, {'gun': (0.003 * t, -0.03, 0.004 * t), 'mover': (0, 0.006 * t, 0)}, {'flash': 0.001})
+        return {'Idle': 9, 'Fire': 5}
+    return view_bones(origin, 0.45), mesh, animate
+
+
+VIEWS = {
+    'ViewFist': view_fist(),
+    'ViewChainsaw': view_saw(),
+    'ViewSuperShotgun': view_gun(body=(0.05, 0.16, 0.055), body_color=GREEN, barrels=((-0.013, 0.012, 0.0125), (0.013, 0.012, 0.0125)), barrel_len=0.2,
+                                 moving='break', flame=0.11, kick=18.0, back=0.07, frames=46),
+    'ViewChaingun': view_gun(body=(0.06, 0.2, 0.075), body_color=STEEL, barrels=((0.014, 0.014, 0.007), (-0.014, 0.014, 0.007), (0.014, -0.014, 0.007), (-0.014, -0.014, 0.007),
+                                                                                (0, 0.02, 0.007), (0, -0.02, 0.007)),
+                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4),
+    'ViewRocketLauncher': view_gun(body=(0.075, 0.3, 0.08), body_color=GREEN, trim=GREEN_DARK, barrels=((0, 0.0, 0.034),), barrel_len=0.16, barrel_color=STEEL,
+                                   stock=False, flame=0.1, kick=9.0, back=0.06, frames=16),
+    'ViewPlasma': view_gun(body=(0.07, 0.24, 0.08), body_color=(0.3, 0.32, 0.36), barrels=((0, 0.0, 0.026),), barrel_len=0.1, barrel_color=STEEL,
+                           stock=False, flame=0.035, muzzle_glow=(0.3, 0.6, 1.0), strips=(0.25, 0.6, 1.0), kick=2.0, back=0.01, frames=3),
+    'ViewBFG': view_gun(body=(0.11, 0.3, 0.11), body_color=(0.34, 0.36, 0.38), barrels=((0, 0.0, 0.045),), barrel_len=0.1, barrel_color=STEEL,
+                        stock=False, flame=0.09, muzzle_glow=(0.3, 1.0, 0.3), strips=(0.3, 1.0, 0.25), kick=14.0, back=0.08, frames=20,
+                        origin=(-0.11, -0.26, -0.13)),
+}
+
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-if '--props' not in sys.argv:
+props_only, views_only = '--props' in sys.argv, '--views' in sys.argv
+if not props_only and not views_only:
     make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
          (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
     make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
@@ -1300,6 +1453,11 @@ if '--props' not in sys.argv:
     for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
         if only is None or monster in only:
             make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT, grim=True)
-for prop, prop_mesh in PROPS.items():
-    if only is None or prop in only:
-        make(prop, PROP_BONES, prop_mesh, prop_animate, (('Idle', 1),), PROP_CAM)
+if not props_only:
+    for view, (view_bones_of, view_mesh, view_animate) in VIEWS.items():
+        if only is None or view in only:
+            make(view, view_bones_of, view_mesh, view_animate, (('Idle', 1), ('Fire', 2)), EYE)
+if not views_only:
+    for prop, prop_mesh in PROPS.items():
+        if only is None or prop in only:
+            make(prop, PROP_BONES, prop_mesh, prop_animate, (('Idle', 1),), PROP_CAM)

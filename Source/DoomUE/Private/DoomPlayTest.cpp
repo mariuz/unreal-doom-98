@@ -640,10 +640,23 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 					F->At = Tics;
 					return EStep::Running;
 				}
+				// (the HUD shows it on its next frame: wait for that, however slow the frames are, but not for
+				// ever; with the feedback off there is nothing to wait for)
+				const bool bWait = Doom98::FeelOn(W) && Tics - F->At < 30;
 				if (F->Phase == 1 && Tics - F->At >= 2)
 				{
 					const Doom98::FFeelShown Shown = Doom98::FeelShown(*P);
 					F->bMarker = Shown.bHitMarker || Shown.bKillMarker;
+					if (!F->bMarker && bWait)
+					{
+						// a marker lasts six tics: hit again so one is up whenever the frame comes
+						if ((Tics - F->At) % 5 == 0 && F->Target.IsValid() && !F->Target->IsDead() && F->Target->GetHealth() > 1)
+						{
+							UGameplayStatics::ApplyDamage(F->Target.Get(), 1.f, nullptr, P, nullptr);
+							--F->MonsterHealth;
+						}
+						return EStep::Running;
+					}
 					F->HealthBefore = P->Inv().Health;
 					if (F->Target.IsValid())
 					{
@@ -656,6 +669,10 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 				if (F->Phase == 2 && Tics - F->At >= 2)
 				{
 					F->bArc = Doom98::FeelShown(*P).bDamageArc;
+					if (!F->bArc && bWait)
+					{
+						return EStep::Running;
+					}
 					// then a shot: the pistol in hand, the trigger held until the view has punched (or a second has gone)
 					P->Inv().Health = 100;
 					P->Inv().Weapons[(int32)EDoomWeapon::Pistol] = true;
@@ -683,7 +700,7 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 					// on: all three show; off: none; and at rest the view is the setting's own
 					return F->bMarker == bOn && F->bArc == bOn && (F->Punch > 0.f) == bOn && F->FovAtRest == 0.f && bHurtAsDoom && bPunches ? EStep::Pass : EStep::Fail;
 				}
-				return Tics > 70 ? EStep::Fail : EStep::Running;
+				return Tics > 140 ? EStep::Fail : EStep::Running;
 			} });
 	}
 

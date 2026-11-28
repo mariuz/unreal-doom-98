@@ -328,9 +328,33 @@ UDoom98ViewModel::UDoom98ViewModel()
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+FString UDoom98ViewModel::ModelFor(const FString& WeaponSprite)
+{
+	// Tools/Art98/make_models.py: the pistol and the shotgun by hand, the rest from VIEWS
+	static const TMap<FString, FString> Names = { { TEXT("PISG"), TEXT("ViewPistol") }, { TEXT("SHTG"), TEXT("ViewShotgun") },
+		{ TEXT("SHT2"), TEXT("ViewSuperShotgun") }, { TEXT("CHGG"), TEXT("ViewChaingun") }, { TEXT("MISG"), TEXT("ViewRocketLauncher") },
+		{ TEXT("PLSG"), TEXT("ViewPlasma") }, { TEXT("BFGG"), TEXT("ViewBFG") }, { TEXT("SAWG"), TEXT("ViewChainsaw") }, { TEXT("PUNG"), TEXT("ViewFist") } };
+	const FString* Found = Names.Find(WeaponSprite);
+	return Found ? *Found : FString();
+}
+
 bool UDoom98ViewModel::HasModel(const FString& WeaponSprite)
 {
-	return WeaponSprite == TEXT("PISG") || WeaponSprite == TEXT("SHTG");
+	if (WeaponSprite == TEXT("PISG") || WeaponSprite == TEXT("SHTG"))
+	{
+		return true; // these two are built in code when their assets are missing
+	}
+	// the rest only as imported models: looked for once each
+	static TMap<FString, bool> There;
+	if (const bool* Known = There.Find(WeaponSprite))
+	{
+		return *Known;
+	}
+	const FString Name = ModelFor(WeaponSprite);
+	const bool bThere = !Name.IsEmpty()
+		&& LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Doom/Models/%s/%s.%s"), *Name, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet) != nullptr;
+	There.Add(WeaponSprite, bThere);
+	return bThere;
 }
 
 bool UDoom98ViewModel::IsFlashShown() const
@@ -359,7 +383,7 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 	using namespace Doom98ViewModelImpl;
 	// the rigged model first: /Game/Doom/Models/View<Weapon>, from Blender
 	{
-		const FString Name = WeaponSprite == TEXT("PISG") ? TEXT("ViewPistol") : TEXT("ViewShotgun");
+		const FString Name = ModelFor(WeaponSprite);
 		auto Load = [&Name](const FString& Asset) { return FString::Printf(TEXT("/Game/Doom/Models/%s/%s.%s"), *Name, *Asset, *Asset); };
 		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Load(Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		UAnimSequence* Idle = LoadObject<UAnimSequence>(nullptr, *Load(Name + TEXT("Armature_Idle")), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -409,6 +433,10 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 			UE_LOG(LogDoomRender, Log, TEXT("'98 view model: %s, rigged (%s), bounds origin %s extent %s"), *WeaponSprite, *Name, *MeshBounds.Origin.ToString(), *MeshBounds.BoxExtent.ToString());
 			return;
 		}
+	}
+	if (WeaponSprite != TEXT("PISG") && WeaponSprite != TEXT("SHTG"))
+	{
+		return; // no model in code for the others: Doom's own picture
 	}
 	if (!Lit)
 	{
@@ -475,7 +503,13 @@ void UDoom98ViewModel::Update(const ADoomPlayer& Player, const UDoomWorld* World
 	if (bRigged)
 	{
 		// Fire from its start each time Doom's flash comes up; Idle again when it has played out
-		if (View.FlashFrame != 0 && LastFlash == 0)
+		// (a fist and a saw have no flash: they play while Doom's attack frames show; a held trigger
+		// starts a short Fire again when it has played out)
+		const bool bFinished = Playing == TEXT("Fire") && !Rigged->IsPlaying();
+		const bool bFist = Built == TEXT("PUNG"), bSaw = Built == TEXT("SAWG");
+		const bool bStriking = bFist ? View.WeaponFrame != 'A' : View.WeaponFrame == 'A' || View.WeaponFrame == 'B';
+		const bool bStart = bFist || bSaw ? bStriking && (Playing != TEXT("Fire") || bFinished) : View.FlashFrame != 0 && (LastFlash == 0 || bFinished);
+		if (bStart)
 		{
 			Rigged->PlayAnimation(FireAnim, false);
 			Playing = TEXT("Fire");

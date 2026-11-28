@@ -1036,6 +1036,11 @@ the picture only: Doom's damage, rates and aim are the same, and a play-test ste
 
 ![Shot from behind at 16 health: the arc, the pulse and the face](docs/screenshot-e1m1-98-feel.png)
 
+M18 (`feature/r98-m18`): the other seven weapons are models in the hand too (fist, chainsaw, super
+shotgun, chaingun, rocket launcher, plasma gun, BFG), from one generator in `make_models.py`.
+
+![The seven new weapons in the hand](docs/screenshot-98-weapons.png)
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

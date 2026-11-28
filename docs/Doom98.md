@@ -230,6 +230,32 @@ Off outside '98's look, with `bDoom98Feel` off (`UDoomSettings`) and with `-nofe
 is happening nothing is drawn and the field of view is the setting's own, so the screenshot tests
 see no difference.
 
+## M18: every weapon in the hand, and '98 in the modern renderer
+
+* **Seven more view models**: the fist, the chainsaw, the super shotgun, the chaingun, the rocket
+  launcher, the plasma gun and the BFG, so all nine weapons are models in '98. The pistol and the
+  shotgun stay hand-built; the rest come from `VIEWS` in `make_models.py`: `view_gun` (a receiver,
+  barrels, a part that moves, a flame or a ball of light at the muzzle, one or two hands) with a
+  Fire as long as the weapon's shot (the chaingun's barrels turn, the double barrel breaks open and
+  shuts), and `view_fist` and `view_saw`. `-- --views` builds them alone.
+  `UDoom98ViewModel::ModelFor` names each sprite's model; a weapon whose assets are missing is
+  Doom's own picture. A held trigger starts a short Fire again when it has played out; the fist and
+  the saw, which have no flash, play while Doom's attack frames show.
+* **'98 in the modern renderer.** `-modern -look98` (Options > Renderer > '98 LIT) draws the same
+  built surfaces, detail pieces, models and front end over the modern pipeline: the map as
+  static-mesh tiles (18 on E1M1, 15 on E1M3, 13 on MAP01, from the log), lit by Lumen from the
+  sector lights. The scripted play-through passes in it.
+
+  ![Modern as it was, and '98 LIT on E1M1, E1M3 and MAP01](screenshot-98-lit-maps.png)
+
+  On the development machine's GTX 950 (2 GB) the modern renderer is short of video memory, so
+  these pictures are darker than they should be: see below.
+* **The "Video memory has been exhausted" message** on that machine is not '98's doing. Measured
+  with `nvidia-smi` on 28 November 2026: about 1.2 GB of the card's 2 GB is in use by other
+  programs before the game starts; classic then takes about 210 MB, '98 about 120 to 180 MB (with
+  or without its models), and modern about 720 MB, which doesn't fit. A machine with nothing else
+  on its GPU, or a larger card, doesn't show it.
+
 ## The maps, measured
 
 What '98 does to a map, counted on 28 November 2026 (`-warp=<map> -r98`, the log's `'98 detail`
@@ -265,7 +291,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
 | Textures | the WAD's, palette-exact | the WAD's, lit | built panels by a texture's role; the WAD's own for the rest, bilinear |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
-| Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
+| Weapons | psprites | psprites | rigged view models with animations for all nine |
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
 | Things | sprites | sprites | models for pickups, the barrel and lamps (36); sprites for gore, torches and the rest |
 | Combat feedback | a red screen | the same | hit and kill markers, a punch per shot, a damage arc, a low-health pulse, a hurt flash |
@@ -513,7 +539,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 17. **M16** (done): models for the things: pickups, the barrel, lamps (36 of them).
 18. **M17** (done, the owner's ask: combat feel): hit markers, a shot's punch, the damage arc,
     the low-health pulse, monsters that flash when hurt.
-19. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+19. **M18** (done): the other seven weapons in the hand; the '98 look in the modern renderer shown
+    on three maps; the video-memory warning traced.
+20. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 
