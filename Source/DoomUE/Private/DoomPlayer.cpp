@@ -208,6 +208,24 @@ FVector2f ADoomPlayer::DoomPos() const { return Doom::ToDoom2D(GetActorLocation(
 float ADoomPlayer::DoomZ() const { return Doom::ToDoomZ(GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight()); }
 float ADoomPlayer::DoomAngle() const { return Doom::YawToAngle(GetControlRotation().Yaw); }
 FVector ADoomPlayer::EyeLocation() const { return Camera->GetComponentLocation(); }
+
+void ADoomPlayer::NoteHit98(bool bKilled)
+{
+	++View.HitCount;
+	if (bKilled)
+	{
+		++View.KillCount;
+	}
+}
+
+void ADoomPlayer::SetFovPunch98(float Degrees)
+{
+	const float Wanted = GetDefault<UDoomSettings>()->FieldOfView + Degrees;
+	if (!FMath::IsNearlyEqual(Camera->FieldOfView, Wanted, 0.001f))
+	{
+		Camera->SetFieldOfView(Wanted);
+	}
+}
 bool ADoomPlayer::IsViewModel98Shown() const { return ViewModel98 && ViewModel98->IsShown(); }
 
 bool ADoomPlayer::HasKey(int32 KeyColor) const
@@ -618,10 +636,13 @@ float ADoomPlayer::TakeDamage(float Damage, FDamageEvent const& DamageEvent, ACo
 		const FVector To = Source->GetActorLocation() - GetActorLocation();
 		const float Rel = FMath::FindDeltaAngleDegrees(GetControlRotation().Yaw, To.Rotation().Yaw);
 		View.FaceDamageDir = Rel > 45.f ? 1 : Rel < -45.f ? -1 : 0;
+		View.DamageRel = Rel;
+		View.bDamageFrom = true;
 	}
 	else
 	{
 		View.FaceDamageDir = 0;
+		View.bDamageFrom = false;
 	}
 
 	if (Inv().Health <= 0)

@@ -29,6 +29,7 @@
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "DoomMenuWidgets.h"
+#include "Doom98Feel.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 
@@ -73,7 +74,7 @@ const TArray<FString>& ADoomGameMode::PlayTestStepNames()
 {
 	static const TArray<FString> Names = { TEXT("door"), TEXT("lift"), TEXT("teleport"), TEXT("splash"), TEXT("walk"),
 		TEXT("rate_Pistol"), TEXT("rate_Chaingun"), TEXT("rate_Plasma"), TEXT("rate_Shotgun"), TEXT("rate_Rocket"),
-		TEXT("flyer"), TEXT("target"), TEXT("sleepers"), TEXT("chase"), TEXT("smartai"), TEXT("automap"), TEXT("quitprompt"),
+		TEXT("flyer"), TEXT("target"), TEXT("sleepers"), TEXT("feel"), TEXT("chase"), TEXT("smartai"), TEXT("automap"), TEXT("quitprompt"),
 		TEXT("commonui"), TEXT("renderer"), TEXT("ammoswitch"), TEXT("lostsoul"), TEXT("corpses"), TEXT("liftcorpse"),
 		TEXT("things"), TEXT("rebind"), TEXT("colours"), TEXT("fast"), TEXT("altdeath"), TEXT("intermission") };
 	return Names;
@@ -602,6 +603,72 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 			const bool bClassic = !W->IsSmartAI();
 			return Idle > 0 && Asleep * 10 >= Idle * 8 && (!bClassic || Controllers == 0) && bWoke ? EStep::Pass : EStep::Fail;
 		} });
+
+	// --- 9b. '98's combat feedback: a hit shows the marker, damage from a monster the arc, and none
+	// of it changes the game; outside '98 nothing is shown ------------------------------------------
+	{
+		struct FFeel { int32 Phase = 0, At = 0; bool bMarker = false, bArc = false; int32 HealthBefore = 0, MonsterHealth = 0; TWeakObjectPtr<ADoomMonster> Target; };
+		TSharedRef<FFeel> F = MakeShared<FFeel>();
+		Run->Steps.Add({ TEXT("feel"),
+			[W, F, GoHome](FString& Msg)
+			{
+				GoHome();
+				*F = FFeel();
+				return true;
+			},
+			[W, F, Player](int32 Tics, FString& Msg)
+			{
+				ADoomPlayer* P = Player();
+				if (F->Phase == 0)
+				{
+					for (const TWeakObjectPtr<ADoomMonster>& M : W->GetMonsters())
+					{
+						if (M.IsValid() && !M->IsDead() && M->GetHealth() > 1)
+						{
+							F->Target = M;
+							break;
+						}
+					}
+					if (!F->Target.IsValid())
+					{
+						Msg = TEXT("no monster left alive to hit");
+						return EStep::Skip;
+					}
+					F->MonsterHealth = F->Target->GetHealth();
+					UGameplayStatics::ApplyDamage(F->Target.Get(), 1.f, nullptr, P, nullptr);
+					F->Phase = 1;
+					F->At = Tics;
+					return EStep::Running;
+				}
+				if (F->Phase == 1 && Tics - F->At >= 2)
+				{
+					const Doom98::FFeelShown Shown = Doom98::FeelShown(*P);
+					F->bMarker = Shown.bHitMarker || Shown.bKillMarker;
+					F->HealthBefore = P->Inv().Health;
+					if (F->Target.IsValid())
+					{
+						UGameplayStatics::ApplyDamage(P, 5.f, nullptr, F->Target.Get(), nullptr);
+					}
+					F->Phase = 2;
+					F->At = Tics;
+					return EStep::Running;
+				}
+				if (F->Phase == 2 && Tics - F->At >= 2)
+				{
+					F->bArc = Doom98::FeelShown(*P).bDamageArc;
+					const bool bOn = Doom98::FeelOn(W);
+					const bool bHurtAsDoom = !F->Target.IsValid() || F->Target->IsDead() || F->Target->GetHealth() == F->MonsterHealth - 1;
+					const bool bPunches = Doom98::FovPunchFor((int32)EDoomWeapon::SuperShotgun) > Doom98::FovPunchFor((int32)EDoomWeapon::Pistol)
+						&& Doom98::FovPunchFor((int32)EDoomWeapon::Fist) == 0.f;
+					Msg = FString::Printf(TEXT("feedback %s: hit marker %d, damage arc %d, the monster lost 1 health as in Doom: %d, the player lost %d"),
+						bOn ? TEXT("on") : TEXT("off (not '98)"), F->bMarker, F->bArc, bHurtAsDoom, F->HealthBefore - P->Inv().Health);
+					P->Inv().Health = 100;
+					// on: both show; off: neither
+					return F->bMarker == bOn && F->bArc == bOn && bHurtAsDoom && bPunches ? EStep::Pass : EStep::Fail;
+				}
+				return Tics > 70 ? EStep::Fail : EStep::Running;
+			} });
+	}
 
 	// --- 9. awake monsters actually walk (no freezing in low rooms or doorways) -------------------
 	{

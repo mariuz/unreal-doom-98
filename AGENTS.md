@@ -56,8 +56,8 @@ Pascal port, mariuz/castle-doom, is the reference for map geometry (E1M1: 682 su
 Tools/run_tests.bat DoomUE
 ```
 
-* **Tests:** 53 automation tests (see [docs/Testing.md](docs/Testing.md)): 20 for maps, patches, collision,
-  the game, the editor and the screenshots, 29 `DoomUE.PlayTest.<step>` and 4 `DoomUE.Input` key-press
+* **Tests:** 54 automation tests (see [docs/Testing.md](docs/Testing.md)): 20 for maps, patches, collision,
+  the game, the editor and the screenshots, 30 `DoomUE.PlayTest.<step>` and 4 `DoomUE.Input` key-press
   tests, all passing at the time of writing.
   * Run them before merging.
   * Run them with rendering (no `-NullRHI`): headless, the key-press tests, `PlayTest.automap`,
@@ -250,6 +250,9 @@ Tools/run_tests.bat DoomUE
   no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
   `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
   hide things behind them.
+* **'98's combat feedback (`Doom98Feel.h`) is the picture only**: it reads `FDoomPlayerView` and
+  draws; it must never move the eye, change damage or timing (the `feel` play-test step checks a
+  hit still takes what Doom takes), and it draws nothing at rest (the screenshot tests).
 * **A new thing model is a row in `PROPS`** (`make_models.py`, built about a metre tall) and its
   thing's name with a height in map units in `UDoom98ThingModel::HeightFor`; then Blender
   (`-- --props --only <Name>`) and `-run=DoomContent -models98 -only98=<Name>`. Turn pickups by
@@ -343,6 +346,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M17, combat feel (`Doom98Feel.h`, the `feel` step): hit markers, a shot's punch, the damage arc, the low-health pulse;
   * '98 M16, models for the things (`UDoom98ThingModel`, `PROPS`): pickups, the barrel, lamps;
   * '98 M15, the live corner face (`ADoom98FaceRig`, `M_Doom98Face`), blood as an effect, grim monster textures, corpses that burn away;
   * '98 M14, the engine's sky, the sculpted face, models for all seventeen monsters (`BESTIARY`, `ModelFor`);

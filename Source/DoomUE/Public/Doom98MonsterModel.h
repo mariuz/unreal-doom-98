@@ -56,6 +56,15 @@ private:
 	EMonsterState Followed = EMonsterState::Idle;
 	FName Playing;
 	FLinearColor LastLight = FLinearColor(-1, -1, -1, 1);
+	/** '98's feedback: the model flashes when the monster is hurt. */
+	int32 LastHealth = 0;
+	float FlashSeconds = 0.f;
+
+public:
+	bool IsFlashing() const { return FlashSeconds > 0.f; }
+	static constexpr float HurtFlashSeconds = 0.12f;
+
+private:
 	/** A spectre: the model as a dark shape. */
 	bool bShadow = false;
 

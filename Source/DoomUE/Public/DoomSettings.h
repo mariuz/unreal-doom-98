@@ -70,6 +70,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98LitLook = false;
 
+	/** '98's combat feedback: hit markers, a shot's punch, the damage arc, the low-health pulse (-nofeel turns it off). */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98Feel = true;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering", meta = (ClampMin = 60, ClampMax = 130))
 	float FieldOfView = 90.f;
 
