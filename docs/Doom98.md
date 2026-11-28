@@ -74,19 +74,30 @@ And M9 finished that list:
 * **Textures on the models**: `make_models.py` unwraps each model and bakes a 512 x 512 texture
   with Cycles, its colours with the shade of its own creases (ambient occlusion) and a little
   grain; `-models98` imports it beside the mesh and `M_Doom98Skin` uses it.
-* **Lit surfaces**: `-modern -look98` (or `bDoom98LitLook`) draws the same built panels as the base
-  colour of the modern renderer's lit material, so Lumen and the map's lights shade them. The
-  detail, the models and the overlay HUD are '98's own and not in that mode yet.
+* **Lit surfaces, the whole look**: `-modern -look98` (or `bDoom98LitLook`) draws the same built
+  panels as the base colour of the modern renderer's lit material, so Lumen and the map's lights
+  shade them, and since M10 the rest comes with it: the detail (struts, frames, railings, signs,
+  holographic panels), the skeletal monsters, the rigged weapons, the overlay HUD and the typed
+  menu. `UDoomWorld::IsLook98` is true in '98 and in that mode, and everything of the look asks it.
+* **Doors, crates and rock** have built surfaces too (M10): a door is ribbed steel (role 6; the
+  key-coloured frames beside doors keep their colours), a crate is padded panels, rock is lumps
+  and cracks drawn from its place in the map (role 7).
+* **Smooth edges**: '98 at the window's own resolution runs FXAA; classic and `-retro98` keep
+  their sharp pixels.
 * **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role. Over
-  Freedoom's 68 maps it is 72% of the wall uses and 78% of the flat uses; the rest is what should
-  keep its picture (rock, hell, lights, computers, doors, crates). MAP01 and E1M3 were looked at
-  as well as E1M1.
+  Freedoom's 68 maps it is 80% of the wall uses and 87% of the flat uses. What keeps its own picture
+  is what has to be recognised or glows by itself: computers, lights, switches, liquids, teleporter
+  pads, key-coloured door frames, the sky, and hell's skin and marble. E1M2, E1M3 and MAP01 were
+  looked at as well as E1M1.
+* **Played by the script**: `-playtest -r98` (the scripted play-through of doors, lifts, weapons,
+  monsters, saves and menus) was run on E1M1 and on Freedoom 2's MAP01 with all of this on: 28
+  steps passed on E1M1 (one skipped: the map has no teleporter) and 27 on MAP01 (two skipped),
+  none failed.
 
 On E1M1 the detail is now 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step
 nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
 
-Still open: the lit mode's detail, models and HUD; anti-aliasing for the panels' seams; a sign on
-doors that open under a low ceiling; hand play.
+Still to judge by a person at the keys: how it feels to play.
 
 ## What stays and what changes
 
@@ -331,7 +342,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 10. **M9, the rest of the modern look** (done): signs, holographic panels, struts, railings, baked
     textures on the models, the panels lit under the modern renderer, the role table checked
     against every map.
-11. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+11. **M10** (done): '98's whole look in the lit mode, door, crate and rock surfaces, FXAA, the
+    scripted play-through in '98.
+12. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

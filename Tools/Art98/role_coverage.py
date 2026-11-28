@@ -22,6 +22,10 @@ def role(name, flat):
     if flat:
         if name in LIGHT_FLATS_WHOLE or name.startswith(LIGHT_FLATS):
             return 0
+        if name.startswith(('RROCK', 'GRNROCK', 'ROCK')):
+            return 7
+        if name.startswith('CRATOP'):
+            return 4
         return 5 if name.startswith(FLATS) else 0
     if name.startswith(LIGHT_WALLS):
         return 0
@@ -29,6 +33,12 @@ def role(name, flat):
         return 2
     if name.startswith(('A-DBRI', 'A-PBRK', 'A-BRIC')):
         return 3
+    if name.startswith(('BIGDOOR', 'AQDOOR', 'SPCDOOR', 'EXITDOOR')) or (name.startswith('DOOR') and not name.startswith(('DOORBLU', 'DOORRED', 'DOORYEL'))):
+        return 6
+    if name.startswith('CRAT'):
+        return 4
+    if name.startswith(('ROCK', 'SP_ROCK', 'TANROCK', 'A-DROCK', 'STONE')):
+        return 7
     if name.startswith(NONE_FIRST):
         return 0
     for number, prefixes in ((1, TECH), (2, METAL), (3, MASONRY), (4, WOOD)):

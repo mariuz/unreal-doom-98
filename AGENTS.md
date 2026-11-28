@@ -236,7 +236,9 @@ Tools/run_tests.bat DoomUE
   touching the roles. A model's texture is baked by `make_models.py` (Cycles) and imported by
   `-models98` as `T_<Name>` beside the mesh. `Look98` (the modern lit material's panels) is set
   only by `UDoomWorld::IsLook98Lit`; with it off the modern renderer must look as before
-  (`E1M1Modern`).
+  (`E1M1Modern`). Code that is part of the look asks `IsLook98()` ('98, or modern with the lit
+  look), not `IsDoom98()`, which is only the classic pipeline's state (the light sheet, FXAA, the
+  post-process). Roles: 1-4 the wall roles, 5 plates, 6 doors, 7 rock.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -319,6 +321,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M10, the whole look in the lit mode (`IsLook98`), door, crate and rock surfaces, FXAA, `-playtest -r98`;
   * '98 M9, signs, holographic panels, struts, railings, baked model textures, lit panels (`-modern -look98`), `role_coverage.py`;
   * '98 M8, the modern look (`Surface98HLSL` panels by role, Freedoom's names, `-retro98`, the overlay HUD, green weapons);
   * '98 M7, the pistol and shotgun as rigged view models (`ViewPistol`, `ViewShotgun`, Idle and Fire sequences, `-autofire`);

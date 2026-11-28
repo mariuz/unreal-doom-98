@@ -276,8 +276,10 @@ void UDoomWorld::ApplyAntiAliasing()
 	if (ClassicAntiAliasingWorlds++ == 0)
 	{
 		SavedAntiAliasingMethod = AA->GetInt();
-		AA->Set(0, ECVF_SetByCode);
 	}
+	// classic's pixels stay sharp; '98 at the window's own resolution smooths its edges (FXAA: no
+	// history, so sprites and the stopped clock of the screenshot tests leave no trails)
+	AA->Set(bDoom98 && !IsDoom98Retro() ? 1 : 0, ECVF_SetByCode);
 }
 
 void UDoomWorld::RestoreAntiAliasing()
@@ -393,10 +395,17 @@ void UDoomWorld::ApplyDoom98()
 	}
 	if (Level)
 	{
-		Level->SetDetail98(bDoom98);
+		Level->SetDetail98(IsLook98());
 		if (bDoom98)
 		{
 			Level->BakeLight98();
+		}
+	}
+	if (bClassicAntiAliasing)
+	{
+		if (IConsoleVariable* AA = DoomPresentationDetail::AntiAliasingMethod())
+		{
+			AA->Set(bDoom98 && !IsDoom98Retro() ? 1 : 0, ECVF_SetByCode);
 		}
 	}
 }

@@ -242,6 +242,14 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	const FString N = Texture.ToString().ToUpper();
 	if (bFlat)
 	{
+		if (StartsWithAny(N, { TEXT("RROCK"), TEXT("GRNROCK"), TEXT("ROCK") }))
+		{
+			return 7;
+		}
+		if (StartsWithAny(N, { TEXT("CRATOP") }))
+		{
+			return (int32)EDoom98Role::Wood; // a crate's lid: padded, like its sides
+		}
 		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR") }) ? 5 : 0;
 	}
 	// steel the detailing pass leaves alone: door edges, step risers, lift sides, girders
@@ -252,6 +260,20 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	if (StartsWithAny(N, { TEXT("A-DBRI"), TEXT("A-PBRK"), TEXT("A-BRIC") }))
 	{
 		return (int32)EDoom98Role::Masonry;
+	}
+	// doors, but not the key-coloured frames beside them, which say which key a door wants
+	if (StartsWithAny(N, { TEXT("BIGDOOR"), TEXT("AQDOOR"), TEXT("SPCDOOR"), TEXT("EXITDOOR") })
+		|| (N.StartsWith(TEXT("DOOR")) && !StartsWithAny(N, { TEXT("DOORBLU"), TEXT("DOORRED"), TEXT("DOORYEL") })))
+	{
+		return 6;
+	}
+	if (StartsWithAny(N, { TEXT("CRAT") }))
+	{
+		return (int32)EDoom98Role::Wood;
+	}
+	if (StartsWithAny(N, { TEXT("ROCK"), TEXT("SP_ROCK"), TEXT("TANROCK"), TEXT("A-DROCK"), TEXT("STONE") }))
+	{
+		return 7;
 	}
 	return (int32)RoleOf(Texture);
 }
