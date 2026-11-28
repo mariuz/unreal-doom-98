@@ -9,6 +9,7 @@
 #   Zombieman.fbx    the former human: 13 bones; Idle, Walk, Attack, Pain, Death
 #   ViewPistol.fbx   the pistol in the player's hand, seen from the eye: Idle, Fire
 #   ViewShotgun.fbx  the shotgun in both hands: Idle, Fire (the shot, then the pump)
+# and beside each a texture, <name>.png: the model's colours with the shade of its creases baked in.
 # Then `-run=DoomContent -models98` imports them into /Game/Doom/Models. --preview renders a few
 # poses of each into a folder, to look at them without the game.
 #
@@ -17,6 +18,7 @@
 # the eye: the camera is the origin, looking along -Y, with -X on its right, in metres.
 # A vertex colour's alpha of 0 marks a face that glows (the muzzle flash): the game doesn't light it.
 import bpy, bmesh, math, os, sys
+import numpy as np
 from mathutils import Vector, Quaternion
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,11 +223,63 @@ def export(name, arm, body, last_frame):
     return path
 
 
+SKIN_SIZE = 512
+
+
+def bake_skin(name, body):
+    """The model's texture, <name>.png beside its FBX: its colours with the shade of its own
+    creases baked in (ambient occlusion, by Cycles) and a little grain. Unwraps the mesh for it."""
+    scene = bpy.context.scene
+    bpy.ops.object.select_all(action='DESELECT')
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.012)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    material = bpy.data.materials.new(name + '_bake')
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    colours = nodes.new('ShaderNodeVertexColor')
+    colours.layer_name = 'Col'
+    material.node_tree.links.new(colours.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
+    target = nodes.new('ShaderNodeTexImage')
+    body.data.materials.clear()
+    body.data.materials.append(material)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 24
+    scene.render.bake.margin = 6
+    passes = {}
+    for kind in ('AO', 'DIFFUSE'):
+        image = bpy.data.images.new('%s_%s' % (name, kind), SKIN_SIZE, SKIN_SIZE, alpha=False)
+        target.image = image
+        nodes.active = target
+        if kind == 'DIFFUSE':
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'})
+        else:
+            bpy.ops.object.bake(type='AO')
+        passes[kind] = np.array(image.pixels[:], dtype=np.float32).reshape(SKIN_SIZE, SKIN_SIZE, 4)
+    shade = passes['AO'][..., 0:1]
+    grain = np.random.default_rng(98).random((SKIN_SIZE, SKIN_SIZE, 1), dtype=np.float32)
+    out = passes['DIFFUSE'].copy()
+    out[..., 0:3] = np.clip(out[..., 0:3] * (0.35 + 0.65 * shade) * (0.94 + 0.12 * grain), 0.0, 1.0)
+    out[..., 3] = 1.0
+    skin = bpy.data.images.new(name + '_skin', SKIN_SIZE, SKIN_SIZE, alpha=False)
+    skin.pixels = out.reshape(-1).tolist()
+    skin.filepath_raw = os.path.join(OUT, name + '.png')
+    skin.file_format = 'PNG'
+    os.makedirs(OUT, exist_ok=True)
+    skin.save()
+    body.data.materials.clear()
+
+
 def make(name, bones, build_mesh, animate, shots, camera):
     """One model: mesh, armature, actions, FBX; and its preview pictures when asked."""
     clear_scene()
     build_mesh()
     body = join(name)
+    bake_skin(name, body)
     arm = build_armature(bones)
     body.parent = arm
     modifier = body.modifiers.new('Armature', 'ARMATURE')

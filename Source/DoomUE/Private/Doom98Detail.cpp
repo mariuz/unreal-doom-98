@@ -9,7 +9,10 @@ namespace Doom98DetailImpl
 	// sizes in map units
 	constexpr float BaseHeight = 8.f, BaseDepth = 2.f;
 	constexpr float CorniceHeight = 6.f, CorniceDepth = 2.f;
-	constexpr float PilasterWidth = 8.f, PilasterDepth = 3.f, PilasterSpacing = 128.f;
+	constexpr float PilasterWidth = 12.f, PilasterDepth = 4.f, PilasterSpacing = 96.f; // struts, since M9
+	constexpr float RailHeight = 30.f, RailThick = 2.f, RailPostSpacing = 48.f, RailMinDrop = 32.f;
+	constexpr float HoloWidth = 44.f, HoloHeight = 38.f, HoloOut = 9.f, HoloBottom = 34.f;
+	constexpr float SignWidth = 72.f, SignHeight = 12.f;
 	constexpr float JambWidth = 6.f, FrameDepth = 3.f, LintelHeight = 10.f;
 	constexpr float NosingHeight = 2.f, NosingDepth = 2.f;
 
@@ -56,8 +59,10 @@ namespace Doom98DetailImpl
 		TMap<FName, ADoomLevel::FSectionData>* Out = nullptr;
 		FName Key;
 		float W = 64.f, H = 64.f;
-		/** Painted with hazard stripes in '98 (the vertex colour's green; a door's lintel). */
+		/** Paint in '98, in the vertex colour's green: 1 hazard stripes (a door's lintel), 0.5 safety
+		 *  yellow (a railing). */
 		bool bHazard = false;
+		bool bYellow = false;
 		explicit operator bool() const { return Out != nullptr; }
 	};
 
@@ -94,7 +99,7 @@ namespace Doom98DetailImpl
 			S.UV0.Add(FVector2D(UV[k].X / T.W, UV[k].Y / T.H));
 			S.N.Add(Normal);
 			S.UV1.Add(FVector2D(Sector, FakeContrast));
-			S.C.Add(FLinearColor(0, T.bHazard ? 1.f : 0.f, 0, 1)); // red 0: a wall, to Doom's light (ADoomLevel's KindWall)
+			S.C.Add(FLinearColor(0, T.bHazard ? 1.f : T.bYellow ? 0.5f : 0.f, 0, 1)); // red 0: a wall, to Doom's light (ADoomLevel's KindWall)
 		}
 		S.I.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
 	}
@@ -149,6 +154,38 @@ namespace Doom98DetailImpl
 		}
 	}
 
+	/**
+	 * A flat panel in one of the detail's own sections (a sign, a holographic panel): upright, Width
+	 * along the wall centred on C, standing Out from it along N (into the room), reading left to right
+	 * for someone in the room. V0..V1 is its strip of the texture; Extra goes to the material in UV1.y.
+	 */
+	void Panel(TMap<FName, ADoomLevel::FSectionData>& Out, const TCHAR* Key, const FVector2f& C, const FVector2f& N, float OutBy, float Width, float Bottom, float Top,
+		float V0, float V1, int32 Sector, float Extra)
+	{
+		ADoomLevel::FSectionData& S = Out.FindOrAdd(FName(Key));
+		const FVector2f Along(-N.Y, N.X); // the reader's right
+		const FVector2f L = C + N * OutBy - Along * (Width / 2), R = C + N * OutBy + Along * (Width / 2);
+		const int32 Base = S.V.Num();
+		const FVector3f P[4] = { FVector3f(L.X, L.Y, Bottom), FVector3f(L.X, L.Y, Top), FVector3f(R.X, R.Y, Top), FVector3f(R.X, R.Y, Bottom) };
+		const FVector2D UV[4] = { FVector2D(0, V1), FVector2D(0, V0), FVector2D(1, V0), FVector2D(1, V1) };
+		for (int32 k = 0; k < 4; ++k)
+		{
+			S.V.Add(Doom::ToUE(P[k].X, P[k].Y, P[k].Z));
+			S.UV0.Add(UV[k]);
+			S.N.Add(FVector(N.X, -N.Y, 0));
+			S.UV1.Add(FVector2D(Sector, Extra));
+			S.C.Add(FLinearColor(1, 0, 0, 1)); // full bright
+		}
+		S.I.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
+	}
+
+	/** A free-standing bar from A to B: both faces, its ends, top and bottom. */
+	void Bar(const FTrim& T, const FVector2f& A, const FVector2f& B, const FVector2f& N, float Thick, float Bottom, float Top, int32 Sector)
+	{
+		Box(T, A, B, N, Thick / 2, Bottom, Top, true, true, Sector);
+		Box(T, B, A, -N, Thick / 2, Bottom, Top, true, true, Sector);
+	}
+
 	bool StartsWithAny(const FString& Name, std::initializer_list<const TCHAR*> Prefixes)
 	{
 		for (const TCHAR* P : Prefixes)
@@ -193,7 +230,7 @@ EDoom98Role Doom98::RoleOf(FName WallTexture)
 	return EDoom98Role::None;
 }
 
-int32 Doom98::SurfaceRole(FName Texture, bool bFlat)
+int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 {
 	using namespace Doom98DetailImpl;
 	FLinearColor Glow;
@@ -205,11 +242,16 @@ int32 Doom98::SurfaceRole(FName Texture, bool bFlat)
 	const FString N = Texture.ToString().ToUpper();
 	if (bFlat)
 	{
-		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF") }) ? 5 : 0;
+		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR") }) ? 5 : 0;
 	}
-	if (StartsWithAny(N, { TEXT("DOORSTOP"), TEXT("DOORTRAK") }))
+	// steel the detailing pass leaves alone: door edges, step risers, lift sides, girders
+	if (StartsWithAny(N, { TEXT("DOORSTOP"), TEXT("DOORTRAK"), TEXT("STEP"), TEXT("PLAT"), TEXT("EGSUPRT") }))
 	{
 		return (int32)EDoom98Role::Metal;
+	}
+	if (StartsWithAny(N, { TEXT("A-DBRI"), TEXT("A-PBRK"), TEXT("A-BRIC") }))
+	{
+		return (int32)EDoom98Role::Masonry;
 	}
 	return (int32)RoleOf(Texture);
 }
@@ -254,6 +296,13 @@ Doom98::FDetailStats Doom98::GenerateDetail(const FDoomMap& Map, FDoomGraphics& 
 			if (L.Special != 0 || Movable.Contains(Sec) || Len < 32.f || Ceiling - Floor < 48.f)
 			{
 				continue;
+			}
+			// a computer wall: a holographic panel floating in front of it
+			if (Map.Sides[L.Side[0]].Middle.ToString().StartsWith(TEXT("COMP"), ESearchCase::IgnoreCase) && Len >= 48.f && Ceiling - Floor >= 80.f)
+			{
+				const float Bottom = Floor + FMath::Min(HoloBottom, Ceiling - Floor - HoloHeight - 8.f);
+				Panel(Out, HoloKey, (A + B) / 2, Right, HoloOut, FMath::Min(HoloWidth, Len - 8.f), Bottom, Bottom + HoloHeight, 0.f, 1.f, Sec, (float)(Stats.Holos % 7));
+				++Stats.Holos;
 			}
 			const EDoom98Role Role = RoleOf(Map.Sides[L.Side[0]].Middle);
 			if (Role == EDoom98Role::None)
@@ -335,11 +384,45 @@ Doom98::FDetailStats Doom98::GenerateDetail(const FDoomMap& Map, FDoomGraphics& 
 			UE_LOG(LogDoomRender, Verbose, TEXT("'98 door frame at (%.0f, %.0f), room side (%.0f, %.0f), %.0f wide, %.0f to %.0f"),
 				(A.X + B.X) / 2, (A.Y + B.Y) / 2, N.X, N.Y, Len, Bottom, Top);
 			++Stats.DoorFrames;
+			// a sign over the door, where the room's wall goes on above it
+			if (Heights[Room].Y - Top >= SignHeight + 8.f && Len >= 48.f)
+			{
+				const int32 Row = Stats.Signs % NumSigns;
+				Panel(Out, SignKey, (A + B) / 2, N, 0.8f, FMath::Min(SignWidth, Len - 8.f), Top + 4.f, Top + 4.f + SignHeight,
+					(float)Row / NumSigns, (float)(Row + 1) / NumSigns, Room, 0.f);
+				UE_LOG(LogDoomRender, Verbose, TEXT("'98 sign at (%.0f, %.0f), room side (%.0f, %.0f)"), (A.X + B.X) / 2, (A.Y + B.Y) / 2, N.X, N.Y);
+				++Stats.Signs;
+			}
 			continue;
 		}
 
-		// a step between two floors that stay put: a nosing on its edge
+		// a drop between two floors that stay put: a railing along its top edge
 		const float Rise = FMath::Abs(Heights[F].X - Heights[Bk].X);
+		if (Nosing && L.Special == 0 && !Movable.Contains(F) && !Movable.Contains(Bk) && Rise >= RailMinDrop && Len >= 48.f)
+		{
+			const bool bFrontUpper = Heights[F].X > Heights[Bk].X;
+			const int32 Upper = bFrontUpper ? F : Bk;
+			const FVector2f In = bFrontUpper ? Right : -Right; // onto the upper floor
+			const float Edge = Heights[Upper].X;
+			// only where a floor meant to be walked on meets the drop: a plated one, with headroom
+			if (SurfaceRoleOf(Map.Sectors[Upper].FloorPic, true) == 5 && FMath::Min(Heights[F].Y, Heights[Bk].Y) - Edge >= RailHeight + 16.f)
+			{
+				FTrim Rail = Nosing;
+				Rail.bYellow = true;
+				const FVector2f A2 = A + In * 3.f, B2 = B + In * 3.f;
+				Bar(Rail, A2, B2, In, RailThick, Edge + RailHeight - RailThick, Edge + RailHeight, Upper);
+				Bar(Rail, A2, B2, In, RailThick, Edge + RailHeight * 0.5f - 1.f, Edge + RailHeight * 0.5f, Upper);
+				const int32 Posts = FMath::Max(2, FMath::RoundToInt32(Len / RailPostSpacing) + 1);
+				for (int32 k = 0; k < Posts; ++k)
+				{
+					const FVector2f C = A2 + D * (RailThick / 2 + (Len - RailThick) * k / (Posts - 1));
+					Bar(Rail, C - D * (RailThick / 2), C + D * (RailThick / 2), In, RailThick, Edge, Edge + RailHeight - RailThick, Upper);
+				}
+				++Stats.Railings;
+			}
+		}
+
+		// a step between two floors that stay put: a nosing on its edge
 		if (Nosing && L.Special == 0 && !Movable.Contains(F) && !Movable.Contains(Bk) && Rise >= 4.f && Rise <= 24.f)
 		{
 			const bool bFrontLower = Heights[F].X < Heights[Bk].X;

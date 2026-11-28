@@ -66,6 +66,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98Retro = false;
 
+	/** The modern renderer with '98's built surfaces: the panels as lit materials under Lumen (-look98). */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98LitLook = false;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering", meta = (ClampMin = 60, ClampMax = 130))
 	float FieldOfView = 90.f;
 

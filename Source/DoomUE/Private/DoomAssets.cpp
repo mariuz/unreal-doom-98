@@ -102,6 +102,27 @@ UTexture2D* DoomAssets::Doom98Hero()
 	return LoadOnce(Doom98HeroPath, Cache, bTried);
 }
 
+UTexture2D* DoomAssets::Doom98Signs()
+{
+	static TWeakObjectPtr<UTexture2D> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98SignsPath, Cache, bTried);
+}
+
+UMaterialInterface* DoomAssets::Doom98SignMaterial()
+{
+	static TWeakObjectPtr<UMaterialInterface> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98SignPath, Cache, bTried);
+}
+
+UMaterialInterface* DoomAssets::Doom98HoloMaterial()
+{
+	static TWeakObjectPtr<UMaterialInterface> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98HoloPath, Cache, bTried);
+}
+
 UFont* DoomAssets::Doom98Font()
 {
 	static TWeakObjectPtr<UFont> Cache;

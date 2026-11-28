@@ -36,7 +36,7 @@ green-and-steel shotgun in a bare hand, and a green HUD laid over the view with 
 a corner. What M8 did with that:
 
 * **Built surfaces instead of the WAD's textures** (`Surface98HLSL` in `DoomContentMaterials.cpp`,
-  `Doom98::SurfaceRole`). A wall or flat whose texture has a role is drawn in '98 as panels the
+  `Doom98::SurfaceRoleOf`). A wall or flat whose texture has a role is drawn in '98 as panels the
   material makes from the pixel's place in the map: grey bolted panels for tech walls, tan riveted
   steel for supports and trims, concrete blocks for masonry, padded panels for wood, plates with a
   painted yellow line for floors and lighter ones for ceilings; each with seams, bevels lit from
@@ -59,10 +59,34 @@ a corner. What M8 did with that:
 * **Door lintels carry hazard stripes**: the detailing pass marks a lintel's faces (the vertex
   colour's green) and the material paints them yellow and black; lintels are 10 units high now.
 
-Not done from those screenshots: signs over doors, the holographic
-panels, railings and struts as geometry, textures on the models (they are flat colours), and real
-lights with lit materials (the surfaces are still the classic pipeline's unlit ones, shaded by the
-light sheet).
+And M9 finished that list:
+
+* **Signs over doors**: `Tools/Art98/make_art.py` renders eight words with a warning triangle
+  (ACCESS, STORAGE, CONTROL...) into `signs98.png` with Blender; the detailing pass puts one over a
+  door wherever the room's wall goes on above the lintel, drawn glowing by `M_Doom98Sign`.
+* **Holographic panels**: a panel of blue light floats in front of every computer wall (`COMP*`),
+  drawn by `M_Doom98Holo` from nothing but its UV: a frame, cells of typed lines, bar graphs that
+  change, rings, scan lines and a flicker.
+* **Struts and railings**: the pilasters became struts (12 wide, 4 deep, every 96 units on tech
+  walls 144 or longer), and a yellow two-bar railing runs along the top edge of a drop of 32 or
+  more beside a plated floor. Like all the detail they don't collide: a railing marks an edge, it
+  doesn't hold anyone back.
+* **Textures on the models**: `make_models.py` unwraps each model and bakes a 512 x 512 texture
+  with Cycles, its colours with the shade of its own creases (ambient occlusion) and a little
+  grain; `-models98` imports it beside the mesh and `M_Doom98Skin` uses it.
+* **Lit surfaces**: `-modern -look98` (or `bDoom98LitLook`) draws the same built panels as the base
+  colour of the modern renderer's lit material, so Lumen and the map's lights shade them. The
+  detail, the models and the overlay HUD are '98's own and not in that mode yet.
+* **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role. Over
+  Freedoom's 68 maps it is 72% of the wall uses and 78% of the flat uses; the rest is what should
+  keep its picture (rock, hell, lights, computers, doors, crates). MAP01 and E1M3 were looked at
+  as well as E1M1.
+
+On E1M1 the detail is now 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step
+nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
+
+Still open: the lit mode's detail, models and HUD; anti-aliasing for the panels' seams; a sign on
+doors that open under a low ceiling; hand play.
 
 ## What stays and what changes
 
@@ -304,7 +328,10 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    Idle and Fire animations from Blender, started by Doom's own shots.
 9. **M8, the modern look** (done): built panel surfaces by texture role, no retro limits by
    default, the overlay HUD, green weapons in bare hands.
-10. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+10. **M9, the rest of the modern look** (done): signs, holographic panels, struts, railings, baked
+    textures on the models, the panels lit under the modern renderer, the role table checked
+    against every map.
+11. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

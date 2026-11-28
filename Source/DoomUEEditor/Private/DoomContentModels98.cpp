@@ -61,6 +61,12 @@ bool DoomContent::BuildModels98()
 			UE_LOG(LogDoomContent, Display, TEXT("Models98: %s (%s)"), *Asset->GetPathName(), *Asset->GetClass()->GetName());
 			bOk &= DoomContent::Save(Asset);
 		}
+		// the model's baked texture, beside its FBX
+		const FString Skin = Dir / (Name + TEXT(".png"));
+		if (FPaths::FileExists(Skin))
+		{
+			bOk &= DoomContent::ImportPicture98(Skin, TEXT("T_") + Name, *(FString(TEXT("/Game/Doom/Models/")) + Name + TEXT("/"))) != nullptr;
+		}
 		if (Meshes == 0 || Anims == 0)
 		{
 			UE_LOG(LogDoomContent, Error, TEXT("Models98: %s gave %d skeletal meshes and %d animations"), *Name, Meshes, Anims);

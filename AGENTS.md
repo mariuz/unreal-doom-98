@@ -222,13 +222,21 @@ Tools/run_tests.bat DoomUE
   (`M_Doom98Skin` takes them to linear). The model hides the sprite with `SetHiddenInGame`, not
   `SetVisibility`, which is the sprite code's own. Animations freeze while `bClockStopped`, or the
   screenshot tests stop being exact.
-* **'98 draws surfaces by role, not by texture** (`Surface98HLSL`, `Doom98::SurfaceRole`, the MIDs'
+* **'98 draws surfaces by role, not by texture** (`Surface98HLSL`, `Doom98::SurfaceRoleOf`, the MIDs'
   `Role98`): anything the player must recognise (switches, doors, lights, liquids, sky) and every
   unknown name must stay role 0. The tables hold vanilla's names and Freedoom's own (`AQ*`, `MC*`,
   `BASE*`): check a map's names before judging the look (E1M1's were nearly all Freedoom's).
   `Surface98HLSL` comes after `Light98HLSL` and before `DoomLevelHLSL`, and replaces `c`. The
   vertex colour's red is Doom's light kind; its green marks hazard-striped faces (`FTrim::bHazard`). '98 is no
   longer low-resolution or dithered unless `IsDoom98Retro` (`-retro98`).
+* **The detail has its own sections** beside the level's `W:<texture>` ones: `G:SIGN`
+  (`M_Doom98Sign`, the sign atlas) and `H:HOLO` (`M_Doom98Holo`), made in `ADoomLevel::MaterialForKey`;
+  the atlas' rows are `make_art.py`'s `SIGNS` and `Doom98::NumSigns`. `Tools/Art98/role_coverage.py`
+  mirrors `Doom98::SurfaceRoleOf`'s prefix lists: change both, and run it over the WADs after
+  touching the roles. A model's texture is baked by `make_models.py` (Cycles) and imported by
+  `-models98` as `T_<Name>` beside the mesh. `Look98` (the modern lit material's panels) is set
+  only by `UDoomWorld::IsLook98Lit`; with it off the modern renderer must look as before
+  (`E1M1Modern`).
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -311,6 +319,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M9, signs, holographic panels, struts, railings, baked model textures, lit panels (`-modern -look98`), `role_coverage.py`;
   * '98 M8, the modern look (`Surface98HLSL` panels by role, Freedoom's names, `-retro98`, the overlay HUD, green weapons);
   * '98 M7, the pistol and shotgun as rigged view models (`ViewPistol`, `ViewShotgun`, Idle and Fire sequences, `-autofire`);
   * '98 M6, the zombieman as a skeletal model (`UDoom98MonsterModel`, `make_models.py`, `-models98`, `M_Doom98Skin`);

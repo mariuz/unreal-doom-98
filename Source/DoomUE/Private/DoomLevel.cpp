@@ -385,7 +385,18 @@ UMaterialInterface* ADoomLevel::MaterialForKey(FName Key)
 	const FString K = Key.ToString();
 	const FName TexName(*K.Mid(2));
 	UMaterialInstanceDynamic* MID = nullptr;
-	if (K.StartsWith(TEXT("S:")))
+	if (K.StartsWith(TEXT("G:")) || K.StartsWith(TEXT("H:")))
+	{
+		// '98's own sections (Doom98Detail.h): signs from the sign atlas, holographic panels
+		const bool bSign = K.StartsWith(TEXT("G:"));
+		UMaterialInterface* Parent = bSign ? DoomAssets::Doom98SignMaterial() : DoomAssets::Doom98HoloMaterial();
+		MID = UMaterialInstanceDynamic::Create(Parent ? Parent : WorldMaterial.Get(), this);
+		if (bSign && DoomAssets::Doom98Signs())
+		{
+			MID->SetTextureParameterValue(TEXT("Tex"), DoomAssets::Doom98Signs());
+		}
+	}
+	else if (K.StartsWith(TEXT("S:")))
 	{
 		MID = UMaterialInstanceDynamic::Create(SkyMaterial, this);
 		const FDoomPicture* Pic = Gfx->Texture(TexName);
@@ -415,7 +426,7 @@ UMaterialInterface* ADoomLevel::MaterialForKey(FName Key)
 		MID->SetTextureParameterValue(TEXT("SectorLights"), SectorLightTex);
 		MID->SetScalarParameterValue(TEXT("SectorLightRows"), SectorLightRows);
 		MID->SetTextureParameterValue(TEXT("Lightmap98"), Light98Tex);
-		MID->SetScalarParameterValue(TEXT("Role98"), Doom98::SurfaceRole(TexName, bFlat));
+		MID->SetScalarParameterValue(TEXT("Role98"), Doom98::SurfaceRoleOf(TexName, bFlat));
 	}
 	Materials.Add(Key, MID);
 	return MID;
@@ -608,6 +619,13 @@ void ADoomLevel::Commit(UDynamicMeshComponent* Comp, TMap<FName, int32>& Slots, 
 	}
 }
 
+void ADoomLevel::NumDetail98Extra(int32& Holos, int32& Signs, int32& Railings) const
+{
+	Holos = Detail98Counts[5];
+	Signs = Detail98Counts[6];
+	Railings = Detail98Counts[7];
+}
+
 bool ADoomLevel::BakeLight98()
 {
 	if (bLight98Baked)
@@ -679,6 +697,9 @@ void ADoomLevel::SetDetail98(bool bShow)
 		Detail98Counts[2] = Stats.Pilasters;
 		Detail98Counts[3] = Stats.DoorFrames;
 		Detail98Counts[4] = Stats.StepNosings;
+		Detail98Counts[5] = Stats.Holos;
+		Detail98Counts[6] = Stats.Signs;
+		Detail98Counts[7] = Stats.Railings;
 		// no collision at all (NewMeshComponent turns it off): the game plays on Doom's walls alone
 		Detail98 = NewMeshComponent(TEXT("Detail98"), false);
 		Commit(Detail98, Detail98Slots, Sections, false);
@@ -687,8 +708,8 @@ void ADoomLevel::SetDetail98(bool bShow)
 		{
 			Triangles += P.Value.I.Num() / 3;
 		}
-		UE_LOG(LogDoomRender, Log, TEXT("'98 detail: %d baseboards, %d cornices, %d pilasters, %d door frames, %d step nosings (%d triangles, %d textures)"),
-			Stats.Baseboards, Stats.Cornices, Stats.Pilasters, Stats.DoorFrames, Stats.StepNosings, Triangles, Sections.Num());
+		UE_LOG(LogDoomRender, Log, TEXT("'98 detail: %d baseboards, %d cornices, %d struts, %d door frames, %d step nosings, %d holo panels, %d signs, %d railings (%d triangles, %d sections)"),
+			Stats.Baseboards, Stats.Cornices, Stats.Pilasters, Stats.DoorFrames, Stats.StepNosings, Stats.Holos, Stats.Signs, Stats.Railings, Triangles, Sections.Num());
 	}
 	if (Detail98)
 	{

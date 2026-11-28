@@ -10,6 +10,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
 #include "Components/CapsuleComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -88,6 +89,11 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	Model->SetRelativeRotation(FRotator(0, YawOffset, 0));
 	Model->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Model->Skin = UMaterialInstanceDynamic::Create(Material, Model);
+	if (UTexture2D* Baked = LoadModelAsset<UTexture2D>(Def->Name, TEXT("T_") + Def->Name))
+	{
+		Model->Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
+		Model->Skin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
+	}
 	for (int32 i = 0; i < FMath::Max(Model->GetNumMaterials(), 1); ++i)
 	{
 		Model->SetMaterial(i, Model->Skin);
