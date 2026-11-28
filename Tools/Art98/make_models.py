@@ -9,6 +9,8 @@
 #   Zombieman.fbx    the former human: 13 bones; Idle, Walk, Attack, Pain, Death
 #   ViewPistol.fbx   the pistol in the player's hand, seen from the eye: Idle, Fire
 #   ViewShotgun.fbx  the shotgun in both hands: Idle, Fire (the shot, then the pump)
+#   <Monster>.fbx    the rest of the bestiary (BESTIARY below), each with Idle, Walk, Attack, Pain, Death;
+#                    `-- --only Imp,Demon` builds just those (the three above are always built)
 # and beside each a texture, <name>.png: the model's colours with the shade of its creases baked in.
 # Then `-run=DoomContent -models98` imports them into /Game/Doom/Models. --preview renders a few
 # poses of each into a folder, to look at them without the game.
@@ -578,10 +580,408 @@ def shotgun_animate(arm):
     return lengths
 
 
+# ================================================================================ the bestiary =====
+# The rest of the monsters, from three generators: a humanoid on the zombieman's skeleton with its
+# own proportions, hide and gear; a floater (a body and a jaw); a walker (a body on four two-bone
+# legs). Their shapes are this project's own: what a thing is in the game (a soldier, a clawed
+# brute, a floating maw, a brain on legs) decides the kind, not any other game's art.
+def glow_box(center, size, color, bone):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=center)
+    obj = bpy.context.active_object
+    obj.scale = size
+    return finish(obj, color, bone, glow=True)
+
+
+def cone(p0, p1, r0, color, bone, sides=5):
+    return limb(p0, p1, r0, 0.004, color, bone, sides=sides, smooth=False)
+
+
+def humanoid(w=1.0, bulk=1.0, head=1.0, hunch=0.0, skin=SKIN, cloth=FATIGUES, cloth2=FATIGUES_DARK, vest=None, boots=BOOT, hair=None,
+             eyes=(0.02, 0.01, 0.01), eye_glow=False, gun=None, horns=0.0, spikes=False, claws=False, jaw=False, cannon=None, attack='gun',
+             launchers=False, belly=1.0):
+    """A humanoid's bones, mesh builder and animator. w widens it, bulk thickens the limbs, head
+    scales the head, hunch leans it forward (degrees); cannon is 'r' or 'both' for arm cannons."""
+    bones = {}
+    for name, (h, t, parent) in ZOMBIE_BONES.items():
+        bones[name] = ((h[0] * w, h[1], h[2]), (t[0] * w, t[1], t[2]), parent)
+
+    def hx(x):
+        return x * w
+
+    def hp(x, y, z):   # a point of the head, scaled about its middle
+        return (x * head, y * head, 1.56 + (z - 1.56) * head + (head - 1.0) * 0.06)
+
+    def mesh():
+        for side, sx in (('l', 1), ('r', -1)):
+            limb((hx(sx * 0.10), 0, 0.88), (hx(sx * 0.11), 0, 0.48), 0.095 * bulk, 0.075 * bulk, cloth, 'thigh_' + side)
+            limb((hx(sx * 0.11), 0, 0.50), (hx(sx * 0.11), 0, 0.14), 0.075 * bulk, 0.06 * bulk, cloth2, 'shin_' + side)
+            box((hx(sx * 0.11), -0.05, 0.07), (0.12 * bulk, 0.27, 0.14), boots, 'shin_' + side)
+            if claws:
+                for k in (-1, 0, 1):
+                    cone((hx(sx * 0.11) + k * 0.04, -0.17, 0.05), (hx(sx * 0.11) + k * 0.05, -0.27, 0.02), 0.02, (0.85, 0.8, 0.65), 'shin_' + side)
+            limb((hx(sx * 0.22), 0, 1.36), (hx(sx * 0.25), 0, 1.08), 0.07 * bulk, 0.06 * bulk, cloth if vest else skin, 'upperarm_' + side)
+            armed = cannon == 'both' or (cannon == 'r' and sx == -1)
+            if armed:
+                limb((hx(sx * 0.25), 0.02, 1.09), (hx(sx * 0.25), -0.34, 0.97), 0.085 * bulk, 0.075 * bulk, STEEL, 'lowerarm_' + side, sides=8)
+                limb((hx(sx * 0.25), -0.33, 0.972), (hx(sx * 0.25), -0.36, 0.964), 0.05 * bulk, 0.05 * bulk, BORE, 'lowerarm_' + side, sides=8)
+            else:
+                limb((hx(sx * 0.25), 0, 1.09), (hx(sx * 0.25), -0.22, 0.98), 0.058 * bulk, 0.045 * bulk, skin, 'lowerarm_' + side)
+                box((hx(sx * 0.25), -0.25, 0.975), (0.07 * bulk, 0.09, 0.07 * bulk), skin, 'lowerarm_' + side)
+                if claws:
+                    for k in (-1, 0, 1):
+                        cone((hx(sx * 0.25) + k * 0.022, -0.29, 0.975), (hx(sx * 0.25) + k * 0.03, -0.39, 0.95), 0.014, (0.85, 0.8, 0.65), 'lowerarm_' + side)
+            ball((hx(sx * 0.22), 0, 1.37), (0.085 * bulk, 0.085 * bulk, 0.075 * bulk), vest or skin, 'spine', subdivisions=1)
+            if spikes:
+                cone((hx(sx * 0.22), 0.0, 1.42), (hx(sx * 0.3), 0.04, 1.62), 0.035, (0.85, 0.8, 0.65), 'spine')
+                cone((hx(sx * 0.1), 0.1, 1.3), (hx(sx * 0.13), 0.26, 1.42), 0.03, (0.85, 0.8, 0.65), 'spine')
+            if launchers:
+                box((hx(sx * 0.2), 0.06, 1.5), (0.1, 0.22, 0.1), STEEL, 'spine')
+                limb((hx(sx * 0.2), -0.05, 1.5), (hx(sx * 0.2), -0.12, 1.5), 0.03, 0.03, BORE, 'spine', sides=6)
+        box((0, 0, 0.92), (hx(0.33), 0.20 * belly, 0.16), cloth2, 'pelvis')
+        box((0, 0, 1.01), (hx(0.35), 0.22 * belly, 0.05), STRAP if vest else cloth2, 'pelvis')
+        box((0, 0, 1.20), (hx(0.34), 0.20 * belly, 0.36), cloth if vest else skin, 'spine', taper=1.22)
+        if belly > 1.2:
+            ball((0, -0.06, 1.12), (hx(0.2), 0.2 * belly, 0.2), skin, 'spine')
+        if vest:
+            box((0, -0.015, 1.23), (hx(0.36), 0.22 * belly, 0.26), vest, 'spine', taper=1.2)
+            box((hx(0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
+            box((hx(-0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
+        limb((0, 0, 1.38), (0, 0, 1.46), 0.06 * bulk, 0.055 * bulk, skin, 'spine')
+        ball(hp(0, 0, 1.56), (0.095 * head, 0.105 * head, 0.12 * head), skin, 'head')
+        box(hp(0, -0.02, 1.485), (0.13 * head, 0.13 * head, 0.07 * head), skin, 'head', taper=1.15)
+        box(hp(0, -0.105, 1.55), (0.03 * head, 0.04 * head, 0.05 * head), skin, 'head')
+        for sx in (1, -1):
+            maker = glow_box if eye_glow else (lambda c, s, col, b: box(c, s, col, b))
+            maker(hp(sx * 0.04, -0.094, 1.585), (0.04 * head, 0.02 * head, 0.022 * head), eyes, 'head')
+        if jaw:
+            box(hp(0, -0.06, 1.47), (0.15 * head, 0.16 * head, 0.05 * head), lerp_color(skin, (0, 0, 0), 0.25), 'head')
+            for k in range(-2, 3):
+                cone(hp(k * 0.025, -0.125, 1.495), hp(k * 0.025, -0.13, 1.53), 0.011 * head, (0.9, 0.88, 0.75), 'head', sides=4)
+        else:
+            box(hp(0, -0.098, 1.505), (0.07 * head, 0.02 * head, 0.014 * head), (0.03, 0.01, 0.01), 'head')
+        if hair:
+            top = ball(hp(0, 0.012, 1.585), (0.1 * head, 0.11 * head, 0.115 * head), hair, 'head')
+            cut = hp(0, 0, 1.60)[2]
+            bm = bmesh.new()
+            bm.from_mesh(top.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < cut and v.co.y < 0.04], context='VERTS')
+            bm.to_mesh(top.data)
+            bm.free()
+        if horns > 0:
+            for sx in (1, -1):
+                cone(hp(sx * 0.07, 0.0, 1.64), hp(sx * (0.1 + horns * 0.5), -0.03, 1.64 + horns), 0.035 * head, (0.85, 0.8, 0.65), 'head', sides=6)
+        if gun == 'rifle':
+            box((-0.2, -0.28, 1.0), (0.05, 0.5, 0.075), STEEL, 'gun')
+            limb((-0.2, -0.5, 1.012), (-0.2, -0.78, 1.012), 0.016, 0.016, STEEL, 'gun')
+            box((-0.2, 0.05, 0.98), (0.045, 0.24, 0.1), WOOD, 'gun')
+            box((-0.2, -0.22, 0.93), (0.035, 0.07, 0.12), STEEL, 'gun', rot=(0.25, 0, 0))
+        elif gun == 'shotgun':
+            box((-0.2, -0.2, 1.0), (0.055, 0.34, 0.08), STEEL, 'gun')
+            limb((-0.2, -0.36, 1.015), (-0.2, -0.72, 1.015), 0.022, 0.022, STEEL_LIGHT, 'gun', sides=8)
+            limb((-0.2, -0.4, 0.98), (-0.2, -0.58, 0.98), 0.03, 0.03, WOOD, 'gun', sides=8)
+            box((-0.2, 0.08, 0.975), (0.05, 0.26, 0.1), WOOD, 'gun')
+        elif gun == 'chaingun':
+            box((-0.2, -0.16, 1.0), (0.1, 0.36, 0.13), STEEL, 'gun')
+            for k in range(4):
+                a = math.pi / 2 * k + 0.4
+                limb((-0.2 + math.cos(a) * 0.03, -0.34, 1.0 + math.sin(a) * 0.03), (-0.2 + math.cos(a) * 0.03, -0.8, 1.0 + math.sin(a) * 0.03), 0.014, 0.014, STEEL_LIGHT, 'gun')
+            box((-0.2, -0.1, 0.9), (0.09, 0.14, 0.1), GREEN_DARK, 'gun')
+            box((-0.2, 0.1, 1.0), (0.05, 0.16, 0.08), STRAP, 'gun')
+        elif gun is None and 'gun' in bones:
+            # an empty gun bone still needs a vertex: a speck inside the chest
+            box((0, 0, 1.2), (0.01, 0.01, 0.01), skin, 'gun')
+
+    def animate(arm):
+        # (about X a positive angle tips an upright bone forward, towards -Y)
+        lean = [(X, hunch)] if hunch else []
+        up = [(X, -hunch * 0.8)] if hunch else []
+
+        def P(pose):
+            out = dict(pose)
+            out['spine'] = pose.get('spine', []) + lean
+            out['head'] = pose.get('head', []) + up
+            return out
+        lengths = {}
+        new_action(arm, 'Idle')
+        for frame, t in ((1, 0.0), (16, 0.5), (31, 1.0), (46, 0.5), (61, 0.0)):
+            key(arm, frame, P({'spine': [(X, -2 - 2 * t)], 'head': [(X, -4 + 3 * t), (Z, -8 + 16 * t)],
+                               'upperarm_l': [(X, -2 * t)], 'upperarm_r': [(X, -2 * t)]}), {'pelvis': (0, 0, -0.008 * t)})
+        lengths['Idle'] = 61
+        new_action(arm, 'Walk')
+        steps = 8
+        for i in range(steps + 1):
+            phase = 2 * math.pi * i / steps
+            swing, lift = math.sin(phase), math.cos(phase)
+            key(arm, 1 + i * 3, P({
+                'thigh_l': [(X, -28 * swing)], 'shin_l': [(X, 24 * max(0.0, lift) + 6)],
+                'thigh_r': [(X, 28 * swing)], 'shin_r': [(X, 24 * max(0.0, -lift) + 6)],
+                'spine': [(X, -6), (Z, 6 * swing)], 'head': [(Z, -4 * swing)],
+                'upperarm_l': [(X, 14 * swing)], 'upperarm_r': [(X, -14 * swing) if gun is None else (X, -3 * swing)]}),
+                {'pelvis': (0, 0, -0.025 + 0.02 * abs(lift))})
+        lengths['Walk'] = 1 + steps * 3
+        new_action(arm, 'Attack')
+        if attack == 'gun':
+            aim = {'spine': [(X, 4), (Z, 14)], 'head': [(X, -4), (Z, -12)], 'upperarm_r': [(X, -38)], 'lowerarm_r': [(X, -30)],
+                   'upperarm_l': [(X, -46), (Z, -18)], 'lowerarm_l': [(X, -24)], 'gun': [(X, -9), (Z, -14)]}
+            kick = dict(aim)
+            kick['spine'] = [(X, 9), (Z, 14)]
+            key(arm, 1, P({}))
+            key(arm, 6, P(aim), {'pelvis': (0, 0, -0.02)})
+            key(arm, 8, P(kick), {'pelvis': (0, 0.02, -0.02)})
+            key(arm, 11, P(aim), {'pelvis': (0, 0, -0.02)})
+            key(arm, 17, P({}))
+            lengths['Attack'] = 17
+        elif attack == 'throw':
+            key(arm, 1, P({}))
+            key(arm, 6, P({'spine': [(X, 12)], 'upperarm_l': [(X, -150)], 'upperarm_r': [(X, -150)], 'lowerarm_l': [(X, 30)], 'lowerarm_r': [(X, 30)]}))
+            key(arm, 9, P({'spine': [(X, -18)], 'head': [(X, 8)], 'upperarm_l': [(X, -70)], 'upperarm_r': [(X, -70)]}), {'pelvis': (0, -0.05, -0.03)})
+            key(arm, 15, P({}))
+            lengths['Attack'] = 15
+        else:  # claw: wind up, swipe, and the weight goes with it
+            key(arm, 1, P({}))
+            key(arm, 5, P({'spine': [(Z, -22)], 'upperarm_r': [(X, -110), (Z, -20)], 'lowerarm_r': [(X, 20)]}))
+            key(arm, 8, P({'spine': [(X, -16), (Z, 26)], 'head': [(X, 10)], 'upperarm_r': [(X, -45), (Z, 45)], 'upperarm_l': [(X, 25)]}), {'pelvis': (0, -0.12, -0.04)})
+            key(arm, 14, P({}))
+            lengths['Attack'] = 14
+        new_action(arm, 'Pain')
+        key(arm, 1, P({}))
+        key(arm, 4, P({'spine': [(X, 20), (Z, -10)], 'head': [(X, 24)], 'upperarm_l': [(X, 30), (Y, -22)], 'upperarm_r': [(X, 18)],
+                       'thigh_l': [(X, -10)], 'shin_l': [(X, 14)]}), {'pelvis': (0, 0.05, -0.03)})
+        key(arm, 10, P({}))
+        lengths['Pain'] = 10
+        new_action(arm, 'Death')
+        key(arm, 1, P({}))
+        key(arm, 6, {'spine': [(X, 16)], 'head': [(X, 26)], 'thigh_l': [(X, -34)], 'shin_l': [(X, 62)], 'thigh_r': [(X, -22)], 'shin_r': [(X, 50)],
+                     'upperarm_l': [(X, 30), (Y, -34)], 'upperarm_r': [(X, 24), (Y, 30)], 'gun': [(X, 30), (Z, 24)]}, {'pelvis': (0, 0.05, -0.22)})
+        key(arm, 13, {'pelvis': [(X, 62)], 'spine': [(X, 16)], 'head': [(X, 14)], 'thigh_l': [(X, -52)], 'shin_l': [(X, 70)],
+                      'thigh_r': [(X, -30)], 'shin_r': [(X, 40)], 'upperarm_l': [(X, 60), (Y, -60)], 'upperarm_r': [(X, 50), (Y, 54)],
+                      'gun': [(X, 60), (Z, 50)]}, {'pelvis': (0, 0.3, -0.58)})
+        down = {'pelvis': [(X, 90)], 'spine': [(X, 2)], 'head': [(X, -6), (Z, 22)], 'thigh_l': [(X, -8), (Y, -9)], 'shin_l': [(X, 6)],
+                'thigh_r': [(X, -18), (Y, 12)], 'shin_r': [(X, 30)], 'upperarm_l': [(X, 20), (Y, -74)], 'upperarm_r': [(X, 12), (Y, 66)],
+                'lowerarm_l': [(X, 20)], 'gun': [(X, 84), (Z, 70)]}
+        for frame in (19, 22, 26):
+            key(arm, frame, down, {'pelvis': (0, 0.45, -0.78)})
+        lengths['Death'] = 26
+        return lengths
+    return bones, mesh, animate
+
+
+def lerp_color(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def floater(radius=0.5, hide=(0.3, 0.12, 0.4), eye=(1.0, 0.75, 0.1), eyes=1, horns=4, arms=False, flames=False, plated=False):
+    """A floating body with a jaw: its bones, mesh builder and animator."""
+    c = radius + 0.3
+    bones = {'root': ((0, 0, 0), (0, 0, 0.2), None),
+             'body': ((0, 0, c), (0, 0, c + 0.3), 'root'),
+             'jaw': ((0, 0.05, c - radius * 0.3), (0, -radius, c - radius * 0.3), 'body')}
+    tooth = (0.9, 0.88, 0.75)
+
+    def mesh():
+        ball((0, 0, c), (radius, radius * 0.95, radius * 0.92), hide, 'body', subdivisions=2)
+        if plated:
+            for k in range(5):
+                a = math.pi * (0.15 + 0.175 * k)
+                box((0, radius * 0.15 * math.cos(a) + 0.02, c + radius * 0.93 * math.sin(a) * 0.98), (radius * 0.9, radius * 0.3, radius * 0.1),
+                    lerp_color(hide, (0, 0, 0), 0.35), 'body', rot=(math.pi / 2 - a, 0, 0))
+        for i in range(eyes):
+            ex = (i - (eyes - 1) / 2.0) * radius * 0.5
+            ball((ex, -radius * 0.86, c + radius * 0.3), (radius * 0.16, radius * 0.1, radius * 0.16), (0.02, 0.02, 0.02), 'body', subdivisions=1)
+            glow_box((ex, -radius * 0.93, c + radius * 0.3), (radius * 0.12, radius * 0.06, radius * 0.12), eye, 'body')
+        for i in range(horns):
+            a = 2 * math.pi * (i + 0.5) / max(horns, 1)
+            cone((math.cos(a) * radius * 0.7, math.sin(a) * radius * 0.55, c + radius * 0.6),
+                 (math.cos(a) * radius * 1.15, math.sin(a) * radius * 0.9, c + radius * 1.15), radius * 0.1, tooth, 'body', sides=5)
+        # the mouth: a dark throat in the body, the upper teeth on it, the jaw below with its own
+        box((0, -radius * 0.72, c - radius * 0.18), (radius * 1.0, radius * 0.5, radius * 0.2), (0.12, 0.01, 0.01), 'body')
+        for k in range(-3, 4):
+            cone((k * radius * 0.13, -radius * 0.9, c - radius * 0.1), (k * radius * 0.13, -radius * 0.93, c - radius * 0.28), radius * 0.05, tooth, 'body', sides=4)
+        box((0, -radius * 0.5, c - radius * 0.45), (radius * 1.05, radius * 0.95, radius * 0.3), lerp_color(hide, (0, 0, 0), 0.2), 'jaw', taper=1.15)
+        for k in range(-3, 4):
+            cone((k * radius * 0.13, -radius * 0.92, c - radius * 0.34), (k * radius * 0.13, -radius * 0.95, c - radius * 0.17), radius * 0.05, tooth, 'jaw', sides=4)
+        if arms:
+            for sx in (1, -1):
+                limb((sx * radius * 0.8, -radius * 0.2, c - radius * 0.2), (sx * radius * 1.05, -radius * 0.7, c - radius * 0.45), radius * 0.1, radius * 0.07, hide, 'body')
+                cone((sx * radius * 1.05, -radius * 0.7, c - radius * 0.45), (sx * radius * 1.0, -radius * 0.95, c - radius * 0.5), radius * 0.06, tooth, 'body')
+        if flames:
+            for i in range(6):
+                a = 2 * math.pi * i / 6
+                obj = cone((math.cos(a) * radius * 0.5, radius * 0.3 + math.sin(a) * radius * 0.3, c + radius * 0.5),
+                           (math.cos(a) * radius * 0.7, radius * 0.9 + math.sin(a) * radius * 0.4, c + radius * 1.2), radius * 0.22, FLAME, 'body')
+                for item in obj.data.color_attributes['Col'].data:
+                    item.color_srgb = (FLAME[0], FLAME[1], FLAME[2], 0.0)
+
+    def animate(arm):
+        lengths = {}
+        new_action(arm, 'Idle')
+        for frame, t in ((1, 0.0), (16, 1.0), (31, 0.0), (46, -1.0), (61, 0.0)):
+            key(arm, frame, {'body': [(Z, 4 * t)], 'jaw': [(X, 4 + 3 * t)]}, {'body': (0, 0, 0.05 * t)})
+        lengths['Idle'] = 61
+        new_action(arm, 'Walk')
+        for frame, t in ((1, 0.0), (7, 1.0), (13, 0.0), (19, -1.0), (25, 0.0)):
+            key(arm, frame, {'body': [(X, -9), (Y, 4 * t)], 'jaw': [(X, 6)]}, {'body': (0, 0, 0.06 * t)})
+        lengths['Walk'] = 25
+        new_action(arm, 'Attack')
+        key(arm, 1)
+        key(arm, 5, {'body': [(X, 12)], 'jaw': [(X, 38)]}, {'body': (0, 0.08, 0.04)})
+        key(arm, 8, {'body': [(X, -10)], 'jaw': [(X, 44)]}, {'body': (0, -0.1, 0)})
+        key(arm, 14)
+        lengths['Attack'] = 14
+        new_action(arm, 'Pain')
+        key(arm, 1)
+        key(arm, 4, {'body': [(X, 18), (Z, 20)], 'jaw': [(X, 25)]}, {'body': (0, 0.1, 0.05)})
+        key(arm, 10)
+        lengths['Pain'] = 10
+        new_action(arm, 'Death')
+        key(arm, 1)
+        key(arm, 6, {'body': [(X, 25), (Y, 20)], 'jaw': [(X, 40)]}, {'body': (0, 0.05, 0.08)})
+        fallen = {'body': [(X, 20), (Y, 75)], 'jaw': [(X, 50)]}
+        key(arm, 14, fallen, {'body': (0, 0, -(c - radius * 0.75))})
+        key(arm, 17, fallen, {'body': (0, 0, -(c - radius * 0.85))})
+        key(arm, 22, fallen, {'body': (0, 0, -(c - radius * 0.75))})
+        lengths['Death'] = 22
+        return lengths
+    return bones, mesh, animate
+
+
+def walker(body_w=0.9, height=0.8, shell=STEEL, brain=(0.62, 0.36, 0.38), eye=(0.2, 1.0, 0.3), gun='plasma'):
+    """A body carried on four two-bone legs: its bones, mesh builder and animator."""
+    legs = {}
+    bones = {'root': ((0, 0, 0), (0, 0, 0.2), None),
+             'body': ((0, 0, height), (0, 0, height + 0.3), 'root'),
+             'gun': ((0, -body_w * 0.4, height - 0.12), (0, -body_w * 0.9, height - 0.12), 'body')}
+    for name, sx, sy in (('fl', 1, -1), ('fr', -1, -1), ('bl', 1, 1), ('br', -1, 1)):
+        hip = (sx * body_w * 0.42, sy * body_w * 0.3, height - 0.02)
+        knee = (sx * body_w * 0.95, sy * body_w * 0.62, height + 0.28)
+        foot = (sx * body_w * 1.2, sy * body_w * 0.8, 0.0)
+        legs[name] = (hip, knee, foot, sx, sy)
+        bones['upper_' + name] = (hip, knee, 'body')
+        bones['lower_' + name] = (knee, foot, 'upper_' + name)
+
+    def mesh():
+        box((0, 0, height - 0.08), (body_w, body_w * 0.9, 0.2), shell, 'body', taper=0.85)
+        ball((0, 0.04, height + 0.12), (body_w * 0.42, body_w * 0.42, body_w * 0.36), brain, 'body', subdivisions=2)
+        box((0, 0.04, height + 0.14), (body_w * 0.04, body_w * 0.8, body_w * 0.7), lerp_color(brain, (0, 0, 0), 0.3), 'body')   # the brain's cleft
+        box((0, -body_w * 0.4, height + 0.02), (body_w * 0.5, body_w * 0.12, 0.16), lerp_color(shell, (0, 0, 0), 0.4), 'body')     # a face plate
+        for sx in (1, -1):
+            glow_box((sx * body_w * 0.12, -body_w * 0.47, height + 0.04), (body_w * 0.1, 0.03, 0.05), eye, 'body')
+        if gun == 'chaingun':
+            for k in range(4):
+                a = math.pi / 2 * k + 0.4
+                limb((math.cos(a) * 0.04, -body_w * 0.4, height - 0.12 + math.sin(a) * 0.04), (math.cos(a) * 0.04, -body_w * 1.0, height - 0.12 + math.sin(a) * 0.04),
+                     0.02, 0.02, STEEL_LIGHT, 'gun')
+            box((0, -body_w * 0.42, height - 0.12), (0.16, 0.2, 0.16), shell, 'gun')
+        else:
+            limb((0, -body_w * 0.4, height - 0.12), (0, -body_w * 0.85, height - 0.12), 0.07, 0.05, STEEL_LIGHT, 'gun', sides=8)
+            glow_box((0, -body_w * 0.87, height - 0.12), (0.06, 0.03, 0.06), eye, 'gun')
+        for name, (hip, knee, foot, sx, sy) in legs.items():
+            limb(hip, knee, 0.07, 0.055, shell, 'upper_' + name, sides=6)
+            ball(knee, (0.075, 0.075, 0.075), lerp_color(shell, (0, 0, 0), 0.3), 'upper_' + name, subdivisions=1)
+            limb(knee, foot, 0.05, 0.02, shell, 'lower_' + name, sides=6)
+
+    def animate(arm):
+        names = list(legs.keys())
+        lengths = {}
+
+        def stance(lift=None, splay=0.0, drop=0.0, tilt=None):
+            pose, moves = {}, {'body': (0, 0, -drop)}
+            for name in names:
+                sx = legs[name][3]
+                turns = [(Y, -sx * splay)] if splay else []
+                if lift and name in lift:
+                    turns.append((Y, -sx * 22))
+                    turns.append((X, lift[name]))
+                pose['upper_' + name] = turns
+            if tilt:
+                pose['body'] = tilt
+            return pose, moves
+        new_action(arm, 'Idle')
+        for frame, t in ((1, 0.0), (16, 1.0), (31, 0.0), (46, -1.0), (61, 0.0)):
+            pose, moves = stance(drop=0.02 * t, tilt=[(Z, 3 * t)])
+            key(arm, frame, pose, moves)
+        lengths['Idle'] = 61
+        new_action(arm, 'Walk')
+        for i, (pair, swing) in enumerate(((('fl', 'br'), -14), (None, 0), (('fr', 'bl'), -14), (None, 0), (('fl', 'br'), -14))):
+            pose, moves = stance(lift={n: swing for n in pair} if pair else None, drop=0.0 if pair else 0.03, tilt=[(Y, 3 if i % 4 == 0 else -3 if i % 4 == 2 else 0)])
+            key(arm, 1 + i * 5, pose, moves)
+        lengths['Walk'] = 21
+        new_action(arm, 'Attack')
+        pose, moves = stance()
+        key(arm, 1, pose, moves)
+        pose, moves = stance(drop=0.05, tilt=[(X, 7)])
+        pose['gun'] = [(X, -6)]
+        moves['body'] = (0, 0.07, -0.05)
+        key(arm, 4, pose, moves)
+        key(arm, 7, pose, {'body': (0, 0.03, -0.05)})
+        pose, moves = stance()
+        key(arm, 13, pose, moves)
+        lengths['Attack'] = 13
+        new_action(arm, 'Pain')
+        pose, moves = stance()
+        key(arm, 1, pose, moves)
+        pose, moves = stance(drop=0.1, tilt=[(X, 14), (Z, 10)])
+        key(arm, 4, pose, moves)
+        pose, moves = stance()
+        key(arm, 10, pose, moves)
+        lengths['Pain'] = 10
+        new_action(arm, 'Death')
+        pose, moves = stance()
+        key(arm, 1, pose, moves)
+        pose, moves = stance(splay=20, drop=height * 0.4, tilt=[(Y, 14)])
+        key(arm, 7, pose, moves)
+        pose, moves = stance(splay=48, drop=height - 0.2, tilt=[(Y, 8), (X, -6)])
+        for frame in (14, 18, 24):
+            key(arm, frame, pose, moves)
+        lengths['Death'] = 24
+        return lengths
+    return bones, mesh, animate
+
+
 FRONT = ((-3.2, -5.0, 1.6), (0, 0.2, 0.85), None)      # a monster, from its front left
 EYE = ((0, 0, 0), (0, -1, -0.12), 90)                  # a view model, as the player sees it
+MONSTER_SHOTS = (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Death', 26))
+BONE_SHOTS = (('Idle', 1), ('Attack', 8), ('Death', 22))
+
+HIDE = (0.5, 0.32, 0.22)
+BONE_WHITE = (0.78, 0.74, 0.62)
+BESTIARY = {
+    # soldiers
+    'ShotgunGuy': humanoid(w=1.08, bulk=1.1, cloth=(0.16, 0.16, 0.18), cloth2=(0.1, 0.1, 0.12), vest=(0.36, 0.08, 0.06), gun='shotgun'),
+    'Chaingunner': humanoid(w=1.2, bulk=1.25, belly=1.25, cloth=(0.24, 0.07, 0.06), cloth2=(0.14, 0.05, 0.05), vest=(0.12, 0.12, 0.14), gun='chaingun'),
+    'WolfensteinSS': humanoid(cloth=(0.2, 0.26, 0.36), cloth2=(0.13, 0.17, 0.25), vest=(0.1, 0.1, 0.12), hair=(0.6, 0.5, 0.25), gun='rifle'),
+    # clawed things that throw
+    'Imp': humanoid(w=0.95, bulk=0.9, hunch=10, skin=(0.42, 0.25, 0.14), cloth=(0.42, 0.25, 0.14), cloth2=(0.34, 0.2, 0.11), boots=(0.3, 0.17, 0.1),
+                    eyes=(1.0, 0.25, 0.05), eye_glow=True, spikes=True, claws=True, jaw=True, attack='throw'),
+    'BaronOfHell': humanoid(w=1.3, bulk=1.4, head=1.1, skin=(0.62, 0.3, 0.3), cloth=(0.62, 0.3, 0.3), cloth2=(0.3, 0.2, 0.12), boots=(0.2, 0.13, 0.08),
+                            eyes=(0.2, 1.0, 0.2), eye_glow=True, horns=0.22, claws=True, jaw=True, attack='throw'),
+    'HellKnight': humanoid(w=1.3, bulk=1.4, head=1.1, skin=(0.5, 0.4, 0.3), cloth=(0.5, 0.4, 0.3), cloth2=(0.25, 0.2, 0.14), boots=(0.18, 0.14, 0.1),
+                           eyes=(0.2, 1.0, 0.2), eye_glow=True, horns=0.2, claws=True, jaw=True, attack='throw'),
+    'ArchVile': humanoid(w=0.9, bulk=0.75, head=0.95, skin=(0.72, 0.62, 0.42), cloth=(0.72, 0.62, 0.42), cloth2=(0.6, 0.5, 0.33), boots=(0.5, 0.42, 0.28),
+                         eyes=(1.0, 0.85, 0.2), eye_glow=True, claws=True, attack='throw'),
+    'Revenant': humanoid(w=0.95, bulk=0.6, head=0.95, skin=BONE_WHITE, cloth=BONE_WHITE, cloth2=(0.6, 0.56, 0.45), boots=(0.3, 0.3, 0.32),
+                         eyes=(1.0, 0.2, 0.05), eye_glow=True, jaw=True, launchers=True, attack='claw'),
+    # brutes
+    'Demon': humanoid(w=1.35, bulk=1.5, head=1.6, hunch=32, belly=1.3, skin=(0.62, 0.36, 0.36), cloth=(0.62, 0.36, 0.36), cloth2=(0.5, 0.28, 0.28),
+                      boots=(0.4, 0.22, 0.22), eyes=(1.0, 0.8, 0.1), eye_glow=True, horns=0.1, claws=True, jaw=True, attack='claw'),
+    'Mancubus': humanoid(w=1.7, bulk=1.7, head=1.0, belly=2.0, skin=(0.55, 0.42, 0.3), cloth=(0.55, 0.42, 0.3), cloth2=(0.4, 0.3, 0.2), boots=(0.25, 0.2, 0.15),
+                         eyes=(1.0, 0.3, 0.05), eye_glow=True, jaw=True, cannon='both'),
+    'Cyberdemon': humanoid(w=1.4, bulk=1.6, head=1.15, skin=(0.5, 0.3, 0.22), cloth=(0.5, 0.3, 0.22), cloth2=(0.22, 0.23, 0.26), boots=(0.12, 0.12, 0.14),
+                           vest=None, eyes=(1.0, 0.15, 0.05), eye_glow=True, horns=0.3, jaw=True, cannon='r'),
+    # floaters
+    'Cacodemon': floater(radius=0.52, hide=(0.3, 0.14, 0.42), eye=(0.3, 1.0, 0.4), eyes=3, horns=6),
+    'PainElemental': floater(radius=0.5, hide=(0.4, 0.24, 0.14), eye=(1.0, 0.2, 0.1), eyes=1, horns=2, arms=True, plated=True),
+    'LostSoul': floater(radius=0.3, hide=BONE_WHITE, eye=(1.0, 0.45, 0.05), eyes=2, horns=2, flames=True),
+    # brains on legs
+    'Arachnotron': walker(body_w=0.9, height=0.75, shell=(0.3, 0.32, 0.36), eye=(0.2, 1.0, 0.3), gun='plasma'),
+    'SpiderMastermind': walker(body_w=1.4, height=1.0, shell=(0.2, 0.21, 0.24), brain=(0.66, 0.4, 0.42), eye=(1.0, 0.2, 0.1), gun='chaingun'),
+}
 
 make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
      (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT)
 make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
 make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
+for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
+    only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    if only is None or monster in only:
+        make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT)

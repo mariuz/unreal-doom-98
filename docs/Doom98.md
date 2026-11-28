@@ -120,6 +120,29 @@ nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
 
 The owner looked at the result on 2026-11-28 and accepted it as the look asked for.
 
+## M14: the sky, the face, the bestiary
+
+* **Unreal Engine's sky.** In '98's look the sky surfaces draw a sky made from the engine's own
+  sky content instead of the WAD's picture: a gradient from horizon to zenith with
+  `/Engine/EngineSky/T_Sky_Clouds_M` (the cloud texture `BP_Sky_Sphere` pans) laid on a plane
+  overhead in two drifting layers, and `T_Sky_Stars` at night (`Sky98` in `BuildSky`). The WAD
+  sky's number sets the mood (`Sky98Mood`): the first sky a blue day, the second a dusk, the third
+  and later a red night with stars. Doom's sky surfaces still draw it, so the sky still hides what
+  Doom's maps count on it hiding. Nothing is the WAD's any more in '98.
+* **The face.** `make_art.py` no longer stacks boxes: the marine's head is one sphere pushed into a
+  skull, a jaw, brow ridges, eye sockets, a nose and cheeks (`sculpt_head`), smooth-shaded, with
+  eyeballs, irises that turn where he looks, lids, brows, lips that part over teeth, a hairline,
+  ears, skin that lets a little light through, and wet blood. The same 42 faces, in the same
+  order.
+* **Every monster a model.** `make_models.py` has three generators and a table (`BESTIARY`): a
+  humanoid on the zombieman's skeleton with its own proportions, hide and gear (the shotgun and
+  chaingun soldiers and the SS; the imp, baron, hell knight, arch-vile and revenant; the demon,
+  mancubus and cyberdemon), a floater that is a body and a jaw (cacodemon, pain elemental, lost
+  soul), and a walker that is a body on four two-bone legs (arachnotron, spider mastermind). Each
+  has Idle, Walk, Attack, Pain and Death, a baked texture, and its own shape: what a thing is in
+  the game decides the kind, not another game's art. A spectre is the demon's model drawn dark.
+  Commander Keen and the boss brain stay sprites. `-- --only Imp,Demon` rebuilds just those.
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -132,7 +155,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Textures | the WAD's, palette-exact | the WAD's, lit | built panels by a texture's role; the WAD's own for the rest, bilinear |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
-| Monsters | sprites | sprites | skeletal models with animations (the zombieman so far), sprites for the rest |
+| Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a rendered portrait |
 
 ## The pieces
@@ -370,7 +393,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     five maps and in the lit mode.
 14. **M13** (done): switches, key frames, exit signs, teleporter pads, fire and faces built; only
     the sky is the WAD's.
-15. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+15. **M14** (done, the owner's three asks): Unreal Engine's sky instead of the WAD's; a face
+    sculpted as one smooth head; models for the rest of the monsters.
+16. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

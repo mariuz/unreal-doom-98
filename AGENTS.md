@@ -242,6 +242,14 @@ Tools/run_tests.bat DoomUE
   post-process). Roles: 1-4 the wall roles, 5 plates, 6 doors, 7 rock, 8 liquids, 9 consoles, 10 light
   panels (the last three add `glow98`; `Tint98` is their colour). Options > Renderer has four
   states now (CLASSIC, MODERN, '98, '98 LIT); '98 LIT is `bDoom98LitLook` with the modern renderer.
+* **A new monster model is a row in `BESTIARY`** (`Tools/Art98/make_models.py`: `humanoid`, `floater`
+  or `walker` with its proportions and colours) and its thing's name in
+  `UDoom98MonsterModel::ModelFor`; then Blender (`-- --only <Name>`), then `-run=DoomContent
+  -models98`. Keep the shapes this project's own. Every bone needs at least one vertex (a humanoid
+  without a gun gets a speck on its gun bone), or the importer drops the bone and the animations
+  no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
+  `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
+  hide things behind them.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -324,6 +332,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M14, the engine's sky, the sculpted face, models for all seventeen monsters (`BESTIARY`, `ModelFor`);
   * '98 M13, switches, key frames, exit signs, teleporter pads, fire and faces built (only the sky is the WAD's); `E1M1Modern` re-approved on this GPU;
   * '98 M12, hell's and outdoor surfaces (rock tints), `DoomUE.Game.Doom98LitMenu`, `-playtest` in '98 on five maps and in '98 LIT;
   * '98 M11, liquids, consoles and light panels as built surfaces (`Tint98`, `glow98`), '98 LIT in Options > Renderer;

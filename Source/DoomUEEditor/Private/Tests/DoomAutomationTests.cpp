@@ -562,7 +562,22 @@ namespace DoomTest
 				Test->AddInfo(FString::Printf(TEXT("'98 monster models: %d of %d zombiemen"), WithModel, Zombiemen));
 				Test->TestTrue(TEXT("E1M1 has zombiemen"), Zombiemen > 0);
 				Test->TestEqual(TEXT("every zombieman is a model with its five animations, playing one"), WithModel, Zombiemen);
-				Test->TestFalse(TEXT("imps keep their sprites"), UDoom98MonsterModel::HasModel(TEXT("Imp")));
+				Test->TestTrue(TEXT("imps have a model"), UDoom98MonsterModel::HasModel(TEXT("Imp")));
+				Test->TestEqual(TEXT("a spectre is the demon's model"), UDoom98MonsterModel::ModelFor(TEXT("Spectre")), FString(TEXT("Demon")));
+				Test->TestFalse(TEXT("Commander Keen stays a sprite"), UDoom98MonsterModel::HasModel(TEXT("CommanderKeen")));
+				// every monster of the map that has a model listed shows it
+				int32 Listed = 0, Modelled = 0;
+				for (TActorIterator<ADoomMonster> It(PlayWorld()); It; ++It)
+				{
+					if (It->GetDef() && UDoom98MonsterModel::HasModel(It->GetDef()->Name))
+					{
+						++Listed;
+						const UDoom98MonsterModel* Body = It->FindComponentByClass<UDoom98MonsterModel>();
+						Modelled += Body && Body->NumActions() == 5 && Body->GetSkeletalMeshAsset() ? 1 : 0;
+					}
+				}
+				Test->AddInfo(FString::Printf(TEXT("'98 monster models: %d of %d monsters with a model listed"), Modelled, Listed));
+				Test->TestEqual(TEXT("every listed monster has its mesh and five animations"), Modelled, Listed);
 				{
 					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %s"), *Model->BuiltFor(), Model->IsRigged() ? TEXT("rigged") : TEXT("built in code")));
 					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));
