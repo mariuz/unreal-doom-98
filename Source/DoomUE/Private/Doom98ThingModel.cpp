@@ -41,31 +41,87 @@ UDoom98ThingModel::UDoom98ThingModel()
 	VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
 
+bool UDoom98ThingModel::ModelFor(const FString& ThingName, FString& OutModel, float& OutSize, bool& bOutWide)
+{
+	// PROPS in Tools/Art98/make_models.py. A thing, its model (several things share some) and how tall
+	// it stands in the map; the last: how wide it lies instead (what is flat on the floor).
+	struct FProp { const TCHAR* Model; float Size; bool bWide; };
+	static const TMap<FString, FProp> Props = {
+		{ TEXT("Barrel"), { TEXT("Barrel"), 34.f, false } }, { TEXT("Stimpack"), { TEXT("Stimpack"), 12.f, false } },
+		{ TEXT("Medikit"), { TEXT("Medikit"), 16.f, false } }, { TEXT("HealthBonus"), { TEXT("HealthBonus"), 16.f, false } },
+		{ TEXT("ArmorBonus"), { TEXT("ArmorBonus"), 14.f, false } }, { TEXT("GreenArmor"), { TEXT("GreenArmor"), 24.f, false } },
+		{ TEXT("BlueArmor"), { TEXT("BlueArmor"), 24.f, false } }, { TEXT("Clip"), { TEXT("Clip"), 12.f, false } },
+		{ TEXT("BoxOfBullets"), { TEXT("BoxOfBullets"), 14.f, false } }, { TEXT("Shells"), { TEXT("Shells"), 10.f, false } },
+		{ TEXT("BoxOfShells"), { TEXT("BoxOfShells"), 12.f, false } }, { TEXT("Rocket"), { TEXT("Rocket"), 22.f, false } },
+		{ TEXT("BoxOfRockets"), { TEXT("BoxOfRockets"), 16.f, false } }, { TEXT("Cell"), { TEXT("Cell"), 14.f, false } },
+		{ TEXT("CellPack"), { TEXT("CellPack"), 18.f, false } }, { TEXT("Backpack"), { TEXT("Backpack"), 24.f, false } },
+		{ TEXT("BlueCard"), { TEXT("BlueCard"), 16.f, false } }, { TEXT("YellowCard"), { TEXT("YellowCard"), 16.f, false } },
+		{ TEXT("RedCard"), { TEXT("RedCard"), 16.f, false } }, { TEXT("BlueSkull"), { TEXT("BlueSkull"), 16.f, false } },
+		{ TEXT("YellowSkull"), { TEXT("YellowSkull"), 16.f, false } }, { TEXT("RedSkull"), { TEXT("RedSkull"), 16.f, false } },
+		{ TEXT("Shotgun"), { TEXT("Shotgun"), 14.f, false } }, { TEXT("SuperShotgun"), { TEXT("SuperShotgun"), 14.f, false } },
+		{ TEXT("Chaingun"), { TEXT("Chaingun"), 16.f, false } }, { TEXT("RocketLauncher"), { TEXT("RocketLauncher"), 16.f, false } },
+		{ TEXT("PlasmaGun"), { TEXT("PlasmaGun"), 16.f, false } }, { TEXT("BFG9000"), { TEXT("BFG9000"), 20.f, false } },
+		{ TEXT("Chainsaw"), { TEXT("Chainsaw"), 14.f, false } }, { TEXT("Soulsphere"), { TEXT("Soulsphere"), 24.f, false } },
+		{ TEXT("Megasphere"), { TEXT("Megasphere"), 24.f, false } }, { TEXT("Berserk"), { TEXT("Berserk"), 16.f, false } },
+		{ TEXT("Invulnerability"), { TEXT("Invulnerability"), 24.f, false } }, { TEXT("Invisibility"), { TEXT("Invisibility"), 24.f, false } },
+		{ TEXT("RadiationSuit"), { TEXT("RadiationSuit"), 30.f, false } }, { TEXT("ComputerMap"), { TEXT("ComputerMap"), 20.f, false } },
+		{ TEXT("LightAmp"), { TEXT("LightAmp"), 14.f, false } }, { TEXT("FloorLamp"), { TEXT("FloorLamp"), 48.f, false } },
+		{ TEXT("TallTechLamp"), { TEXT("TallTechLamp"), 80.f, false } }, { TEXT("ShortTechLamp"), { TEXT("ShortTechLamp"), 60.f, false } },
+		{ TEXT("TechColumn"), { TEXT("TechColumn"), 128.f, false } }, { TEXT("Candle"), { TEXT("Candle"), 14.f, false } },
+		{ TEXT("Candelabra"), { TEXT("Candelabra"), 60.f, false } }, { TEXT("BurningBarrel"), { TEXT("BurningBarrel"), 44.f, false } },
+		{ TEXT("EvilEye"), { TEXT("EvilEye"), 54.f, false } }, { TEXT("FloatingSkull"), { TEXT("FloatingSkull"), 44.f, false } },
+		{ TEXT("Stalagmite"), { TEXT("Stalagmite"), 40.f, false } }, { TEXT("TallBlueTorch"), { TEXT("TorchTallBlue"), 72.f, false } },
+		{ TEXT("TallGreenTorch"), { TEXT("TorchTallGreen"), 72.f, false } }, { TEXT("TallRedTorch"), { TEXT("TorchTallRed"), 72.f, false } },
+		{ TEXT("ShortBlueTorch"), { TEXT("TorchShortBlue"), 48.f, false } }, { TEXT("ShortGreenTorch"), { TEXT("TorchShortGreen"), 48.f, false } },
+		{ TEXT("ShortRedTorch"), { TEXT("TorchShortRed"), 48.f, false } }, { TEXT("TallGreenPillar"), { TEXT("PillarGreen"), 52.f, false } },
+		{ TEXT("ShortGreenPillar"), { TEXT("PillarGreen"), 40.f, false } }, { TEXT("TallRedPillar"), { TEXT("PillarRed"), 52.f, false } },
+		{ TEXT("ShortRedPillar"), { TEXT("PillarRed"), 40.f, false } }, { TEXT("PillarWithHeart"), { TEXT("PillarHeart"), 46.f, false } },
+		{ TEXT("PillarWithSkull"), { TEXT("PillarSkull"), 48.f, false } }, { TEXT("BurntTree"), { TEXT("TreeBurnt"), 72.f, false } },
+		{ TEXT("BigTree"), { TEXT("TreeBig"), 110.f, false } }, { TEXT("ImpaledHuman"), { TEXT("PoleBody"), 64.f, false } },
+		{ TEXT("TwitchingImpaled"), { TEXT("PoleBody"), 64.f, false } }, { TEXT("SkullOnPole"), { TEXT("PoleSkull"), 56.f, false } },
+		{ TEXT("SkullKebab"), { TEXT("PoleSkulls"), 60.f, false } }, { TEXT("PileOfSkulls"), { TEXT("SkullPile"), 28.f, false } },
+		{ TEXT("HangingVictim"), { TEXT("HangingBody"), 68.f, false } }, { TEXT("HangingArmsOut"), { TEXT("HangingBody"), 84.f, false } },
+		{ TEXT("HangingOneLegged"), { TEXT("HangingBody"), 84.f, false } }, { TEXT("HangingPair"), { TEXT("HangingBody"), 68.f, false } },
+		{ TEXT("HangingLeg"), { TEXT("HangingBody"), 52.f, false } }, { TEXT("HangingArmsOutNB"), { TEXT("HangingBody"), 84.f, false } },
+		{ TEXT("HangingPairNB"), { TEXT("HangingBody"), 68.f, false } }, { TEXT("HangingOneLeggedNB"), { TEXT("HangingBody"), 52.f, false } },
+		{ TEXT("HangingLegNB"), { TEXT("HangingBody"), 52.f, false } }, { TEXT("HangingVictimNB"), { TEXT("HangingBody"), 68.f, false } },
+		{ TEXT("HangingGuts1"), { TEXT("HangingBody"), 88.f, false } }, { TEXT("HangingGuts2"), { TEXT("HangingBody"), 88.f, false } },
+		{ TEXT("HangingTorso1"), { TEXT("HangingBody"), 64.f, false } }, { TEXT("HangingTorso2"), { TEXT("HangingBody"), 64.f, false } },
+		{ TEXT("HangingTorso3"), { TEXT("HangingBody"), 64.f, false } }, { TEXT("HangingTorso4"), { TEXT("HangingBody"), 64.f, false } },
+		{ TEXT("BloodyMess"), { TEXT("Remains"), 44.f, true } }, { TEXT("BloodyMess2"), { TEXT("Remains"), 44.f, true } },
+		{ TEXT("DeadPlayer"), { TEXT("Remains"), 44.f, true } }, { TEXT("DeadZombieman"), { TEXT("Remains"), 44.f, true } },
+		{ TEXT("DeadShotgunGuy"), { TEXT("Remains"), 44.f, true } }, { TEXT("DeadImp"), { TEXT("Remains"), 44.f, true } },
+		{ TEXT("DeadDemon"), { TEXT("Remains"), 52.f, true } }, { TEXT("DeadCacodemon"), { TEXT("Remains"), 56.f, true } },
+		{ TEXT("DeadLostSoul"), { TEXT("Remains"), 28.f, true } }, { TEXT("BrainStem"), { TEXT("Remains"), 24.f, true } },
+		{ TEXT("PoolOfBlood"), { TEXT("BloodPool"), 44.f, true } }, { TEXT("PoolOfBlood2"), { TEXT("BloodPool"), 36.f, true } },
+		{ TEXT("PoolOfBlood3"), { TEXT("BloodPool"), 28.f, true } } };
+	const FProp* Found = Props.Find(ThingName);
+	if (!Found)
+	{
+		return false;
+	}
+	OutModel = Found->Model;
+	OutSize = Found->Size;
+	bOutWide = Found->bWide;
+	return true;
+}
+
 float UDoom98ThingModel::HeightFor(const FString& ThingName)
 {
-	// Tools/Art98/make_models.py's PROPS, and how tall each stands in the map
-	static const TMap<FString, float> Heights = {
-		{ TEXT("Barrel"), 34.f },
-		{ TEXT("Stimpack"), 12.f }, { TEXT("Medikit"), 16.f }, { TEXT("HealthBonus"), 16.f }, { TEXT("ArmorBonus"), 14.f },
-		{ TEXT("GreenArmor"), 24.f }, { TEXT("BlueArmor"), 24.f },
-		{ TEXT("Clip"), 12.f }, { TEXT("BoxOfBullets"), 14.f }, { TEXT("Shells"), 10.f }, { TEXT("BoxOfShells"), 12.f },
-		{ TEXT("Rocket"), 22.f }, { TEXT("BoxOfRockets"), 16.f }, { TEXT("Cell"), 14.f }, { TEXT("CellPack"), 18.f }, { TEXT("Backpack"), 24.f },
-		{ TEXT("BlueCard"), 16.f }, { TEXT("YellowCard"), 16.f }, { TEXT("RedCard"), 16.f },
-		{ TEXT("BlueSkull"), 16.f }, { TEXT("YellowSkull"), 16.f }, { TEXT("RedSkull"), 16.f },
-		{ TEXT("Shotgun"), 14.f }, { TEXT("SuperShotgun"), 14.f }, { TEXT("Chaingun"), 16.f }, { TEXT("RocketLauncher"), 16.f },
-		{ TEXT("PlasmaGun"), 16.f }, { TEXT("BFG9000"), 20.f }, { TEXT("Chainsaw"), 14.f },
-		{ TEXT("Soulsphere"), 24.f }, { TEXT("Megasphere"), 24.f }, { TEXT("Berserk"), 16.f },
-		{ TEXT("FloorLamp"), 48.f }, { TEXT("TallTechLamp"), 80.f }, { TEXT("ShortTechLamp"), 60.f }, { TEXT("TechColumn"), 128.f } };
-	const float* Found = Heights.Find(ThingName);
-	return Found ? *Found : 0.f;
+	FString Model;
+	float Size = 0.f;
+	bool bWide = false;
+	return ModelFor(ThingName, Model, Size, bWide) ? Size : 0.f;
 }
 
 UDoom98ThingModel* UDoom98ThingModel::Attach(ADoomThing& Thing)
 {
 	using namespace Doom98ThingModelImpl;
 	const FDoomThingDef* Def = Thing.GetDef();
-	const float Height = Def ? HeightFor(Def->Name) : 0.f;
-	if (Height <= 0.f || !Thing.GetCapsule() || (Def->Flags & EThingFlag::Hanging))
+	FString ModelName;
+	float Height = 0.f;
+	bool bWide = false;
+	if (!Def || !ModelFor(Def->Name, ModelName, Height, bWide) || !Thing.GetCapsule())
 	{
 		return nullptr;
 	}
@@ -74,33 +130,38 @@ UDoom98ThingModel* UDoom98ThingModel::Attach(ADoomThing& Thing)
 		return Existing;
 	}
 	static TSet<FString> Missing; // looked for once: a build without the models keeps the sprites
-	if (Missing.Contains(Def->Name))
+	if (Missing.Contains(ModelName))
 	{
 		return nullptr;
 	}
-	USkeletalMesh* Mesh = LoadPropAsset<USkeletalMesh>(Def->Name, Def->Name);
+	USkeletalMesh* Mesh = LoadPropAsset<USkeletalMesh>(ModelName, ModelName);
 	UMaterialInterface* Material = Mesh ? DoomAssets::Doom98SkinMaterial() : nullptr;
 	if (!Mesh || !Material)
 	{
-		Missing.Add(Def->Name);
+		Missing.Add(ModelName);
 		UE_LOG(LogDoomRender, Log, TEXT("'98 thing model: none for %s (Tools/Art98/make_models.py -- --props, then -run=DoomContent -models98): its sprite instead"), *Def->Name);
 		return nullptr;
 	}
 	UDoom98ThingModel* Model = NewObject<UDoom98ThingModel>(&Thing, TEXT("Model98"), RF_Transient);
 	Model->SetupAttachment(Thing.GetCapsule());
 	Model->SetSkeletalMesh(Mesh);
-	const float MeshHeight = FMath::Max(Mesh->GetBounds().BoxExtent.Z * 2.f, 1.f);
-	Model->SetRelativeScale3D(FVector(Height * Doom::Scale / MeshHeight));
+	// to its height in the map, or to its width for what lies flat
+	const FVector Extent = Mesh->GetBounds().BoxExtent;
+	const float MeshSize = FMath::Max((bWide ? FMath::Max(Extent.X, Extent.Y) : Extent.Z) * 2.f, 1.f);
+	const float ModelScale = Height * Doom::Scale / MeshSize;
+	Model->SetRelativeScale3D(FVector(ModelScale));
 	Model->bTurns = (Def->Flags & EThingFlag::Pickup) != 0;
 	Model->bFullBright = (Def->Flags & EThingFlag::FullBright) != 0;
-	Model->RestZ = -Thing.GetCapsule()->GetScaledCapsuleHalfHeight() + (Model->bTurns ? Hover * Doom::Scale : 0.f);
+	// on the floor (a pickup a little over it), or hung with its top at the ceiling
+	const float HalfHeight = Thing.GetCapsule()->GetScaledCapsuleHalfHeight();
+	Model->RestZ = (Def->Flags & EThingFlag::Hanging) ? HalfHeight - Extent.Z * 2.f * ModelScale : -HalfHeight + (Model->bTurns ? Hover * Doom::Scale : 0.f);
 	Model->SetRelativeLocation(FVector(0, 0, Model->RestZ));
 	Model->SetRelativeRotation(FRotator(0, PropYawOffset, 0));
 	const FVector At = Thing.GetActorLocation();
 	Model->Phase = FMath::Frac(FMath::Abs(At.X * 0.0137f + At.Y * 0.0071f));
 	Model->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Model->Skin = UMaterialInstanceDynamic::Create(Material, Model);
-	if (UTexture2D* Baked = LoadPropAsset<UTexture2D>(Def->Name, TEXT("T_") + Def->Name))
+	if (UTexture2D* Baked = LoadPropAsset<UTexture2D>(ModelName, TEXT("T_") + ModelName))
 	{
 		Model->Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
 		Model->Skin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);

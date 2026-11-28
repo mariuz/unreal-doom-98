@@ -599,7 +599,8 @@ namespace DoomTest
 					Test->TestEqual(TEXT("every listed thing shows its model"), ModelledThings, ListedThings);
 					Test->TestTrue(TEXT("pickups turn, barrels don't"), Turning > 0 && Turning < ListedThings);
 					Test->TestTrue(TEXT("a barrel has a model"), UDoom98ThingModel::HasModel(TEXT("Barrel")));
-					Test->TestFalse(TEXT("a hanging body stays a sprite"), UDoom98ThingModel::HasModel(TEXT("HangingVictim")));
+					Test->TestTrue(TEXT("a hanging body has a model"), UDoom98ThingModel::HasModel(TEXT("HangingVictim")));
+					Test->TestFalse(TEXT("a monster is not a thing model"), UDoom98ThingModel::HasModel(TEXT("Imp")));
 				}
 				{
 					// the corner face is a live head: its rig is there, and Doom's face lumps pose it
