@@ -13,6 +13,8 @@
 #include "Animation/Skeleton.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
+#include "Misc/PackageName.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 
 bool DoomContent::BuildModels98()
 {
@@ -29,6 +31,18 @@ bool DoomContent::BuildModels98()
 	for (const FString& File : Files)
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
+		// a clean folder each time: importing over existing assets re-imports the mesh alone and
+		// leaves the old animations, which then no longer fit the new skeleton's rest pose
+		{
+			const FString Package = FString(TEXT("/Game/Doom/Models/")) + Name;
+			FString ModelFolder;
+			if (FPackageName::TryConvertLongPackageNameToFilename(Package, ModelFolder) && IFileManager::Get().DirectoryExists(*ModelFolder))
+			{
+				IFileManager::Get().DeleteDirectory(*ModelFolder, false, true);
+				FAssetRegistryModule& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+				Registry.Get().ScanPathsSynchronous({ TEXT("/Game/Doom/Models") }, true);
+			}
+		}
 		UAutomatedAssetImportData* Data = NewObject<UAutomatedAssetImportData>();
 		Data->Filenames = { Dir / File };
 		Data->DestinationPath = FString(TEXT("/Game/Doom/Models/")) + Name;

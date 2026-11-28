@@ -9,6 +9,10 @@
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimSequence.h"
+#include "DoomGameMode.h"
 
 namespace Doom98ViewModelImpl
 {
@@ -330,7 +334,7 @@ bool UDoom98ViewModel::HasModel(const FString& WeaponSprite)
 
 bool UDoom98ViewModel::IsFlashShown() const
 {
-	return bShown && Flash && Flash->IsVisible();
+	return bShown && (bRigged ? Playing == TEXT("Fire") && LastFlash != 0 : Flash && Flash->IsVisible());
 }
 
 UDynamicMeshComponent* UDoom98ViewModel::NewPart(const TCHAR* Name, UMaterialInstanceDynamic* Material)
@@ -352,6 +356,53 @@ UDynamicMeshComponent* UDoom98ViewModel::NewPart(const TCHAR* Name, UMaterialIns
 void UDoom98ViewModel::Build(const FString& WeaponSprite)
 {
 	using namespace Doom98ViewModelImpl;
+	// the rigged model first: /Game/Doom/Models/View<Weapon>, from Blender
+	{
+		const FString Name = WeaponSprite == TEXT("PISG") ? TEXT("ViewPistol") : TEXT("ViewShotgun");
+		auto Load = [&Name](const FString& Asset) { return FString::Printf(TEXT("/Game/Doom/Models/%s/%s.%s"), *Name, *Asset, *Asset); };
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Load(Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UAnimSequence* Idle = LoadObject<UAnimSequence>(nullptr, *Load(Name + TEXT("Armature_Idle")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UAnimSequence* Fire = LoadObject<UAnimSequence>(nullptr, *Load(Name + TEXT("Armature_Fire")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialInterface* SkinMaterial = Mesh && Idle && Fire ? DoomAssets::Doom98SkinMaterial() : nullptr;
+		bRigged = SkinMaterial != nullptr;
+		if (bRigged)
+		{
+			if (!Rigged)
+			{
+				Rigged = NewObject<USkeletalMeshComponent>(GetOwner(), MakeUniqueObjectName(GetOwner(), USkeletalMeshComponent::StaticClass(), TEXT("ViewModel98Rig")), RF_Transient);
+				Rigged->SetupAttachment(this);
+				Rigged->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Rigged->SetCollisionResponseToAllChannels(ECR_Ignore); // the project's own channels default to Block
+				Rigged->SetGenerateOverlapEvents(false);
+				Rigged->SetCastShadow(false);
+				Rigged->bAffectDistanceFieldLighting = false;
+				Rigged->SetOnlyOwnerSee(true);
+				// the model is built around the eye; Blender's front (-Y) is the imported mesh's +Y, the camera looks along +X
+				Rigged->SetRelativeRotation(FRotator(0, -90, 0));
+				Rigged->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+				// always posed: it is in front of the camera whatever its bounds say
+				Rigged->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+				Rigged->SetBoundsScale(4.f);
+				Rigged->RegisterComponent();
+				Skin = UMaterialInstanceDynamic::Create(SkinMaterial, this);
+			}
+			Rigged->SetSkeletalMesh(Mesh);
+			for (int32 i = 0; i < FMath::Max(Rigged->GetNumMaterials(), 1); ++i)
+			{
+				Rigged->SetMaterial(i, Skin);
+			}
+			IdleAnim = Idle;
+			FireAnim = Fire;
+			Rigged->PlayAnimation(IdleAnim, true);
+			Playing = TEXT("Idle");
+			LastFlash = 0;
+			Built = WeaponSprite;
+			Triangles = 0;
+			const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
+			UE_LOG(LogDoomRender, Log, TEXT("'98 view model: %s, rigged (%s), bounds origin %s extent %s"), *WeaponSprite, *Name, *MeshBounds.Origin.ToString(), *MeshBounds.BoxExtent.ToString());
+			return;
+		}
+	}
 	if (!Lit)
 	{
 		UMaterialInterface* Material = DoomAssets::Doom98ModelMaterial();
@@ -396,16 +447,46 @@ void UDoom98ViewModel::Update(const ADoomPlayer& Player, const UDoomWorld* World
 	{
 		Build(View.WeaponSprite);
 	}
-	bShow = bShow && Body && Built == View.WeaponSprite;
+	bShow = bShow && (bRigged ? Rigged != nullptr : Body != nullptr) && Built == View.WeaponSprite;
 	bShown = bShow;
 	if (Body)
 	{
-		Body->SetVisibility(bShow);
-		Mover->SetVisibility(bShow);
-		Flash->SetVisibility(bShow && View.FlashFrame != 0);
+		Body->SetVisibility(bShow && !bRigged);
+		Mover->SetVisibility(bShow && !bRigged);
+		Flash->SetVisibility(bShow && !bRigged && View.FlashFrame != 0);
+	}
+	if (Rigged)
+	{
+		Rigged->SetVisibility(bShow && bRigged);
 	}
 	if (!bShow)
 	{
+		return;
+	}
+	// Doom raises the weapon from 128 to 32 and bobs it in 320x200 pixels
+	const float Down = FMath::Max(View.WeaponY - 32.f, 0.f) * 0.26f;
+	if (bRigged)
+	{
+		// Fire from its start each time Doom's flash comes up; Idle again when it has played out
+		if (View.FlashFrame != 0 && LastFlash == 0)
+		{
+			Rigged->PlayAnimation(FireAnim, false);
+			Playing = TEXT("Fire");
+		}
+		else if (Playing == TEXT("Fire") && !Rigged->IsPlaying())
+		{
+			Rigged->PlayAnimation(IdleAnim, true);
+			Playing = TEXT("Idle");
+		}
+		LastFlash = View.FlashFrame;
+		// the screenshot tests stop Doom's clock and compare pixels: the pose holds still with it
+		const ADoomGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<ADoomGameMode>() : nullptr;
+		Rigged->GlobalAnimRateScale = GameMode && GameMode->bClockStopped ? 0.f : 1.f;
+		SetRelativeLocationAndRotation(FVector(0, View.BobX * 0.09f, -Down - View.BobY * 0.09f), FRotator::ZeroRotator);
+		if (World && Skin)
+		{
+			Skin->SetVectorParameterValue(TEXT("Light"), WeaponLight(Player, *World));
+		}
 		return;
 	}
 	// ease towards the frame's pose: Doom's frames last 4 to 7 tics, the model moves between them

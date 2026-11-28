@@ -19,18 +19,18 @@ baked light sheet gives each map smoothed sector light and coloured light from i
 panels and liquids (M3), the pistol and the shotgun are low-poly models in the view (M4), and the
 menu and the status bar are '98's own: a printed-looking typed menu and a portrait of the marine
 rendered with Blender (M5). The zombieman is a skeletal model, rigged and animated in Blender (M6),
-the first step of a new direction: full models and Unreal's animation instead of sprites, without
-holding to the classic look.
+and so are the pistol and the shotgun now (M7): a new direction, full models and Unreal's animation
+instead of sprites and boxes, without holding to the classic look.
 
 | E1M1's start in '98 | A door with its generated frame |
 |---|---|
 | ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![A door frame](docs/screenshot-e1m1-98-door.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
-| **The shotgun as a view model** | **The '98 menu** |
+| **The shotgun, mid-pump** | **The '98 menu** |
 | ![The shotgun's view model](docs/screenshot-e1m1-98-shotgun.png) | ![The '98 menu](docs/screenshot-98-menu.png) |
-| **The zombieman as a skeletal model** | |
-| ![The zombieman's model](docs/screenshot-e1m1-98-zombieman.png) | |
+| **The zombieman as a skeletal model** | **The pistol firing** |
+| ![The zombieman's model](docs/screenshot-e1m1-98-zombieman.png) | ![The pistol firing](docs/screenshot-e1m1-98-pistol-fire.png) |
 
 Everything below describes the DoomUE base it starts from.
 
@@ -197,7 +197,7 @@ without saved tiles are baked when they load.
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
-| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-automenu` opens the main menu for the picture |
+| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
 | `-loadgame=N` | start from save slot N (0 = quicksave) |
@@ -933,6 +933,12 @@ FBX; `-run=DoomContent -models98` imports it as a skeletal mesh with five animat
 monster's state and hides the sprite; `M_Doom98Skin` shades and lights it. Doom's monster code
 doesn't know about it.
 
+Rigged weapons (`feature/r98-weapon-rigs`, M7): `make_models.py` also builds `ViewPistol` and
+`ViewShotgun` around the eye, each with gun, slide or pump and flash bones and Idle and Fire
+actions. `UDoom98ViewModel` shows them as one skeletal mesh component on the camera and starts Fire
+whenever Doom's muzzle flash comes up; M4's code-built boxes remain as the fallback without the
+assets. `-models98` now empties a model's folder before importing it.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
@@ -943,15 +949,14 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
    the table of lights in the game data asset, and the lamps' and liquids' strengths tuned by eye
    in play.
 3. **View models, the rest**: the fist, chainsaw, chaingun, rocket launcher, plasma rifle, BFG
-   and super shotgun (psprites for now), skins instead of flat colours, rounder meshes, and the
-   poses tuned by eye: the firing frames and the flash have only been run, not looked at.
+   and super shotgun (psprites for now), raise and lower as animations, textures instead of flat
+   colours, and the timing judged in play (it has been seen in still pictures only).
 4. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
 5. **Models, the rest** (the direction since M6: full models and Unreal's animation, no need for
-   the classic look): the other monsters; the weapons as rigged models with animation assets
-   instead of M4's boxes; blending and animation blueprints; walk speed matched to the ground;
-   ragdolls; lit materials and real lights for the models.
+   the classic look): the other monsters; blending and animation blueprints; walk speed matched to
+   the ground; ragdolls; lit materials and real lights for the models.
 6. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
 7. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,

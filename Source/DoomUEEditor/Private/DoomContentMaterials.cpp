@@ -718,11 +718,13 @@ else if (doomLevel >= 0.0)
 		Light->DefaultValue = FLinearColor::White;
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
 		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
-			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 c = pow(VC.rgb, 2.2) * Light.rgb * (0.3 + 0.7 * facing * facing);\n")
+			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = pow(VC.rgb, 2.2);\n"
+				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing), saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
 			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
-			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N") });
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
+		WireIndex(VC, 4, Out, TEXT("VCA"));
 		WireIndex(Expr<UMaterialExpressionVertexNormalWS>(M, -600, 520), 0, Out, TEXT("N"));
 		WireIndex(Light, 0, Out, TEXT("Light"));
 		Wire(Fixed, TEXT(""), Out, TEXT("Fixed"));

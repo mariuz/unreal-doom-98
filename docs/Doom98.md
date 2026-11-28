@@ -38,7 +38,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
 | Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
-| Weapons | psprites | psprites | low-poly 3D view models (pistol and shotgun so far) |
+| Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
 | Monsters | sprites | sprites | skeletal models with animations (the zombieman so far), sprites for the rest |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a rendered portrait |
 
@@ -145,7 +145,22 @@ are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 rep
 
 ### 4. Weapons and monsters
 
-* **View models**, the pistol and the shotgun, done in M4 (`Doom98ViewModel.h`). In '98 the weapon
+* **View models as rigged meshes**, the pistol and the shotgun (M7, `Doom98ViewModel.h`), replacing
+  M4's boxes built in code, which stay only as the fallback when the assets are missing.
+  * **Made, rigged and animated in Blender** by `Tools/Art98/make_models.py`, like the zombieman:
+    `ViewPistol` (368 triangles) and `ViewShotgun` (712), each modelled around the eye (the camera
+    is the origin) with the hands that hold it, a `gun` bone, a `slide` or `pump` bone and a
+    `flash` bone, and two actions: Idle (a slow drift) and Fire. The pistol's Fire is the kick and
+    the slide; the shotgun's is the shot, then the gun rolling over as the left hand pumps it. The
+    muzzle flash is part of the mesh: its bone is scaled to nothing except on the shot's frames,
+    and its faces carry a vertex alpha of 0, which `M_Doom98Skin` draws full bright.
+  * **Doom's weapon code is untouched.** `UDoom98ViewModel` plays Idle, and plays Fire from its
+    start each time Doom's muzzle flash comes up (`FDoomPlayerView::FlashFrame`), so the animation
+    starts on the tic the shot is fired; the animations are no longer than Doom's firing cycles
+    (19 tics for the pistol, 37 for the shotgun), so holding the trigger restarts them in step.
+    Raising, lowering and the bob still move the whole model from Doom's numbers.
+  * `-autofire=<seconds>` holds the trigger from that long before an `-autotest` picture.
+* **The code-built models of M4** (the fallback). In '98 the weapon
   is a mesh in the 3D view, attached to the player's camera, and the HUD leaves its psprite out.
   * **Made in code**: `UDoom98ViewModel` builds each gun from boxes and prisms (the pistol 180
     triangles, the shotgun 232, hands and muzzle flash included) with flat-shaded vertex colours.
@@ -169,9 +184,10 @@ are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 rep
     former human (636 triangles, vertex colours), a skeleton of 13 bones (root, pelvis, spine,
     head, two-bone arms and legs, the rifle) and five actions keyed in code: Idle, Walk, Attack,
     Pain and Death. It writes `Art/Doom98/Models/Zombieman.fbx`; `-- --preview <folder>` renders a
-    few poses to look at. `-run=DoomContent -models98` imports the FBX through Interchange into
-    `/Game/Doom/Models/Zombieman`: a skeletal mesh, its skeleton, a physics asset and an animation
-    sequence per action.
+    few poses to look at. `-run=DoomContent -models98` imports every FBX there through Interchange
+    into `/Game/Doom/Models/<Name>`: a skeletal mesh, its skeleton, a physics asset and an
+    animation sequence per action. It empties the model's folder first: importing over existing
+    assets re-imports the mesh alone and leaves animations that no longer fit.
 
     ```
     "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --background --python Tools/Art98/make_models.py
@@ -247,9 +263,11 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    Blender.
 7. **M6, monsters as skeletal models** (done for the zombieman): rigged and animated in Blender,
    driven by the monster's state.
-8. **Next, in the new direction**: the other monsters; the weapons again as rigged models with
-   animation assets (M4's are boxes built in code); animation blueprints and blending; lit
-   materials and real lights where the classic pipeline's unlit ones hold the models back.
+8. **M7, the weapons as rigged models** (done for the pistol and the shotgun): view models with
+   Idle and Fire animations from Blender, started by Doom's own shots.
+9. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+   blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
+   back.
 
 ## Keeping up with DoomUE
 

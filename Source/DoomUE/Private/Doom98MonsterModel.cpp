@@ -17,8 +17,8 @@ namespace Doom98MonsterModelImpl
 {
 	const TCHAR* const ActionNames[] = { TEXT("Idle"), TEXT("Walk"), TEXT("Attack"), TEXT("Pain"), TEXT("Death") };
 
-	/** Blender's front (-Y) comes out of the FBX import as the mesh's -X; the actor faces +X. */
-	constexpr float YawOffset = 180.f;
+	/** Blender's front (-Y) comes out of the FBX import as the mesh's +Y (its bounds show it); the actor faces +X. */
+	constexpr float YawOffset = -90.f;
 
 	template <typename T>
 	T* LoadModelAsset(const FString& Name, const FString& Asset)

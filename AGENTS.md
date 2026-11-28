@@ -195,8 +195,10 @@ Tools/run_tests.bat DoomUE
   ordinary ones needs `bWholeName` (`FLAT2` lit every `FLAT20` floor). Look at the sheet with
   `-dumplight98`; changing the bake changes the `E1M1Doom98` reference image.
 * **'98's view models read the player's view, nothing else** (`Doom98ViewModel.h`): the weapon
-  code doesn't know about them. A new weapon model needs `HasModel`, a `Build*` and its frames in
-  `PoseOf`; the HUD skips the psprite by itself. Its colours are written as they should look
+  code doesn't know about them. A new weapon model needs `HasModel`, a `View<Name>` model in
+  `make_models.py` (built around the eye; actions Idle and Fire, Fire no longer than Doom's firing
+  cycle; a `flash` bone scaled to 0.001 outside the shot) and its name in `Build`; the HUD skips the
+  psprite by itself. The code-built `Build*` / `PoseOf` models are only the fallback now. Its colours are written as they should look
   (`Seen`, converted to linear); the meshes stay within 48 units of the camera (the player's
   radius) or they poke into walls; set both `Light` MIDs through `Update` only. The parts are
   created at runtime (`NewPart`), attached to the component on the camera.
@@ -214,7 +216,9 @@ Tools/run_tests.bat DoomUE
   (Interchange works in the commandlet); never edit the imported assets by hand. A new monster
   model needs its name in `UDoom98MonsterModel::HasModel` and actions named Idle, Walk, Attack,
   Pain, Death (the importer names the sequences `<Name>Armature_<Action>`). Blender's front (-Y)
-  arrives as the mesh's -X (`YawOffset`); the FBX keeps vertex colours as display values
+  arrives as the mesh's +Y, so components turn -90 degrees (`YawOffset`; log a mesh's bounds
+  rather than judge the facing from a moving monster); the import is in centimetres; `-models98`
+  empties a model's folder first, because importing over assets leaves stale animations; the FBX keeps vertex colours as display values
   (`M_Doom98Skin` takes them to linear). The model hides the sprite with `SetHiddenInGame`, not
   `SetVisibility`, which is the sprite code's own. Animations freeze while `bClockStopped`, or the
   screenshot tests stop being exact.
@@ -300,6 +304,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M7, the pistol and shotgun as rigged view models (`ViewPistol`, `ViewShotgun`, Idle and Fire sequences, `-autofire`);
   * '98 M6, the zombieman as a skeletal model (`UDoom98MonsterModel`, `make_models.py`, `-models98`, `M_Doom98Skin`);
   * '98 M5, the front end (`DrawMenu98`, `Doom98::DrawStatusBar`, Blender art in `Tools/Art98`, `-art98`, `-classicui`, `-automenu`);
   * '98 M4, view models for the pistol and shotgun (`UDoom98ViewModel`, `M_Doom98Model`, `-nomodels`, `-autoweapon`);

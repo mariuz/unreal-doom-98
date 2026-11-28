@@ -546,9 +546,10 @@ namespace DoomTest
 				Test->TestEqual(TEXT("every zombieman is a model with its five animations, playing one"), WithModel, Zombiemen);
 				Test->TestFalse(TEXT("imps keep their sprites"), UDoom98MonsterModel::HasModel(TEXT("Imp")));
 				{
-					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %d triangles"), *Model->BuiltFor(), Model->NumTriangles()));
+					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %s"), *Model->BuiltFor(), Model->IsRigged() ? TEXT("rigged") : TEXT("built in code")));
 					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));
-					Test->TestTrue(TEXT("the model has triangles"), Model->NumTriangles() > 50);
+					Test->TestTrue(TEXT("the pistol is a rigged model"), Model->IsRigged());
+					Test->TestEqual(TEXT("it plays Idle"), Model->GetPlaying(), FName(TEXT("Idle")));
 					Test->TestTrue(TEXT("shotguns have a model"), UDoom98ViewModel::HasModel(TEXT("SHTG")));
 					Test->TestFalse(TEXT("the chaingun stays a psprite"), UDoom98ViewModel::HasModel(TEXT("CHGG")));
 					Test->TestFalse(TEXT("no flash at rest"), Model->IsFlashShown());
