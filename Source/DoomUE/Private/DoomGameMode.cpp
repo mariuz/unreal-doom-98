@@ -801,6 +801,21 @@ void ADoomGameMode::StartPlay()
 		float Yaw = 0, Pitch = 0;
 		const bool bYaw = FParse::Value(FCommandLine::Get(), TEXT("-autoyaw="), Yaw);
 		const bool bPitch = FParse::Value(FCommandLine::Get(), TEXT("-autopitch="), Pitch);
+		int32 AutoWeapon = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-autoweapon="), AutoWeapon) && AutoWeapon >= 0 && AutoWeapon < (int32)EDoomWeapon::Count)
+		{
+			// -autoweapon=<EDoomWeapon index>: every weapon and full ammo, that one in hand
+			FTimerHandle Arm;
+			GetWorldTimerManager().SetTimer(Arm, [W, AutoWeapon]()
+			{
+				if (ADoomPlayer* P = W->GetPlayer())
+				{
+					for (bool& B : P->Inv().Weapons) B = true;
+					for (int32 i = 0; i < 4; ++i) P->Inv().Ammo[i] = DoomInfo::MaxAmmo((EDoomAmmo)i, false);
+					P->SetPendingWeapon((EDoomWeapon)AutoWeapon);
+				}
+			}, FMath::Min(1.f, Delay * 0.25f), false);
+		}
 		FString AutoPos, PosX, PosY;
 		if (FParse::Value(FCommandLine::Get(), TEXT("-autopos="), AutoPos, false) && AutoPos.Split(TEXT(","), &PosX, &PosY))
 		{

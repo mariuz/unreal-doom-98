@@ -194,6 +194,12 @@ Tools/run_tests.bat DoomUE
   frame in `UpdateMaterialGlobals`. A flat or texture name in the light tables that is a prefix of
   ordinary ones needs `bWholeName` (`FLAT2` lit every `FLAT20` floor). Look at the sheet with
   `-dumplight98`; changing the bake changes the `E1M1Doom98` reference image.
+* **'98's view models read the player's view, nothing else** (`Doom98ViewModel.h`): the weapon
+  code doesn't know about them. A new weapon model needs `HasModel`, a `Build*` and its frames in
+  `PoseOf`; the HUD skips the psprite by itself. Its colours are written as they should look
+  (`Seen`, converted to linear); the meshes stay within 48 units of the camera (the player's
+  radius) or they poke into walls; set both `Light` MIDs through `Update` only. The parts are
+  created at runtime (`NewPart`), attached to the component on the camera.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -276,6 +282,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M4, view models for the pistol and shotgun (`UDoom98ViewModel`, `M_Doom98Model`, `-nomodels`, `-autoweapon`);
   * '98 M3, the baked light sheet (`Doom98::BakeLight`, `Light98HLSL`, `-nolightmap`, `-dumplight98`);
   * '98 M2, the detailing pass (`Doom98::GenerateDetail`, texture roles, `-autopos`);
   * '98 M1, the renderer switch (`-r98`, `Bilinear98`, `M_Doom98Post`, `DoomUE.Render.E1M1Doom98`);

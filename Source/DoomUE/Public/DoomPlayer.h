@@ -13,6 +13,7 @@
 #include "DoomPlayer.generated.h"
 
 class UCameraComponent;
+class UDoom98ViewModel;
 class UDoomSpriteComponent;
 
 /** The marine's weapon sprites (psprites, Doom 320x200 coordinates), powerups (tics remaining), screen
@@ -116,6 +117,9 @@ public:
 	void SetFireHeld(bool bHeld) { bFireHeld = bHeld; }
 
 	UCameraComponent* GetCamera() const { return Camera; }
+	/** '98's view model (Doom98ViewModel.h); while it is shown the HUD draws no psprite. */
+	UDoom98ViewModel* GetViewModel98() const { return ViewModel98; }
+	bool IsViewModel98Shown() const;
 	UDoomSpriteComponent* GetBody() const { return Body; }
 
 	// --- networking ---------------------------------------------------------------------------
@@ -166,6 +170,8 @@ private:
 	TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> MuzzleLight;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDoom98ViewModel> ViewModel98;
 	/** The marine as other players see them (PLAY sprites); hidden from the owner's own view. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDoomSpriteComponent> Body;

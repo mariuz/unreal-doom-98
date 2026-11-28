@@ -12,6 +12,7 @@
 #include "DoomGraphics.h"
 #include "DoomUE.h"
 #include "Camera/CameraComponent.h"
+#include "Doom98ViewModel.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -69,6 +70,9 @@ ADoomPlayer::ADoomPlayer(const FObjectInitializer& ObjectInitializer)
 	Camera->bUsePawnControlRotation = true;
 	Camera->SetFieldOfView(90.f);
 	Camera->PostProcessBlendWeight = 1.f;
+
+	ViewModel98 = CreateDefaultSubobject<UDoom98ViewModel>(TEXT("ViewModel98"));
+	ViewModel98->SetupAttachment(Camera);
 
 	MuzzleLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("MuzzleLight"));
 	MuzzleLight->SetupAttachment(Camera);
@@ -204,6 +208,7 @@ FVector2f ADoomPlayer::DoomPos() const { return Doom::ToDoom2D(GetActorLocation(
 float ADoomPlayer::DoomZ() const { return Doom::ToDoomZ(GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight()); }
 float ADoomPlayer::DoomAngle() const { return Doom::YawToAngle(GetControlRotation().Yaw); }
 FVector ADoomPlayer::EyeLocation() const { return Camera->GetComponentLocation(); }
+bool ADoomPlayer::IsViewModel98Shown() const { return ViewModel98 && ViewModel98->IsShown(); }
 
 bool ADoomPlayer::HasKey(int32 KeyColor) const
 {
@@ -461,6 +466,14 @@ void ADoomPlayer::Tick(float DeltaSeconds)
 		Camera->SetRelativeLocation(FVector(Rel.X, Rel.Y, FMath::Min(41.f + ViewHeightOffset + BobZ, Doom::HalfHeight(this) * 2.f / Doom::Scale - 4.f) * Doom::Scale - Doom::HalfHeight(this)));
 	}
 	LastFeetZ = FeetZ;
+	{
+		// '98: the weapon as a model in the view (-nomodels: the psprite, to compare); an invisible
+		// player's weapon stays the faded psprite
+		static const bool bNoModels = FParse::Param(FCommandLine::Get(), TEXT("nomodels"));
+		const bool bModel = !bNoModels && IsLocallyControlled() && !IsDead() && DoomWorld && DoomWorld->IsDoom98()
+			&& DoomWorld->GetState() == EDoomGameState::Playing && View.Invisibility <= 0;
+		ViewModel98->Update(*this, DoomWorld, bModel, DeltaSeconds);
+	}
 	if (MuzzleLight && MuzzleLight->Intensity > 0)
 	{
 		MuzzleLight->SetIntensity(FMath::Max(0.f, MuzzleLight->Intensity - DeltaSeconds * 400000.f));

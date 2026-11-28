@@ -193,9 +193,9 @@ void ADoomHUD::DrawHUD()
 void ADoomHUD::DrawWeapon(ADoomPlayer* P)
 {
 	UDoomWorld* W = DW();
-	if (P->GetView().WeaponSprite.IsEmpty())
+	if (P->GetView().WeaponSprite.IsEmpty() || P->IsViewModel98Shown())
 	{
-		return;
+		return; // nothing in hand, or '98 draws it as a model in the view
 	}
 	// light the weapon with the player's sector, like Doom's spritelights for the psprites
 	const int32 Sec = W->SectorAt(P->GetActorLocation());
