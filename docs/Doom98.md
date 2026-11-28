@@ -256,6 +256,29 @@ see no difference.
   or without its models), and modern about 720 MB, which doesn't fit. A machine with nothing else
   on its GPU, or a larger card, doesn't show it.
 
+## Against the reference, as a whole
+
+Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
+again on 28 November 2026 beside this project's own screenshots. Piece by piece:
+
+| In the reference | Here | How close |
+|---|---|---|
+| Tan padded wall panels with rivets, grey steel panels, dark girder struts | the same kinds, built by a texture's role | the vocabulary matches; ours are flat colour with drawn seams, the reference's are painted, with wear, grime and soft shading in every panel |
+| Hazard-striped lintels over doors, an amber sign over a doorway ("nuclear plant") | door frames with hazard lintels, eight amber signs | matches; our sign set is small and generic |
+| A blue holographic panel in the air | holo panels with frames, typed lines and bars | matches |
+| Floors of worn plates with a yellow line, steps with a nosing | plates, a painted line, step nosings | the pieces match; ours have no wear |
+| Soft, directional light with dark corners and glow from fixtures | a baked light sheet with coloured fixture light | flatter here: little contact shadow, no darkening into corners |
+| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | the idea matches; our hands and guns are much simpler shapes |
+| A painted, photo-like portrait of the marine with a cut on his cheek | a live rigged head, blood drawn on by damage | ours moves and bleeds, the reference's is far better drawn |
+| Green HUD type with small icons, a bracket round the portrait, an ammo gauge, a "new message" line | the same layout in a monospaced engine font, no icons | close; no icons, no message frame |
+| A red corporate-grunge menu with a screaming face | a printed-looking menu made from FIREBLU with a one-ink marine | the same idea, a simpler picture |
+| Monsters, pickups, effects | models for monsters and things | the reference shows none to compare |
+
+So the direction is the reference's and every element it shows has its counterpart, but the
+finish is not: the largest gaps are the painted detail in the surfaces (wear, grime, shading
+inside a panel), the light's depth, and the quality of the hand, the weapons and the face. Those
+are the next work, in that order.
+
 ## The maps, measured
 
 What '98 does to a map, counted on 28 November 2026 (`-warp=<map> -r98`, the log's `'98 detail`
