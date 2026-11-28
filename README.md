@@ -1,4 +1,20 @@
-# DoomUE
+# DoomUE '98
+
+**What if there had been one more Doom in 1998?** This repository takes DoomUE, the Unreal Engine
+5.9 port of Doom ([mariuz/unreal-doom](https://github.com/mariuz/unreal-doom)), towards a 1998
+look built on a mix of id Tech 2 and GoldSrc technology: Doom's maps remodelled into fleshed-out
+sci-fi places, baked coloured light, low-poly weapons and a corporate-grunge front end, blending the
+fantastical and the grounded in the vein of Half-Life and System Shock 2. Doom's rules and every WAD
+keep working.
+
+The idea comes from Arvy's fan concept *DOOM '98*
+([Bluesky](https://bsky.app/profile/arvy.bsky.social/post/3mtsrxjytgs25)). None of its art is
+in this repository; see [docs/Doom98.md](docs/Doom98.md) for the direction, the plan and the
+milestones. Not affiliated with id Software or Bethesda.
+
+Status: **M0**, the repository. Everything below describes the DoomUE base it starts from.
+
+## The DoomUE base
 
 DOOM 1 and DOOM 2 levels rendered and played in **Unreal Engine 5.9**, written in C++.
 It reads the original WAD format directly. The project is modelled on
@@ -193,6 +209,8 @@ Console (`~`): `DoomMap E1M3`, `DoomGod`, `DoomGiveAll`.
 * [docs/Architecture.md](docs/Architecture.md): how the port uses Unreal's gameplay framework
   (game mode, game state, player state, world subsystem), the 35 Hz clock, credit, saves, and
   map loading on worker threads.
+* [docs/Doom98.md](docs/Doom98.md): the '98 direction: the concept, the third renderer
+  (detailing pass, baked light, the 1998 look, view models, the grunge front end) and its milestones.
 * [AGENTS.md](AGENTS.md): handover notes for the next agent (AI or human): conventions, build and
   test commands, tooling and code traps already found, related projects, where things stand.
 * [docs/Testing.md](docs/Testing.md): the automation tests (maps and node formats, DeHackEd /
@@ -831,7 +849,16 @@ The modern sky (`fix/modern-sky`): the sky is unlit, and the modern view's expos
 doubled it, so Freedoom's pale SKY1 burned out to white (E1M3). `M_DoomSky` now halves its colour
 in modern, and the clouds and hills show as in classic.
 
-Not done yet (roughly in priority order):
+Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
+
+1. **M1, the '98 renderer switch**: Options and `-r98`, the post-process look (16-bit dithering,
+   overbright, 640x480), bilinear WAD textures, an E1M1 screenshot test.
+2. **M2, texture roles and the detailing pass**: door frames, step trims, panels and pillars from
+   E1M1's lines and sectors.
+3. **M3, baked light**: lightmaps on the tiles, coloured role lights, a light grid for things.
+4. **M4, view models**; **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
+
+Not done yet in the DoomUE base (roughly in priority order):
 
 1. **A hand play-through**: the keys are tested now (`DoomUE.Input`), but feel (mouse, gamepad, HUD
    offsets) needs a person. Then the vanilla differences still left from the audit:

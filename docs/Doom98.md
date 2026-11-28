@@ -1,0 +1,121 @@
+# DoomUE '98: the 1998 direction
+
+## The idea
+
+What if there had been one more Doom in 1998, built on a mix of id Tech 2 (Quake II) and GoldSrc
+(Half-Life) technology? This repository explores that on top of DoomUE, the Unreal Engine 5.9 port
+of Doom in [mariuz/unreal-doom](https://github.com/mariuz/unreal-doom).
+
+The idea comes from Arvy's fan concept *DOOM '98*
+([the Bluesky thread](https://bsky.app/profile/arvy.bsky.social/post/3mtsrxjytgs25)): Doom's
+E1M1 remodelled as a fleshed-out sci-fi nuclear plant, a "corporate grunge" menu inspired by 90s
+print design and Doom's FIREBLU texture, and a high-resolution take on the HUD face. The aim is a
+blend of the fantastical and the grounded, in the vein of Half-Life and System Shock 2.
+
+**Nothing from that thread is in this repository**: no images, logos, models or paintings. The
+concept is credited and linked; every asset here is made for this project or comes from Freedoom
+(BSD). Doom and id Software are trademarks of their owners; "DOOM '98" is the concept's title and
+this project's working name, not an official product, and the shipped game keeps showing the WAD's
+own title.
+
+## What stays and what changes
+
+Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
+saves, multiplayer, and every WAD that DoomUE plays. What changes is how a map looks and how the
+game presents itself, as a third renderer next to **Classic** and **Modern**:
+
+| | Classic | Modern | **'98** |
+|---|---|---|---|
+| Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
+| Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
+| Light | sector light, colormaps | Lumen GI from sector light | baked lightmaps, coloured lights, overbright 2x |
+| Weapons | psprites | psprites | low-poly 3D view models |
+| Monsters | sprites | sprites | sprites first, low-poly meshes later |
+| Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu and HUD |
+
+## The pieces
+
+### 1. Geometry detailing (the remodel)
+
+The concept's main move is making Doom's flat walls into built places: door frames with struts,
+steps with edges, wall bases and tops, pillars at corners, hazard stripes at drops. In DoomUE terms:
+
+* A **detailing pass** after `ADoomLevel` builds a map's walls: it reads linedefs and sectors
+  (`FDoomMap`) and places kit pieces as instanced static meshes. Door and lift sectors (from
+  `SpecialLines`) get frames; height changes get step trims; long walls get panel breaks every 64
+  or 128 units; convex corners get pillars.
+* **Texture roles** decide the kit: a table maps WAD texture and flat names to roles (tech panel,
+  computer, metal door, nuclear plant, hell rock, wood). LyraDoom's role materials (local, not
+  upstreamed yet, see AGENTS.md) are the starting point. Unknown textures fall back to the WAD's
+  picture, so PWADs still work.
+* Generated, not hand-placed: the pass is deterministic per map, so the tile and signature
+  machinery (`FindSavedTiles`) can bake it like the modern tiles.
+* Collision stays Doom's: detail meshes don't collide (set both `DoomMonster` and `DoomMissile`
+  responses, see AGENTS.md), so the game plays exactly as the WAD says.
+
+### 2. Light
+
+* **Baked lightmaps** for the static chunk (GPU Lightmass on the baked tiles), at low resolution
+  with point or bilinear sampling, for the chunky 1998 shading.
+* **Coloured light** from texture roles (computer screens blue, lava and hell red, lamps warm) and
+  from sector light for the base level; flickering sectors keep working through the light texture.
+* **Overbright** (Quake II's 2x) and a fixed exposure in the post-process, no Lumen and no eye
+  adaptation.
+* Moving sectors and things lit by a light grid sample, like id Tech 2's light lookup under the
+  player's feet.
+
+### 3. The 1998 look
+
+A post-process material for the '98 renderer: colour quantised to 16-bit (5-6-5) with ordered
+dithering, bilinear textures without anisotropy, 640x480 (Options > Pixels already draws the 3D
+view at a lower resolution and scales it up), and a slight gamma lift. No bloom, no motion blur.
+
+### 4. Weapons and monsters
+
+* **View models**: low-poly meshes (a few hundred triangles, 256 px skins) for the pistol, shotgun,
+  chaingun and the rest, animated by the weapon states Doom already runs (`ADoomPlayer` psprite
+  frames drive the animation), with the gun flash light kept.
+* **Monsters** start as Doom's sprites, filtered bilinear to sit in the new light. Low-poly
+  monsters with vertex animation are the later step, one at a time, keyed by thing type.
+
+### 5. The front end
+
+* A **corporate-grunge menu**: a CommonUI screen (the menu already runs on `UDoomMenuScreen`) with
+  a halftone, overprinted backdrop generated from the WAD's own palette and textures, a typewriter
+  font, and the menu entries as text rather than `M_*` patches. Original art only.
+* A **HUD** in the same style, with a high-resolution face portrait made for this project (the face
+  states stay Doom's: health, damage direction, grin, ouch).
+* The classic menu and status bar stay available.
+
+### 6. Grounded places
+
+Half-Life and System Shock 2's grounding comes from places that read as real: signs naming areas
+("reactor control", "waste processing"), consistent industrial detail, light that comes from
+fixtures. Signage can be generated from the map's sector names where a WAD has them (UDMF comments,
+UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
+
+## Milestones
+
+1. **M0, the repository**: DoomUE forked as `unreal-doom-98`, this document, the roadmap.
+2. **M1, the '98 renderer switch**: a third renderer in Options and `-r98`, the post-process look
+   (16-bit dithering, overbright, 640x480), bilinear WAD textures. Screenshot test of E1M1.
+3. **M2, texture roles and the detailing pass on E1M1**: frames, steps, trims, pillars; checked on
+   Freedoom's E1M1 and MAP01 and on a commercial IWAD.
+4. **M3, baked light**: lightmaps on the baked tiles, coloured role lights, light grid for things.
+5. **M4, view models**: the pistol and shotgun first.
+6. **M5, the front end**: the grunge menu and the portrait HUD.
+7. **M6, low-poly monsters**: the zombieman and imp first.
+
+## Keeping up with DoomUE
+
+This repository shares DoomUE's history. Fixes to the port itself go to
+[mariuz/unreal-doom](https://github.com/mariuz/unreal-doom) and come here by merge:
+
+```
+git remote add upstream https://github.com/mariuz/unreal-doom.git
+git fetch upstream
+git merge upstream/main
+```
+
+Keep the '98 work in its own files (a `Doom98` prefix, its own render mode) so those merges stay
+clean.
