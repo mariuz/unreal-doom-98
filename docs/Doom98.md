@@ -56,7 +56,10 @@ a corner. What M8 did with that:
 * **The weapons** are green and bright steel now, held in bare hands with a wristband
   (`make_models.py`).
 
-Not done from those screenshots: signs over doors, hazard stripes on lintels, the holographic
+* **Door lintels carry hazard stripes**: the detailing pass marks a lintel's faces (the vertex
+  colour's green) and the material paints them yellow and black; lintels are 10 units high now.
+
+Not done from those screenshots: signs over doors, the holographic
 panels, railings and struts as geometry, textures on the models (they are flat colours), and real
 lights with lit materials (the surfaces are still the classic pipeline's unlit ones, shaded by the
 light sheet).
@@ -93,7 +96,7 @@ applies.
 | Baseboard | one-sided walls at least 32 long and 48 high, by the wall texture's role | 8 high, 2 deep |
 | Cornice | the same walls with the Tech role, 96 or higher, under a real ceiling (not sky) | 6 high, 2 deep |
 | Pilaster | Tech walls 192 or longer: one every 128 or so, floor to ceiling | 8 wide, 3 deep |
-| Door frame | both faces of a door (a movable sector shut in the WAD): two jambs and a lintel at the height the door opens to | 6 wide, 3 deep |
+| Door frame | both faces of a door (a movable sector shut in the WAD): two jambs and a hazard-striped lintel at the height the door opens to | jambs 6 wide, lintel 10 high, 3 deep |
 | Step nosing | the edge of a step 4 to 24 high between floors that don't move | 2 high, 2 deep |
 
 * **Texture roles** (`Doom98::RoleOf`) decide what a wall gets, from its texture's name: Tech

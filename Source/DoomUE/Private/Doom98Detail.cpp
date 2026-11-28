@@ -10,7 +10,7 @@ namespace Doom98DetailImpl
 	constexpr float BaseHeight = 8.f, BaseDepth = 2.f;
 	constexpr float CorniceHeight = 6.f, CorniceDepth = 2.f;
 	constexpr float PilasterWidth = 8.f, PilasterDepth = 3.f, PilasterSpacing = 128.f;
-	constexpr float JambWidth = 6.f, FrameDepth = 3.f, LintelHeight = 6.f;
+	constexpr float JambWidth = 6.f, FrameDepth = 3.f, LintelHeight = 10.f;
 	constexpr float NosingHeight = 2.f, NosingDepth = 2.f;
 
 	/** The trim textures of a role: the first of each list that the loaded WADs have is used. */
@@ -56,6 +56,8 @@ namespace Doom98DetailImpl
 		TMap<FName, ADoomLevel::FSectionData>* Out = nullptr;
 		FName Key;
 		float W = 64.f, H = 64.f;
+		/** Painted with hazard stripes in '98 (the vertex colour's green; a door's lintel). */
+		bool bHazard = false;
 		explicit operator bool() const { return Out != nullptr; }
 	};
 
@@ -92,7 +94,7 @@ namespace Doom98DetailImpl
 			S.UV0.Add(FVector2D(UV[k].X / T.W, UV[k].Y / T.H));
 			S.N.Add(Normal);
 			S.UV1.Add(FVector2D(Sector, FakeContrast));
-			S.C.Add(FLinearColor(0, 0, 0, 1)); // a wall, to Doom's light (ADoomLevel's KindWall)
+			S.C.Add(FLinearColor(0, T.bHazard ? 1.f : 0.f, 0, 1)); // red 0: a wall, to Doom's light (ADoomLevel's KindWall)
 		}
 		S.I.Append({ Base, Base + 1, Base + 2, Base, Base + 2, Base + 3 });
 	}
@@ -327,7 +329,9 @@ Doom98::FDetailStats Doom98::GenerateDetail(const FDoomMap& Map, FDoomGraphics& 
 			const FVector2f N = bFrontDoor ? -Right : Right; // into the room
 			Box(Frame, A, A + D * JambWidth, N, FrameDepth, Bottom, Top, false, false, Room);
 			Box(Frame, B - D * JambWidth, B, N, FrameDepth, Bottom, Top, false, false, Room);
-			Box(Frame, A + D * JambWidth, B - D * JambWidth, N, FrameDepth, Top - LintelHeight, Top, false, true, Room);
+			FTrim Lintel = Frame;
+			Lintel.bHazard = true;
+			Box(Lintel, A + D * JambWidth, B - D * JambWidth, N, FrameDepth, Top - LintelHeight, Top, false, true, Room);
 			UE_LOG(LogDoomRender, Verbose, TEXT("'98 door frame at (%.0f, %.0f), room side (%.0f, %.0f), %.0f wide, %.0f to %.0f"),
 				(A.X + B.X) / 2, (A.Y + B.Y) / 2, N.X, N.Y, Len, Bottom, Top);
 			++Stats.DoorFrames;
