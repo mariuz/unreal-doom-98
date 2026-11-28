@@ -28,6 +28,7 @@
 #include "DoomMapInfo.h"
 #include "DoomContentBuilder.h"
 #include "DoomLevel.h"
+#include "Doom98ViewModel.h"
 #include "DoomTestCommon.h"
 #include "DoomUE.h"
 #include "HAL/IConsoleManager.h"
@@ -506,6 +507,25 @@ namespace DoomTest
 					}
 					Test->TestTrue(TEXT("the sheet has base light"), Brightest > 0.5f);
 					Test->TestTrue(TEXT("the sheet has coloured light"), Coloured > 0.1f);
+				}
+				return true;
+			}));
+			ADD_LATENT_AUTOMATION_COMMAND(FStep(Test, TEXT("'98 view model"), [Test]()
+			{
+				// the pistol is a model in the view, and the HUD leaves its psprite out
+				const ADoomPlayer* Player = DoomTest::Doom()->GetPlayer();
+				const UDoom98ViewModel* Model = Player ? Player->GetViewModel98() : nullptr;
+				if (!Model || !Model->IsShown())
+				{
+					return false; // shown from the player's next frame
+				}
+				{
+					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %d triangles"), *Model->BuiltFor(), Model->NumTriangles()));
+					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));
+					Test->TestTrue(TEXT("the model has triangles"), Model->NumTriangles() > 50);
+					Test->TestTrue(TEXT("shotguns have a model"), UDoom98ViewModel::HasModel(TEXT("SHTG")));
+					Test->TestFalse(TEXT("the chaingun stays a psprite"), UDoom98ViewModel::HasModel(TEXT("CHGG")));
+					Test->TestFalse(TEXT("no flash at rest"), Model->IsFlashShown());
 				}
 				return true;
 			}));

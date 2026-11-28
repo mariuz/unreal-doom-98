@@ -14,6 +14,7 @@
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVertexColor.h"
@@ -697,6 +698,31 @@ else if (doomLevel >= 0.0)
 		return M;
 	}
 
+	/**
+	 * '98's view models (Doom98ViewModel.h): flat-shaded vertex colours times the "Light" vector the
+	 * component sets each frame (the light sheet under the player), and the invulnerability greys.
+	 */
+	UMaterial* BuildDoom98Model(UMaterialParameterCollection* MPC)
+	{
+		UMaterial* M = NewMaterial(TEXT("M_Doom98Model"));
+		M->SetShadingModel(MSM_Unlit);
+		M->BlendMode = BLEND_Opaque;
+		UMaterialExpressionVertexColor* VC = Expr<UMaterialExpressionVertexColor>(M, -600, 0);
+		UMaterialExpressionVectorParameter* Light = Expr<UMaterialExpressionVectorParameter>(M, -600, 200);
+		Light->ParameterName = TEXT("Light");
+		Light->DefaultValue = FLinearColor::White;
+		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
+		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), TEXT(
+			"float3 c = VC.rgb * Light.rgb;\n"
+			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed") });
+		WireIndex(VC, 0, Out, TEXT("VC"));
+		WireIndex(Light, 0, Out, TEXT("Light"));
+		Wire(Fixed, TEXT(""), Out, TEXT("Fixed"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
+		return M;
+	}
+
 	UMaterialParameterCollection* BuildCollection()
 	{
 		UPackage* Pkg = DoomContent::MakePackage(TEXT("MPC_Doom"));
@@ -737,7 +763,8 @@ bool DoomContent::AssetsExist()
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SkyPath) != nullptr
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SpritePath) != nullptr
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SpriteFuzzPath) != nullptr
-		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::Doom98PostPath) != nullptr;
+		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::Doom98PostPath) != nullptr
+		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::Doom98ModelPath) != nullptr;
 }
 
 bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
@@ -768,6 +795,7 @@ bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
 		BuildSprite(MPC, ColorDefault, Linear),
 		BuildSpriteFuzz(MPC, ColorDefault),
 		BuildDoom98Post(),
+		BuildDoom98Model(MPC),
 	};
 	bool bOk = true;
 	for (UMaterial* M : Mats)

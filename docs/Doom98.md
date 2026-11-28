@@ -29,7 +29,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
 | Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
-| Weapons | psprites | psprites | low-poly 3D view models |
+| Weapons | psprites | psprites | low-poly 3D view models (pistol and shotgun so far) |
 | Monsters | sprites | sprites | sprites first, low-poly meshes later |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu and HUD |
 
@@ -136,9 +136,25 @@ are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 rep
 
 ### 4. Weapons and monsters
 
-* **View models**: low-poly meshes (a few hundred triangles, 256 px skins) for the pistol, shotgun,
-  chaingun and the rest, animated by the weapon states Doom already runs (`ADoomPlayer` psprite
-  frames drive the animation), with the gun flash light kept.
+* **View models**, the pistol and the shotgun, done in M4 (`Doom98ViewModel.h`). In '98 the weapon
+  is a mesh in the 3D view, attached to the player's camera, and the HUD leaves its psprite out.
+  * **Made in code**: `UDoom98ViewModel` builds each gun from boxes and prisms (the pistol 180
+    triangles, the shotgun 232, hands and muzzle flash included) with flat-shaded vertex colours.
+    No imported meshes and no skins yet.
+  * **Doom's weapon code is untouched.** The model is posed each frame from what the HUD would
+    have drawn (`FDoomPlayerView`: the weapon's sprite and frame, its raise height, the bob, the
+    flash): each frame letter has a pose (kick, pitch, roll, how far the slide or pump is back),
+    and the model eases between them, so the pistol's recoil and the shotgun's pump take the same
+    tics as the psprite's. Fire rates are the same (`rate_Pistol`, `rate_Shotgun` pass in '98).
+  * **Three parts**: the gun with the hand that holds it, the part that slides (the pistol's slide;
+    the shotgun's pump with the left hand on it), and a muzzle flash shown while Doom's flash
+    frame is up, full bright.
+  * **Lit by the light sheet** under the player's feet, with the gun flash's extra light, through
+    `M_Doom98Model` (vertex colour times a light vector; the invulnerability greys).
+  * It stays inside the player's radius, so it never reaches into a wall the player touches, and
+    it never collides. Only its owner sees it.
+  * The other weapons, and the weapon of a player with partial invisibility, stay psprites.
+    `-nomodels` plays '98 with the psprites, to compare.
 * **Monsters** start as Doom's sprites, filtered bilinear to sit in the new light. Low-poly
   monsters with vertex animation are the later step, one at a time, keyed by thing type.
 
@@ -168,7 +184,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    looked at on a commercial IWAD.
 4. **M3, baked light** (done): a light sheet per map with smoothed sector light, coloured lights
    from lamps, light textures and liquids with shadows, overbright, the same sheet for things.
-5. **M4, view models**: the pistol and shotgun first.
+5. **M4, view models** (done for the pistol and the shotgun): meshes made in code, posed by
+   Doom's weapon frames.
 6. **M5, the front end**: the grunge menu and the portrait HUD.
 7. **M6, low-poly monsters**: the zombieman and imp first.
 
