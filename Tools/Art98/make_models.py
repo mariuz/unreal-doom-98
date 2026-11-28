@@ -228,7 +228,7 @@ def export(name, arm, body, last_frame):
 SKIN_SIZE = 512
 
 
-def bake_skin(name, body):
+def bake_skin(name, body, grim=False):
     """The model's texture, <name>.png beside its FBX: its colours with the shade of its own
     creases baked in (ambient occlusion, by Cycles) and a little grain. Unwraps the mesh for it."""
     scene = bpy.context.scene
@@ -266,6 +266,12 @@ def bake_skin(name, body):
     grain = np.random.default_rng(98).random((SKIN_SIZE, SKIN_SIZE, 1), dtype=np.float32)
     out = passes['DIFFUSE'].copy()
     out[..., 0:3] = np.clip(out[..., 0:3] * (0.35 + 0.65 * shade) * (0.94 + 0.12 * grain), 0.0, 1.0)
+    if grim:
+        # a monster's finish: darker, greyer, its creases deep and its hide mottled, so that it is
+        # mostly a shape in the dark with eyes (which glow by their vertex alpha, whatever this says)
+        grey = out[..., 0:1] * 0.3 + out[..., 1:2] * 0.59 + out[..., 2:3] * 0.11
+        coarse = np.kron(np.random.default_rng(7).random((SKIN_SIZE // 16, SKIN_SIZE // 16, 1), dtype=np.float32), np.ones((16, 16, 1), dtype=np.float32))
+        out[..., 0:3] = np.clip((out[..., 0:3] * 0.6 + grey * 0.4) * 0.6 * (0.35 + 0.65 * shade ** 2) * (0.8 + 0.4 * coarse), 0.0, 1.0)
     out[..., 3] = 1.0
     skin = bpy.data.images.new(name + '_skin', SKIN_SIZE, SKIN_SIZE, alpha=False)
     skin.pixels = out.reshape(-1).tolist()
@@ -276,12 +282,12 @@ def bake_skin(name, body):
     body.data.materials.clear()
 
 
-def make(name, bones, build_mesh, animate, shots, camera):
+def make(name, bones, build_mesh, animate, shots, camera, grim=False):
     """One model: mesh, armature, actions, FBX; and its preview pictures when asked."""
     clear_scene()
     build_mesh()
     body = join(name)
-    bake_skin(name, body)
+    bake_skin(name, body, grim)
     arm = build_armature(bones)
     body.parent = arm
     modifier = body.modifiers.new('Armature', 'ARMATURE')
@@ -978,10 +984,10 @@ BESTIARY = {
 }
 
 make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
-     (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT)
+     (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
 make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
 make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
 for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
     if only is None or monster in only:
-        make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT)
+        make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT, grim=True)

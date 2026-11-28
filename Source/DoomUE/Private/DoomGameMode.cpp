@@ -10,6 +10,7 @@
 #include "DoomUE.h"
 #include "DoomMusic.h"
 #include "DoomMonster.h"
+#include "EngineUtils.h"
 #include "DoomLevel.h"
 #include "DoomMapActors.h"
 #include "DoomGameState.h"
@@ -807,6 +808,22 @@ void ADoomGameMode::StartPlay()
 			// -autofire=<seconds>: the trigger held from that long before the picture
 			FTimerHandle Fire;
 			GetWorldTimerManager().SetTimer(Fire, [W]() { if (ADoomPlayer* P = W->GetPlayer()) { P->SetFireHeld(true); } }, FMath::Max(Delay - AutoFire, 0.1f), false);
+		}
+		float AutoKill = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-autokill="), AutoKill) && AutoKill > 0)
+		{
+			// -autokill=<seconds>: every monster dies that long before the picture (corpses, and what '98 does with them)
+			FTimerHandle Kill;
+			GetWorldTimerManager().SetTimer(Kill, [this]()
+			{
+				for (TActorIterator<ADoomMonster> It(GetWorld()); It; ++It)
+				{
+					if (!It->IsDead())
+					{
+						It->Die(nullptr, false);
+					}
+				}
+			}, FMath::Max(Delay - AutoKill, 0.1f), false);
 		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("autolit")))
 		{

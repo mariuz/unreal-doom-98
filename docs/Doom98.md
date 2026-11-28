@@ -143,6 +143,48 @@ The owner looked at the result on 2026-11-28 and accepted it as the look asked f
   the game decides the kind, not another game's art. A spectre is the demon's model drawn dark.
   Commander Keen and the boss brain stay sprites. `-- --only Imp,Demon` rebuilds just those.
 
+## M15: a live face, blood as an effect, corpses that burn away
+
+* **The corner face is a head, not a picture.** `make_art.py` exports the sculpted head as
+  `FaceRig.fbx` (`make_face_rig`): its parts bound to nine bones (root, head, jaw, two eyes, two
+  lids, two brows). For the rig the sculpt is more of a face (`sculpt_head(real=True)`): a jaw that
+  is square across the front, hollower cheeks, deeper sockets, lips that are part of the skin and
+  cut along the mouth so the jaw's drop opens them (`live_head`), and vertex colours painted by
+  where a vertex is: shaded sockets, blood in the cheeks, a day's beard, lips.
+  `ADoom98FaceRig` (`Doom98FaceRig.h`) holds it as a poseable mesh far under the map, seen only by
+  its own orthographic scene capture, and the status bar draws the capture's render target.
+  Doom's face lump still decides what the face does (`PoseFor`: the three looks, turning to the
+  side the damage came from, ouch, the grin, rampage, god mode, dead), but as a pose the head moves
+  to, with breath, a wandering eye and a blink in between. All of it is counted in Doom's tics, so
+  a stopped clock gives the same picture every time (the screenshot test still compares the HUD).
+  The directions the bones turn about come from where the bones are, not from how the importer
+  turned the mesh.
+* **Blood is an effect.** Nothing is modelled on the head for it. `M_Doom98Face` draws it over the
+  skin (vertex alpha 1; eyes, teeth, hair and armour have 0) in the head's own space before the
+  bones move it (`PreSkinnedPosition`): six small gashes, each with the damage at which it arrives,
+  a thin line that runs down from each the longer it has bled, and spatter that is thick by a cut
+  and a stray speck elsewhere. The rig's `Blood` (0 at full health to 1 at 20 or less) rises
+  quickly and falls slowly, so a medikit cleans him up over a few seconds. The same material
+  shades the head (no lights where it is kept): a lamp beside the camera, a little light through
+  the skin at the shadow's edge, the readout's green on its outline, gold in god mode.
+* **MetaHumans** were asked about. They are Epic's licensed characters, downloaded per account
+  through Quixel Bridge or Fab, a few gigabytes each, and not something a public repository may
+  carry (the same rule as Lyra's content). The rig above is the project's own stand-in; a MetaHuman
+  head could replace the mesh in `ADoom98FaceRig` on the owner's machine, kept out of git.
+* **Darker monsters.** `make_models.py` bakes the bestiary's textures with `grim=True`: less
+  colour, darker, deep creases, a mottled hide, so a monster is mostly a shape in the dark with
+  eyes (which glow by their vertex alpha, whatever the texture says). The shapes stay this
+  project's own.
+* **Corpses burn away.** In '98 a monster's body lies for 2.5 seconds, then embers come up through
+  it, it goes dark, sinks into the floor and is gone (`UDoom98MonsterModel`: `CorpseLieSeconds`,
+  `CorpseBurnSeconds`). Only the picture goes: the monster is still Doom's corpse, so an arch-vile
+  can raise it (the model comes back), a save holds it, and what it dropped stays. Corpses in a
+  loaded game are gone already. Monsters drawn as sprites keep their corpses.
+* Switches: `-autoface=<lump>[,<health>]` shows that face whatever the game says, `-atlasface`
+  draws the atlas of stills instead of the rig, `-autokill=<seconds>` kills every monster that long
+  before an `-autotest` picture. `make_art.py -- --rig-only [--preview]` exports the rig alone
+  (and renders `Saved/facerig.png`); `-run=DoomContent -models98 -only98=FaceRig` imports it alone.
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -155,8 +197,8 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Textures | the WAD's, palette-exact | the WAD's, lit | built panels by a texture's role; the WAD's own for the rest, bilinear |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
-| Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds |
-| Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a rendered portrait |
+| Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
+| Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
 ## The pieces
 
@@ -395,7 +437,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     the sky is the WAD's.
 15. **M14** (done, the owner's three asks): Unreal Engine's sky instead of the WAD's; a face
     sculpted as one smooth head; models for the rest of the monsters.
-16. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+16. **M15** (done, the owner's asks): the corner face as a live, rigged head with blood drawn on as
+    an effect; darker monsters; corpses that burn away.
+17. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

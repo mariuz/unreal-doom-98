@@ -28,9 +28,18 @@ bool DoomContent::BuildModels98()
 	}
 	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get();
 	bool bOk = true;
+	// -only98=<Name>[+<Name>]: just those models
+	FString Only;
+	FParse::Value(FCommandLine::Get(), TEXT("-only98="), Only);
+	TArray<FString> Wanted;
+	Only.ParseIntoArray(Wanted, TEXT("+"));
 	for (const FString& File : Files)
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
+		if (Wanted.Num() > 0 && !Wanted.Contains(Name))
+		{
+			continue;
+		}
 		// a clean folder each time: importing over existing assets re-imports the mesh alone and
 		// leaves the old animations, which then no longer fit the new skeleton's rest pose
 		{

@@ -94,7 +94,8 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	const float MeshHeight = FMath::Max(Mesh->GetBounds().BoxExtent.Z * 2.f, 1.f);
 	const float Scale = Def->Height * Doom::Scale / MeshHeight;
 	Model->SetRelativeScale3D(FVector(Scale));
-	Model->SetRelativeLocation(FVector(0, 0, -Monster.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	Model->RestZ = -Monster.GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	Model->SetRelativeLocation(FVector(0, 0, Model->RestZ));
 	Model->SetRelativeRotation(FRotator(0, YawOffset, 0));
 	Model->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Model->Skin = UMaterialInstanceDynamic::Create(Material, Model);
@@ -175,9 +176,31 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		const EMonsterState State = Monster->GetState();
 		if (!bFollowed || State != Followed)
 		{
+			// a corpse that was one when we first looked (a loaded game) has burned away already
+			bGone = State == EMonsterState::Dead && !bFollowed;
+			DeadSeconds = 0.f;
 			Follow(State, !bFollowed);
 			bFollowed = true;
 			Followed = State;
+			SetRelativeLocation(FVector(0, 0, RestZ));
+			SetVisibility(!bGone);
+		}
+		// the corpse burns away: embers' glow, then down into the floor
+		float Burn = 0.f;
+		if (State == EMonsterState::Dead && !bGone)
+		{
+			DeadSeconds += DeltaTime * GlobalAnimRateScale;
+			Burn = FMath::Clamp((DeadSeconds - CorpseLieSeconds) / CorpseBurnSeconds, 0.f, 1.f);
+			if (Burn > 0.f)
+			{
+				const float Height = GetSkeletalMeshAsset() ? GetSkeletalMeshAsset()->GetBounds().BoxExtent.Z * 2.f * GetRelativeScale3D().Z : 100.f;
+				SetRelativeLocation(FVector(0, 0, RestZ - Height * 0.6f * FMath::Square(Burn)));
+			}
+			if (Burn >= 1.f)
+			{
+				bGone = true;
+				SetVisibility(false);
+			}
 		}
 		// the light where it stands: the sheet's, with what its sector has changed by
 		FLinearColor Light = FLinearColor::White;
@@ -200,6 +223,13 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		if (bShadow)
 		{
 			Light = Light * 0.07f; // a spectre: a shape darker than the room
+		}
+		if (Burn > 0.f)
+		{
+			// first the embers come up through it, then it goes dark
+			const FLinearColor Ember(2.2f, 0.5f, 0.06f, 1.f);
+			const float Up = FMath::Clamp(Burn / 0.45f, 0.f, 1.f), Out = FMath::Clamp((Burn - 0.45f) / 0.55f, 0.f, 1.f);
+			Light = FMath::Lerp(FMath::Lerp(Light, Ember, Up), FLinearColor(0.02f, 0.005f, 0.f, 1.f), Out);
 		}
 		if (Skin && !Light.Equals(LastLight, 0.004f))
 		{
