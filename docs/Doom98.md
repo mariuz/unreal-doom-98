@@ -278,6 +278,26 @@ see no difference.
 
   ![The start of E1M1 with the finish](screenshot-e1m1-98-finish.png)
 
+## M20: the maps as Unreal levels, and what flies
+
+* **Every map is a level.** Until now only E1M1 had been converted; the rest were read from the
+  WAD each time. `-run=DoomContent -importmap=all` then `-rebaketiles=all` made all 36 of
+  Freedoom 1's maps into `/Game/Doom/Maps/L_<MAP>.umap`: a level with the map actor, a marker for
+  every thing (406 to 1,187 a map in episode 4) and the static geometry baked into static-mesh
+  tiles beside it (`<MAP>_Tiles`, Nanite on SM6; 28 to 51 tiles a map in episode 4), 55 MB in all.
+  Each opens in the editor like any level (move things, edit sectors and lines, draw new rooms:
+  [EditingMaps.md](EditingMaps.md)) and plays with Play or
+  `UnrealEditor DoomUE.uproject /Game/Doom/Maps/L_E2M2 -game`. '98's detail, light sheet, models
+  and front end apply to a level as to a WAD map (`-r98`), and `-modern -look98` puts it under
+  Lumen: the log then says the static chunk is drawn by the level's saved tiles.
+
+  ![Converted levels: L_E1M2, L_E2M2 in '98 and in '98 LIT, L_E4M1](screenshot-98-levels.png)
+
+  Freedoom 2's maps are not converted yet (the same two commands with its IWAD set).
+* **Projectiles are models** while they fly (`UDoom98ShotModel`, `Doom98ShotModel.h`): fireballs
+  in three colours, two plasmas, the BFG's ball, the rocket and the revenant's missile, eight
+  models for nine projectiles, turned to where they are going. The burst is still Doom's sprite.
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -340,6 +360,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
 | Things | sprites | sprites | models for every pickup and decoration (95 things, 66 models) |
 | Combat feedback | a red screen | the same | hit and kill markers, a punch per shot, a damage arc, a low-health pulse, a hurt flash |
+| Maps | read from the WAD | the same, or an imported level with Nanite tiles | all 36 of the IWAD's maps as Unreal levels with baked tiles, playable in '98 and '98 LIT |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
 ## The pieces
@@ -588,7 +609,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     on three maps; the video-memory warning traced.
 20. **M19** (done): the rest of the things as models (95 things, 66 models), and a worn finish
     painted into the built surfaces.
-21. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+21. **M20** (done): every map of the IWAD converted to an Unreal level with baked tiles;
+    projectiles as models.
+22. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 
