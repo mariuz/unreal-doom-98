@@ -5,6 +5,15 @@ for what the port does; this file covers how to work on it, and the traps alread
 
 ## The project
 
+**This is DoomUE '98** (https://github.com/mariuz/unreal-doom-98): DoomUE taken towards an
+imagined 1998 Doom (id Tech 2 / GoldSrc look, Half-Life and System Shock 2 grounding). The plan and
+milestones are in [docs/Doom98.md](docs/Doom98.md). It shares DoomUE's history: fixes to the port
+itself belong in `mariuz/unreal-doom` (remote `upstream`) and arrive here by merge, so keep '98 work
+in its own files (`Doom98` prefix, its own render mode). The concept is Arvy's fan art: link it,
+never copy its images, logos or models in, and keep every asset original or Freedoom's.
+
+The notes below are DoomUE's and apply here unchanged.
+
 **DoomUE** is a C++ Unreal Engine 5.9 port of DOOM 1 and 2 that plays any WAD (Freedoom's are in
 `Content/WADs`). The repository is public: https://github.com/mariuz/unreal-doom. The owner's earlier
 Pascal port, mariuz/castle-doom, is the reference for map geometry (E1M1: 682 subsectors, area
