@@ -977,10 +977,15 @@ with a `Tint98` colour on the material instance: 88% of wall uses and 98% of fla
 Freedoom's maps. Options > Renderer has a fourth choice, '98 LIT, the modern renderer with the
 whole look.
 
+M12 (`feature/r98-modern-5`): hot rock, flesh, grass, grates, stained steel and vines have built
+surfaces (94% of wall uses and 99% of flat uses over Freedoom's maps), `DoomUE.Game.Doom98LitMenu`
+takes Options > Renderer to '98 LIT and back, and the scripted play-through passes with `-r98` on
+E1M1, E1M2, E1M3, MAP01 and MAP02 and with `-modern -look98` on E1M1.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The modern look, the rest**: signs for doors under low ceilings; built surfaces for hell's
-   own textures; '98 LIT measured on more than a 2 GB card.
+1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
+   than a 2 GB card.
 2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).

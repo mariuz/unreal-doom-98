@@ -239,6 +239,10 @@ FLinearColor Doom98::SurfaceTintOf(FName Texture, bool bFlat)
 	if (StartsWithAny(N, { TEXT("BLOOD"), TEXT("BFALL") })) return FLinearColor(0.4f, 0.02f, 0.015f);
 	if (StartsWithAny(N, { TEXT("LAVA") })) return FLinearColor(0.85f, 0.25f, 0.03f);
 	if (StartsWithAny(N, { TEXT("SLIME") })) return FLinearColor(0.16f, 0.15f, 0.05f);
+	// rock's kinds (role 7), as a tint of its brown: hot and red rock, flesh, grass
+	if (StartsWithAny(N, { TEXT("SP_HOT"), TEXT("CRACKLE"), TEXT("REDWALL"), TEXT("ROCKRED") })) return FLinearColor(2.6f, 0.55f, 0.3f);
+	if (StartsWithAny(N, { TEXT("SKIN"), TEXT("SKSNAKE"), TEXT("SKSPINE"), TEXT("SKULWALL"), TEXT("SLOPPY") })) return FLinearColor(2.3f, 0.95f, 0.85f);
+	if (StartsWithAny(N, { TEXT("GRASS") })) return FLinearColor(0.45f, 1.3f, 0.35f);
 	FLinearColor Glow = FLinearColor::White;
 	float Radius = 0;
 	if (PictureLight(Texture, bFlat, Glow, Radius))
@@ -278,9 +282,13 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	}
 	if (bFlat)
 	{
-		if (StartsWithAny(N, { TEXT("RROCK"), TEXT("GRNROCK"), TEXT("ROCK") }))
+		if (StartsWithAny(N, { TEXT("RROCK"), TEXT("GRNROCK"), TEXT("ROCK"), TEXT("GRASS") }))
 		{
 			return 7;
+		}
+		if (StartsWithAny(N, { TEXT("FCGRATE") }))
+		{
+			return 5;
 		}
 		if (StartsWithAny(N, { TEXT("CRATOP") }))
 		{
@@ -307,9 +315,24 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	{
 		return (int32)EDoom98Role::Wood;
 	}
-	if (StartsWithAny(N, { TEXT("ROCK"), TEXT("SP_ROCK"), TEXT("TANROCK"), TEXT("A-DROCK"), TEXT("STONE") }))
+	// rock, and what M12 draws as rock in its own tint: hot and red rock, hell's flesh (the faces
+	// and the skull switches stay the WAD's)
+	if (StartsWithAny(N, { TEXT("ROCK"), TEXT("SP_ROCK"), TEXT("TANROCK"), TEXT("A-DROCK"), TEXT("STONE"), TEXT("AQDIRT"),
+		TEXT("SP_HOT"), TEXT("CRACKLE"), TEXT("REDWALL"), TEXT("SKIN"), TEXT("SKSNAKE"), TEXT("SKSPINE"), TEXT("SKULWALL"), TEXT("SLOPPY") }))
 	{
 		return 7;
+	}
+	if (StartsWithAny(N, { TEXT("NUKE"), TEXT("MIDGRATE"), TEXT("MIDBARS"), TEXT("MIDSPACE"), TEXT("MIDBRN") }))
+	{
+		return (int32)EDoom98Role::Metal; // nukage-stained steel; grates and bars keep their holes
+	}
+	if (StartsWithAny(N, { TEXT("BROVINE"), TEXT("GSTVINE"), TEXT("ASPHALT") }))
+	{
+		return (int32)EDoom98Role::Masonry;
+	}
+	if (StartsWithAny(N, { TEXT("A-CAMO"), TEXT("AMOD") }))
+	{
+		return (int32)EDoom98Role::Tech;
 	}
 	return (int32)RoleOf(Texture);
 }
