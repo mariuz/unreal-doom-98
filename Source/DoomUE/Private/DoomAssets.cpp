@@ -46,6 +46,11 @@ UMaterialInterface* DoomAssets::SpriteFuzzMaterial()
 	return M ? M : SpriteMaterial();
 }
 
+UMaterialInterface* DoomAssets::Doom98PostMaterial()
+{
+	return LoadOrWarn<UMaterialInterface>(Doom98PostPath);
+}
+
 UStaticMesh* DoomAssets::SpriteQuad()
 {
 	static TObjectPtr<UStaticMesh> Quad; // rooted: shared by every sprite for the program's life

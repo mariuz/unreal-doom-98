@@ -28,12 +28,15 @@ namespace DoomAssets
 	inline const TCHAR* SkyPath = TEXT("/Game/Doom/Materials/M_DoomSky.M_DoomSky");
 	inline const TCHAR* SpritePath = TEXT("/Game/Doom/Materials/M_DoomSprite.M_DoomSprite");
 	inline const TCHAR* SpriteFuzzPath = TEXT("/Game/Doom/Materials/M_DoomSpriteFuzz.M_DoomSpriteFuzz");
+	inline const TCHAR* Doom98PostPath = TEXT("/Game/Doom/Materials/M_Doom98Post.M_Doom98Post");
 	inline const TCHAR* CollectionPath = TEXT("/Game/Doom/Materials/MPC_Doom.MPC_Doom");
 
 	DOOMUE_API UMaterialInterface* WorldMaterial(bool bModern);
 	DOOMUE_API UMaterialInterface* SkyMaterial();
 	DOOMUE_API UMaterialInterface* SpriteMaterial();
 	DOOMUE_API UMaterialInterface* SpriteFuzzMaterial();
+	/** The '98 renderer's post-process material (16-bit colour, ordered dithering); null when missing. */
+	DOOMUE_API UMaterialInterface* Doom98PostMaterial();
 	/** The unit quad every sprite draws (UDoomSpriteComponent): Y right 0..1, Z up 0..1, facing -X,
 	 *  built once at runtime from a mesh description (it needs no asset, so packaged builds have it too). */
 	DOOMUE_API UStaticMesh* SpriteQuad();

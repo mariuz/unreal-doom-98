@@ -444,7 +444,8 @@ namespace DoomTest
 
 	/** E1M1's start in one renderer, compared against the approved image (needs a real RHI). */
 	/** PixelRows: the classic renderer's Options > Pixels setting for the capture (0: full). */
-	void Screenshot(FAutomationTestBase* Test, const FString& Name, bool bModern, int32 PixelRows = 0)
+	/** bDoom98: the '98 renderer (640x480 by itself: Options > Pixels stays FULL). */
+	void Screenshot(FAutomationTestBase* Test, const FString& Name, bool bModern, int32 PixelRows = 0, bool bDoom98 = false)
 	{
 		if (!FApp::CanEverRender())
 		{
@@ -469,6 +470,18 @@ namespace DoomTest
 			return true;
 		}));
 		LoadMap(Test, TEXT("E1M1"), bModern);
+		if (bDoom98)
+		{
+			ADD_LATENT_AUTOMATION_COMMAND(FStep(Test, TEXT("'98"), [Test]()
+			{
+				DoomTest::Doom()->SetDoom98(true);
+				Test->TestTrue(TEXT("'98 is on"), DoomTest::Doom()->IsDoom98());
+				Test->TestFalse(TEXT("'98 has smooth colours"), DoomTest::Doom()->IsPaletteExact());
+				Test->TestEqual(TEXT("'98 draws 480 rows"), DoomTest::Doom()->ClassicPixelRows(), 480);
+				return true;
+			}));
+			PixelRows = 480;
+		}
 		if (bModern)
 		{
 			ADD_LATENT_AUTOMATION_COMMAND(FStep(Test, TEXT("Nanite tiles"), [Test]()
@@ -579,6 +592,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDoomScreenshotModernTest, "DoomUE.Render.E1M1M
 bool FDoomScreenshotModernTest::RunTest(const FString& Parameters)
 {
 	Screenshot(this, TEXT("DoomUE_E1M1_Modern"), true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDoomScreenshotDoom98Test, "DoomUE.Render.E1M1Doom98", DoomTest::Flags)
+bool FDoomScreenshotDoom98Test::RunTest(const FString& Parameters)
+{
+	// the '98 renderer: bilinear textures, smooth colours, 640x480, a 16-bit dithered picture
+	Screenshot(this, TEXT("DoomUE_E1M1_Doom98"), false, 0, true);
 	return true;
 }
 

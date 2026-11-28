@@ -51,6 +51,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bModernRenderer = false;
 
+	/** '98 (Options > Renderer, -r98): the classic renderer's surfaces with bilinear textures, smooth
+	 *  colours, 640x480 and a 16-bit dithered picture (docs/Doom98.md). It wins over bModernRenderer. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98Renderer = false;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering", meta = (ClampMin = 60, ClampMax = 130))
 	float FieldOfView = 90.f;
 

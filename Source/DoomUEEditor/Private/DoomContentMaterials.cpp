@@ -21,6 +21,8 @@
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionConstant.h"
 #include "Materials/MaterialExpressionSceneColor.h"
+#include "Materials/MaterialExpressionSceneTexture.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Engine/Texture2D.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "UObject/SavePackage.h"
@@ -222,6 +224,57 @@ else if (doomLevel >= 0.0)
 	}
 
 	/**
+	 * '98's bilinear textures. The WAD's textures are created with nearest filtering, and a texture's
+	 * filter can't change while it lives, so with the Bilinear global on this blends the four texels
+	 * around UV by hand, at the mip the nearest sampler would pick (mip 0 with bMipZero, the sky).
+	 * The blend is weighted by alpha, so the transparent texels of masked textures and sprites add
+	 * no dark fringe. With Bilinear off it returns Near, the plain sample. Returns RGBA.
+	 */
+	UMaterialExpressionCustom* Bilinear98(UMaterial* M, UMaterialParameterCollection* MPC, UMaterialExpression* UV, UMaterialExpressionTextureSampleParameter2D* Near,
+		UTexture* ColorDefault, int32 X, int32 Y, bool bMipZero = false)
+	{
+		// the same parameter as the sample node's ("Tex"), as an object the Custom node can sample
+		UMaterialExpressionTextureObjectParameter* Obj = Expr<UMaterialExpressionTextureObjectParameter>(M, X - 300, Y + 200);
+		Obj->ParameterName = Near->ParameterName;
+		Obj->Texture = ColorDefault;
+		Obj->SamplerType = SAMPLERTYPE_Color;
+		UMaterialExpressionCollectionParameter* Flag = Global(M, MPC, X - 300, Y + 300, TEXT("Bilinear"));
+		const FString Lod = bMipZero ? TEXT("float lod = 0.0;\n") : TEXT(
+			"float2 dx = ddx(UV) * size, dy = ddy(UV) * size;\n"
+			"float lod = clamp(floor(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-8)) + 0.5), 0.0, levels - 1.0);\n");
+		UMaterialExpressionCustom* B = Custom(M, X, Y, TEXT("Bilinear98"), FString(TEXT(
+			"if (Flag < 0.5) return Near;\n"
+			"float w, h, levels;\n"
+			"Tex.GetDimensions(0, w, h, levels);\n"
+			"float2 size = float2(w, h);\n")) + Lod + TEXT(
+			"size = max(floor(size / exp2(lod)), 1.0);\n"
+			"float2 st = UV * size - 0.5;\n"
+			"float2 i = floor(st), f = st - i;\n"
+			"float4 a = Tex.SampleLevel(TexSampler, (i + float2(0.5, 0.5)) / size, lod);\n"
+			"float4 b = Tex.SampleLevel(TexSampler, (i + float2(1.5, 0.5)) / size, lod);\n"
+			"float4 c = Tex.SampleLevel(TexSampler, (i + float2(0.5, 1.5)) / size, lod);\n"
+			"float4 d = Tex.SampleLevel(TexSampler, (i + float2(1.5, 1.5)) / size, lod);\n"
+			"float wa = (1.0 - f.x) * (1.0 - f.y) * a.a, wb = f.x * (1.0 - f.y) * b.a, wc = (1.0 - f.x) * f.y * c.a, wd = f.x * f.y * d.a;\n"
+			"float sum = wa + wb + wc + wd;\n"
+			"float3 rgb = sum > 1e-4 ? (a.rgb * wa + b.rgb * wb + c.rgb * wc + d.rgb * wd) / sum : float3(0, 0, 0);\n"
+			"return float4(rgb, sum);"),
+			CMOT_Float4, { TEXT("Near"), TEXT("Tex"), TEXT("UV"), TEXT("Flag") });
+		Wire(Near, TEXT("RGBA"), B, TEXT("Near"));
+		WireIndex(Obj, 0, B, TEXT("Tex"));
+		WireIndex(UV, 0, B, TEXT("UV"));
+		Wire(Flag, TEXT(""), B, TEXT("Flag"));
+		return B;
+	}
+
+	UMaterialExpressionComponentMask* Mask98(UMaterial* M, UMaterialExpression* In, bool bAlpha, int32 X, int32 Y)
+	{
+		UMaterialExpressionComponentMask* Mask = Expr<UMaterialExpressionComponentMask>(M, X, Y);
+		Mask->R = !bAlpha; Mask->G = !bAlpha; Mask->B = !bAlpha; Mask->A = bAlpha;
+		Mask->Input.Connect(0, In);
+		return Mask;
+	}
+
+	/**
 	 * Palette-exact lighting: the texel's palette index (TexIndex) and the colormap row (Level,
 	 * 0 bright .. 31 dark, 32 = the invulnerability greys) pick the colour from the WAD's
 	 * COLORMAP rows run through PLAYPAL (the Colormap texture, 256 x 34). With PaletteExact off
@@ -321,7 +374,15 @@ else if (doomLevel >= 0.0)
 		}
 		UMaterialExpressionCustom* Shade = Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 			{ TEXT("TexRGBA"), TEXT("LightTex"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") });
-		Wire(Tex, TEXT("RGBA"), Shade, TEXT("TexRGBA"));
+		UMaterialExpressionCustom* Texel = bModern ? nullptr : Bilinear98(M, MPC, Scroll, Tex, ColorDefault, -580, -250);
+		if (Texel)
+		{
+			WireIndex(Texel, 0, Shade, TEXT("TexRGBA"));
+		}
+		else
+		{
+			Wire(Tex, TEXT("RGBA"), Shade, TEXT("TexRGBA"));
+		}
 		Wire(Light, TEXT("R"), Shade, TEXT("LightTex"));
 		Wire(UV1, TEXT(""), Shade, TEXT("UV1"));
 		WireIndex(VC, 1, Shade, TEXT("Kind")); // vertex colour pins are unnamed: 0 RGB, 1 R
@@ -346,7 +407,14 @@ else if (doomLevel >= 0.0)
 			Emissive = PaletteExact(M, MPC, Scroll, Level, Shade, ColorDefault, LinearDefaultTex, 0, 500);
 		}
 		UMaterialEditingLibrary::ConnectMaterialProperty(Emissive, TEXT(""), MP_EmissiveColor);
-		UMaterialEditingLibrary::ConnectMaterialProperty(Tex, TEXT("A"), MP_OpacityMask);
+		if (Texel)
+		{
+			UMaterialEditingLibrary::ConnectMaterialProperty(Mask98(M, Texel, true, -350, -250), TEXT(""), MP_OpacityMask);
+		}
+		else
+		{
+			UMaterialEditingLibrary::ConnectMaterialProperty(Tex, TEXT("A"), MP_OpacityMask);
+		}
 		if (bModern)
 		{
 			UMaterialEditingLibrary::ConnectMaterialProperty(Tex, TEXT("RGB"), MP_BaseColor);
@@ -392,7 +460,7 @@ else if (doomLevel >= 0.0)
 			"float3 c = TexRGB;\n"
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
 			"return c;"), CMOT_Float3, { TEXT("TexRGB"), TEXT("Fixed") });
-		Wire(Tex, TEXT("RGB"), Out, TEXT("TexRGB"));
+		WireIndex(Mask98(M, Bilinear98(M, MPC, UV, Tex, ColorDefault, -280, -200, true), false, -150, -100), 0, Out, TEXT("TexRGB"));
 		Wire(Fixed, TEXT(""), Out, TEXT("Fixed"));
 
 		// classic renderer, exact colours: the sky's palette indices through COLORMAP row 0
@@ -461,7 +529,7 @@ else if (doomLevel >= 0.0)
 			"return float4(outc, mask);");
 		UMaterialExpressionCustom* Shade = Custom(M, -350, 0, TEXT("DoomSprite"), Code, CMOT_Float4,
 			{ TEXT("TexRGBA"), TEXT("LightTex"), TEXT("FullBright"), TEXT("Fuzz"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"), TEXT("Tic"), TEXT("Modern") });
-		Wire(Tex, TEXT("RGBA"), Shade, TEXT("TexRGBA"));
+		WireIndex(Bilinear98(M, MPC, MirrorUV, Tex, ColorDefault, -580, -250), 0, Shade, TEXT("TexRGBA"));
 		Wire(Light, TEXT("R"), Shade, TEXT("LightTex"));
 		Wire(Bright, TEXT(""), Shade, TEXT("FullBright"));
 		Wire(Fuzz, TEXT(""), Shade, TEXT("Fuzz"));
@@ -541,6 +609,31 @@ else if (doomLevel >= 0.0)
 		return M;
 	}
 
+	/**
+	 * '98's picture: the tonemapped frame as a 16-bit (5-6-5) framebuffer would hold it, with a 4x4
+	 * ordered dither. It runs at the rendering resolution (the classic path has no temporal
+	 * upscaler), so with '98's 640x480 the dither's grain is that picture's pixels.
+	 */
+	UMaterial* BuildDoom98Post()
+	{
+		UMaterial* M = NewMaterial(TEXT("M_Doom98Post"));
+		M->MaterialDomain = MD_PostProcess;
+		M->BlendableLocation = BL_SceneColorAfterTonemapping;
+		UMaterialExpressionSceneTexture* Scene = Expr<UMaterialExpressionSceneTexture>(M, -500, 0);
+		Scene->SceneTextureId = PPI_PostProcessInput0;
+		UMaterialExpressionCustom* Out = Custom(M, -200, 0, TEXT("Doom98Dither"), TEXT(
+			"float3 c = saturate(Scene.rgb);\n"
+			"float2 p = floor(Parameters.SvPosition.xy);\n"
+			"const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };\n"
+			"float t = (bayer[int(fmod(p.x, 4.0)) + int(fmod(p.y, 4.0)) * 4] + 0.5) / 16.0 - 0.5;\n"
+			"const float3 steps = float3(31.0, 63.0, 31.0);\n"
+			"return saturate(floor(c * steps + 0.5 + t) / steps);"),
+			CMOT_Float3, { TEXT("Scene") });
+		WireIndex(Scene, 0, Out, TEXT("Scene"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
+		return M;
+	}
+
 	UMaterialParameterCollection* BuildCollection()
 	{
 		UPackage* Pkg = DoomContent::MakePackage(TEXT("MPC_Doom"));
@@ -560,6 +653,7 @@ else if (doomLevel >= 0.0)
 		Add(TEXT("PaletteExact"), 1.f);
 		Add(TEXT("Palette"), 0.f);
 		Add(TEXT("PaletteRows"), 34.f);
+		Add(TEXT("Bilinear"), 0.f);
 		MPC->PostEditChange();
 		DoomContent::Save(MPC);
 		return MPC;
@@ -573,7 +667,8 @@ bool DoomContent::AssetsExist()
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::WorldModernPath) != nullptr
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SkyPath) != nullptr
 		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SpritePath) != nullptr
-		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SpriteFuzzPath) != nullptr;
+		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::SpriteFuzzPath) != nullptr
+		&& LoadObject<UMaterialInterface>(nullptr, DoomAssets::Doom98PostPath) != nullptr;
 }
 
 bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
@@ -603,6 +698,7 @@ bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
 		BuildSky(MPC, ColorDefault, Linear),
 		BuildSprite(MPC, ColorDefault, Linear),
 		BuildSpriteFuzz(MPC, ColorDefault),
+		BuildDoom98Post(),
 	};
 	bool bOk = true;
 	for (UMaterial* M : Mats)

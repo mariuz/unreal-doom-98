@@ -44,6 +44,7 @@
 #include "DoomSpriteComponent.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -101,7 +102,8 @@ int32 UDoomWorld::ClassicPixelRows() const
 	{
 		return 0;
 	}
-	int32 Rows = GetDefault<UDoomSettings>()->ClassicPixelRows;
+	// '98 is 640x480, whatever Options > Pixels holds for classic
+	int32 Rows = bDoom98 ? 480 : GetDefault<UDoomSettings>()->ClassicPixelRows;
 	FParse::Value(FCommandLine::Get(), TEXT("-pixels="), Rows);
 	return Rows > 0 ? FMath::Clamp(Rows, 50, 2160) : 0;
 }
@@ -323,6 +325,11 @@ void UDoomWorld::SetupEnvironment()
 		PP.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::None;
 		PP.bOverride_ReflectionMethod = true;
 		PP.ReflectionMethod = EReflectionMethod::None;
+		// '98's 16-bit picture: always in the volume, weighted in when '98 is on (ApplyDoom98)
+		if (UMaterialInterface* Post = DoomAssets::Doom98PostMaterial())
+		{
+			PP.WeightedBlendables.Array.Add(FWeightedBlendable(bDoom98 ? 1.f : 0.f, Post));
+		}
 		return;
 	}
 
@@ -366,6 +373,14 @@ void UDoomWorld::SetupEnvironment()
 	EnvironmentActors.Add(Sky);
 }
 
+void UDoomWorld::ApplyDoom98()
+{
+	if (PostProcess && PostProcess->Settings.WeightedBlendables.Array.Num() > 0)
+	{
+		PostProcess->Settings.WeightedBlendables.Array[0].Weight = bDoom98 ? 1.f : 0.f;
+	}
+}
+
 void UDoomWorld::PlaySound(const FString& Name, const FVector* Location, float Volume)
 {
 	PlaySoundLocal(Name, Location, Volume);
@@ -388,7 +403,7 @@ void UDoomWorld::PlaySoundLocal(const FString& Name, const FVector* Location, fl
 
 bool UDoomWorld::IsPaletteExact() const
 {
-	return !bModern && GetDefault<UDoomSettings>()->bPaletteExact && !FParse::Param(FCommandLine::Get(), TEXT("smooth"));
+	return !bModern && !bDoom98 && GetDefault<UDoomSettings>()->bPaletteExact && !FParse::Param(FCommandLine::Get(), TEXT("smooth"));
 }
 
 int32 UDoomWorld::ScreenPalette() const
@@ -527,6 +542,7 @@ void UDoomWorld::UpdateMaterialGlobals(float SubTic)
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Palette"), IsPaletteExact() ? ScreenPalette() : 0);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("PaletteRows"), Gfx->ColormapRows());
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("PaletteExact"),
-			(GetDefault<UDoomSettings>()->bPaletteExact && !FParse::Param(FCommandLine::Get(), TEXT("smooth"))) ? 1.f : 0.f);
+			(!bDoom98 && GetDefault<UDoomSettings>()->bPaletteExact && !FParse::Param(FCommandLine::Get(), TEXT("smooth"))) ? 1.f : 0.f);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Bilinear"), bDoom98 ? 1.f : 0.f);
 	}
 }

@@ -925,7 +925,7 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 
 	// --- 12. switching the renderer in the middle of a level keeps the game where it was ----------
 	{
-		struct FSwap { FVector2f Pos; int32 Kills = 0, Dead = 0, Tic = 0; bool bModern = false; };
+		struct FSwap { FVector2f Pos; int32 Kills = 0, Dead = 0, Tic = 0; bool bModern = false, bDoom98 = false; };
 		TSharedRef<FSwap> X = MakeShared<FSwap>();
 		Run->Steps.Add({ TEXT("renderer"),
 			[W, X, GoHome, Player](FString& Msg)
@@ -942,6 +942,7 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 				for (const TWeakObjectPtr<ADoomMonster>& M : W->GetMonsters()) X->Dead += M.IsValid() && M->IsDead();
 				X->Tic = W->GetTic();
 				X->bModern = W->IsModern();
+				X->bDoom98 = W->IsDoom98();
 				W->Menu.Open(*W, EMenuPage::Options);
 				W->SetModern(!X->bModern);
 				return true;
@@ -962,6 +963,10 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 					&& W->Flow().Kills == X->Kills && Dead == X->Dead;
 				W->Menu.Close(*W);
 				W->SetModern(X->bModern);
+				if (X->bDoom98)
+				{
+					W->SetDoom98(true);
+				}
 				return bPass ? EStep::Pass : EStep::Fail;
 			} });
 	}

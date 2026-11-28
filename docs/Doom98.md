@@ -59,16 +59,32 @@ steps with edges, wall bases and tops, pillars at corners, hazard stripes at dro
   with point or bilinear sampling, for the chunky 1998 shading.
 * **Coloured light** from texture roles (computer screens blue, lava and hell red, lamps warm) and
   from sector light for the base level; flickering sectors keep working through the light texture.
-* **Overbright** (Quake II's 2x) and a fixed exposure in the post-process, no Lumen and no eye
+* **Overbright** (Quake II's 2x lightmap scale) and a fixed exposure, no Lumen and no eye
   adaptation.
 * Moving sectors and things lit by a light grid sample, like id Tech 2's light lookup under the
   player's feet.
 
 ### 3. The 1998 look
 
-A post-process material for the '98 renderer: colour quantised to 16-bit (5-6-5) with ordered
-dithering, bilinear textures without anisotropy, 640x480 (Options > Pixels already draws the 3D
-view at a lower resolution and scales it up), and a slight gamma lift. No bloom, no motion blur.
+Done in M1. `-r98`, or the third choice of Options > Renderer (`UDoomWorld::SetDoom98`,
+`UDoomSettings::bDoom98Renderer`):
+
+* **Bilinear textures.** The WAD's textures are created with nearest filtering and a texture's
+  filter can't change while it lives, so the classic world, sky and sprite materials blend the four
+  texels by hand (`Bilinear98` in `DoomContentMaterials.cpp`, on when the `Bilinear` global is 1), at
+  the mip the nearest sampler would pick. The blend is weighted by alpha: masked textures and
+  sprites get soft edges without the dark fringe 1998's hardware gave them.
+* **Smooth colours**: the palette-exact path is off (`IsPaletteExact`), so light falls off without
+  the COLORMAP's bands.
+* **640x480**: `ClassicPixelRows` is 480 in '98 (`-pixels=` still overrides), scaled up with sharp
+  pixels like Options > Pixels.
+* **16-bit colour**: `M_Doom98Post`, a post-process material after the tonemapper, rounds the
+  picture to 5-6-5 bits with a 4x4 ordered dither. It runs at the rendering resolution, so the
+  dither's grain is the 640x480 picture's.
+
+'98 is a state of the classic pipeline, not a third material set: classic and '98 switch without
+rebuilding the map. No bloom, no motion blur, no anti-aliasing, as in classic. The weapon and the HUD
+are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 replace them.
 
 ### 4. Weapons and monsters
 
@@ -97,11 +113,12 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 ## Milestones
 
 1. **M0, the repository**: DoomUE forked as `unreal-doom-98`, this document, the roadmap.
-2. **M1, the '98 renderer switch**: a third renderer in Options and `-r98`, the post-process look
-   (16-bit dithering, overbright, 640x480), bilinear WAD textures. Screenshot test of E1M1.
+2. **M1, the '98 renderer switch** (done): a third renderer in Options and `-r98`, bilinear WAD
+   textures, smooth colours, 640x480, the 16-bit dither. `DoomUE.Render.E1M1Doom98` compares E1M1.
 3. **M2, texture roles and the detailing pass on E1M1**: frames, steps, trims, pillars; checked on
    Freedoom's E1M1 and MAP01 and on a commercial IWAD.
-4. **M3, baked light**: lightmaps on the baked tiles, coloured role lights, light grid for things.
+4. **M3, baked light**: lightmaps on the baked tiles, coloured role lights, overbright, light grid
+   for things.
 5. **M4, view models**: the pistol and shotgun first.
 6. **M5, the front end**: the grunge menu and the portrait HUD.
 7. **M6, low-poly monsters**: the zombieman and imp first.

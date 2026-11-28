@@ -153,6 +153,10 @@ bool UDoomWorld::InitWads(const FDoomWadSetup* Setup)
 	if (FParse::Param(FCommandLine::Get(), TEXT("modern"))) bModern = true;
 	if (FParse::Param(FCommandLine::Get(), TEXT("classic"))) bModern = false;
 	bModern = bModern && CanUseModern();
+	bDoom98 = Settings->bDoom98Renderer;
+	if (FParse::Param(FCommandLine::Get(), TEXT("modern")) || FParse::Param(FCommandLine::Get(), TEXT("classic"))) bDoom98 = false;
+	if (FParse::Param(FCommandLine::Get(), TEXT("r98"))) bDoom98 = true;
+	bModern = bModern && !bDoom98;
 	bSmartAI = Settings->bSmartMonsters || FParse::Param(FCommandLine::Get(), TEXT("smartai"));
 	if (FParse::Param(FCommandLine::Get(), TEXT("classicai"))) bSmartAI = false;
 	bNoParticles = FParse::Param(FCommandLine::Get(), TEXT("noparticles"));
@@ -193,6 +197,11 @@ bool UDoomWorld::CanUseModern()
 void UDoomWorld::SetModern(bool b)
 {
 	b = b && CanUseModern();
+	if (bDoom98)
+	{
+		bDoom98 = false;
+		ApplyDoom98();
+	}
 	if (bModern != b)
 	{
 		bModern = b;
@@ -219,6 +228,16 @@ void UDoomWorld::SetModern(bool b)
 			Flow().Phase = Phase;
 		}
 	}
+}
+
+void UDoomWorld::SetDoom98(bool b)
+{
+	if (b && bModern)
+	{
+		SetModern(false); // '98 draws the classic renderer's surfaces: the map is rebuilt with them
+	}
+	bDoom98 = b;
+	ApplyDoom98();
 }
 
 // ------------------------------------------------------------------------------------------------
