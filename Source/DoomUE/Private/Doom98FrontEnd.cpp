@@ -375,11 +375,15 @@ void Doom98::DrawStatusBar(ADoomHUD& HUD, const FHudFrame& Frame, ADoomPlayer& P
 	{
 		return;
 	}
+	// an overlay on the view, not a bar: green type, the portrait in a corner bracket
+	const FLinearColor Green(0.30f, 0.62f, 0.06f, 1.f);
+	const FLinearColor Faint(0.30f, 0.62f, 0.06f, 0.42f);
+	const FLinearColor Shade(0.f, 0.f, 0.f, 0.6f);
 	const float SX = Frame.SX, SY = Frame.SY;
 	auto FX = [&](float X) { return Frame.OX + X * SX; };
 	auto FY = [&](float Y) { return Frame.OY + Y * SY; };
 	const float CharHeight = FMath::Max(Font->GetMaxCharHeight(), 1.f);
-	// text Height frame rows tall; bRight: X is its right end
+	// text Height frame rows tall with a soft shadow; bRight: X is its right end
 	auto Typed = [&](const FString& Text, float X, float Y, float Height, const FLinearColor& C, bool bRight = false)
 	{
 		const float Scale = Height * SY / CharHeight;
@@ -390,65 +394,82 @@ void Doom98::DrawStatusBar(ADoomHUD& HUD, const FHudFrame& Frame, ADoomPlayer& P
 			HUD.GetTextSize(Text, TW, TH, Font, Scale);
 			PX -= TW;
 		}
+		const float Drop = FMath::Max(Height * SY * 0.07f, 1.f);
+		HUD.AHUD::DrawText(Text, FLinearColor(0, 0, 0, 0.7f * C.A), PX + Drop, FY(Y) + Drop, Font, Scale, false);
 		HUD.AHUD::DrawText(Text, C, PX, FY(Y), Font, Scale, false);
 	};
 	auto Block = [&](float X, float Y, float W, float H, const FLinearColor& C) { HUD.DrawRect(C, FX(X), FY(Y), W * SX, H * SY); };
-	const FDoomInventory& Inv = Player.Inv();
-
-	// the strip, across the whole window, with a red rule on top
-	HUD.DrawRect(FLinearColor(0.004f, 0.004f, 0.004f, 0.93f), 0, FY(168), Frame.ClipX, 32 * SY);
-	HUD.DrawRect(Red, 0, FY(168), Frame.ClipX, 1 * SY);
-
-	// ammo, health, armour: a small label over a big number
-	const FDoomWeaponDef& Weapon = DoomInfo::Weapon(Inv.Ready);
-	Typed(LOCTEXT("Ammo", "AMMO").ToString(), 6, 171, 5, Dim);
-	Typed(Weapon.Ammo != EDoomAmmo::None ? FString::FromInt(Inv.Ammo[(int32)Weapon.Ammo]) : TEXT("--"), 6, 177, 18, Cream);
-	const int32 Health = FMath::Max(Inv.Health, 0);
-	Typed(LOCTEXT("Health", "HEALTH").ToString(), 60, 171, 5, Dim);
-	Typed(FString::Printf(TEXT("%d%%"), Health), 60, 177, 18, Health < 25 ? BrightRed : Cream);
-	Typed(LOCTEXT("Armor", "ARMOR").ToString(), 184, 171, 5, Dim);
-	Typed(FString::Printf(TEXT("%d%%"), Inv.Armor), 184, 177, 18, Inv.ArmorClass >= 2 ? FLinearColor(0.25f, 0.4f, 0.8f) : Cream);
-
-	// the portrait: taller than the strip, in a frame (the player's colour in a network game)
+	// a number with its leading zeros faint, as a counter shows them
+	auto Counter = [&](int32 Value, float X, float Y, float Height, const FLinearColor& C, bool bRight = false)
 	{
-		const float W = 36, H = W * 174.f / 144.f / 1.2f; // the cell is 144 x 174; a frame row is 1.2 columns tall
-		const float X = 160 - W / 2, Y = 199 - H;
+		const FString Digits = FString::Printf(TEXT("%03d"), FMath::Clamp(Value, 0, 999));
+		const int32 Zeros = Value >= 100 ? 0 : Value >= 10 ? 1 : 2;
+		const float Scale = Height * SY / CharHeight;
+		float TW = 0, TH = 0, ZW = 0;
+		HUD.GetTextSize(Digits, TW, TH, Font, Scale);
+		HUD.GetTextSize(Digits.Left(Zeros), ZW, TH, Font, Scale);
+		const float Left = bRight ? X - TW / SX : X;
+		if (Zeros > 0)
+		{
+			Typed(Digits.Left(Zeros), Left, Y, Height, FLinearColor(C.R, C.G, C.B, 0.35f));
+		}
+		Typed(Digits.Mid(Zeros), Left + ZW / SX, Y, Height, C);
+	};
+	const FDoomInventory& Inv = Player.Inv();
+	const ADoomPlayerState* PS = Player.GetDoomPlayerState();
+
+	// the portrait, bottom left, in a bracket (the player's colour in a network game)
+	{
+		const float W = 34, H = W * 174.f / 144.f / 1.2f; // the cell is 144 x 174; a frame row is 1.2 columns tall
+		const float X = 7, Y = 198 - H;
 		static const FLinearColor PlayerColours[4] = { FLinearColor(0.1f, 0.5f, 0.1f), FLinearColor(0.3f, 0.3f, 0.35f), FLinearColor(0.4f, 0.22f, 0.1f), FLinearColor(0.6f, 0.05f, 0.04f) };
-		const ADoomPlayerState* PS = Player.GetDoomPlayerState();
-		const FLinearColor Border = World.IsNetGame() && PS ? PlayerColours[FMath::Clamp(PS->PlayerNumber, 0, 3)] : Red;
-		Block(X - 1.5f, Y - 1.5f, W + 3, H + 2.5f, Border);
-		Block(X, Y, W, H, FLinearColor(0.012f, 0.012f, 0.014f, 1.f));
+		const FLinearColor Bracket = World.IsNetGame() && PS ? PlayerColours[FMath::Clamp(PS->PlayerNumber, 0, 3)] : Green;
+		Block(X, Y, W, H, FLinearColor(0, 0, 0, 0.35f));
+		Block(X - 2.5f, Y - 2.5f, 0.8f, H + 3.5f, Bracket);          // down the left
+		Block(X - 2.5f, Y - 2.5f, W * 0.72f, 0.8f, Bracket);          // along the top, part of the way
+		Block(X - 2.5f, Y + H + 0.6f, W + 3.5f, 0.8f, Bracket);       // under it
+		for (int32 i = 0; i < 4; ++i)                                  // a readout's ticks above
+		{
+			Block(X - 2.5f, Y - 11.f + i * 2.f, 7.f - (i % 2) * 2.5f, 1.f, Faint);
+		}
 		const int32 Cell = FMath::Clamp(FaceCell(FaceLump), 0, NumFaces - 1);
 		const float CU = 1.f / FaceColumns, CV = 1.f / FaceRows;
 		HUD.DrawTexture(Faces, FX(X), FY(Y), W * SX, H * SY, (Cell % FaceColumns) * CU, (Cell / FaceColumns) * CV, CU, CV, FLinearColor::White, BLEND_Translucent);
 	}
 
-	// keys: a block in the key's colour; a skull key has a dark eye
-	static const FLinearColor KeyColours[3] = { FLinearColor(0.1f, 0.25f, 0.9f), FLinearColor(0.9f, 0.7f, 0.05f), FLinearColor(0.8f, 0.04f, 0.03f) };
-	for (int32 k = 0; k < 3; ++k)
-	{
-		const float Y = 172 + k * 9;
-		Block(236, Y, 7, 6, FLinearColor(0.03f, 0.03f, 0.03f, 1.f));
-		if (Inv.Keys[k] || Inv.Keys[k + 3])
-		{
-			Block(236.5f, Y + 0.5f, 6, 5, KeyColours[k]);
-			if (Inv.Keys[k + 3])
-			{
-				Block(238.5f, Y + 2, 2, 2, Paper);
-			}
-		}
-	}
+	// health and armour beside it: a label over a counter
+	const int32 Health = FMath::Max(Inv.Health, 0);
+	Block(47, 180.4f, 3.2f, 3.2f, Green);
+	Typed(LOCTEXT("Health", "HEALTH").ToString(), 52, 179, 5.5f, Green);
+	Counter(Health, 47, 185, 14, Health < 25 ? FLinearColor(0.8f, 0.08f, 0.04f) : Green);
+	Block(99, 180.4f, 3.2f, 3.2f, Green);
+	Typed(LOCTEXT("Armor", "ARMOR").ToString(), 104, 179, 5.5f, Green);
+	Counter(Inv.Armor, 99, 185, 14, Inv.ArmorClass >= 2 ? FLinearColor(0.2f, 0.45f, 0.9f) : Green);
 
-	// arms (or the frag count in a deathmatch)
-	const ADoomPlayerState* PS = Player.GetDoomPlayerState();
-	if (World.IsDeathmatch() && PS)
+	// ammo for the weapon in hand, bottom right
+	const FDoomWeaponDef& Weapon = DoomInfo::Weapon(Inv.Ready);
+	Typed(LOCTEXT("Ammo", "AMMO").ToString(), 304, 179, 5.5f, Green, true);
+	Block(306.5f, 180.f, 1.4f, 18.f, Faint);
+	Block(309.f, 180.f, 1.4f, 18.f, Faint);
+	if (Weapon.Ammo != EDoomAmmo::None)
 	{
-		Typed(LOCTEXT("Frags", "FRAGS").ToString(), 248, 171, 5, Dim);
-		Typed(FString::FromInt(PS->Frags), 248, 177, 18, Cream);
+		Counter(Inv.Ammo[(int32)Weapon.Ammo], 304, 185, 14, Green, true);
+		// a gauge of what is left of what can be carried
+		const float Left = FMath::Clamp(Inv.Ammo[(int32)Weapon.Ammo] / (float)FMath::Max(DoomInfo::MaxAmmo(Weapon.Ammo, Inv.bBackpack), 1), 0.f, 1.f);
+		Block(306.5f, 198.f - 18.f * Left, 3.9f, 18.f * Left, Green);
 	}
 	else
 	{
-		Typed(LOCTEXT("Arms", "ARMS").ToString(), 248, 171, 5, Dim);
+		Typed(TEXT("---"), 304, 185, 14, Faint, true);
+	}
+
+	// small print along the bottom: the arms (or frags), every kind of ammo, the keys
+	if (World.IsDeathmatch() && PS)
+	{
+		Typed(FText::Format(LOCTEXT("FragsCount", "FRAGS {0}"), FText::AsNumber(PS->Frags)).ToString(), 150, 192, 5.5f, Green);
+	}
+	else
+	{
 		const bool Owned[6] = {
 			Inv.Weapons[(int32)EDoomWeapon::Pistol],
 			Inv.Weapons[(int32)EDoomWeapon::Shotgun] || Inv.Weapons[(int32)EDoomWeapon::SuperShotgun],
@@ -456,19 +477,29 @@ void Doom98::DrawStatusBar(ADoomHUD& HUD, const FHudFrame& Frame, ADoomPlayer& P
 			Inv.Weapons[(int32)EDoomWeapon::Plasma], Inv.Weapons[(int32)EDoomWeapon::BFG] };
 		for (int32 i = 0; i < 6; ++i)
 		{
-			Typed(FString::FromInt(i + 2), 248 + (i % 3) * 8, 178 + (i / 3) * 10, 8, Owned[i] ? Cream : Dim);
+			Typed(FString::FromInt(i + 2), 150 + i * 6, 192, 5.5f, Owned[i] ? Green : FLinearColor(Green.R, Green.G, Green.B, 0.25f));
 		}
 	}
-
-	// every kind of ammo: what there is, of how much
 	const EDoomAmmo Order[4] = { EDoomAmmo::Bullets, EDoomAmmo::Shells, EDoomAmmo::Rockets, EDoomAmmo::Cells };
-	const FText Names[4] = { LOCTEXT("Bullets", "BULL"), LOCTEXT("Shells", "SHEL"), LOCTEXT("Rockets", "RCKT"), LOCTEXT("Cells", "CELL") };
+	const FText Names[4] = { LOCTEXT("Bullets", "B"), LOCTEXT("Shells", "S"), LOCTEXT("Rockets", "R"), LOCTEXT("Cells", "C") };
 	for (int32 i = 0; i < 4; ++i)
 	{
-		const float Y = 171 + i * 7;
 		const bool bInHand = Weapon.Ammo == Order[i];
-		Typed(Names[i].ToString(), 276, Y, 5.5f, bInHand ? Cream : Dim);
-		Typed(FString::Printf(TEXT("%d/%d"), Inv.Ammo[(int32)Order[i]], DoomInfo::MaxAmmo(Order[i], Inv.bBackpack)), 318, Y, 5.5f, bInHand ? Cream : Dim, true);
+		Typed(FString::Printf(TEXT("%s%d"), *Names[i].ToString(), Inv.Ammo[(int32)Order[i]]), 196 + i * 20, 192, 5.5f, bInHand ? Green : Faint);
+	}
+	static const FLinearColor KeyColours[3] = { FLinearColor(0.1f, 0.25f, 0.9f), FLinearColor(0.9f, 0.7f, 0.05f), FLinearColor(0.8f, 0.04f, 0.03f) };
+	for (int32 k = 0; k < 3; ++k)
+	{
+		const float X = 282 + k * 8;
+		Block(X, 172, 6, 4.5f, Shade);
+		if (Inv.Keys[k] || Inv.Keys[k + 3])
+		{
+			Block(X + 0.5f, 172.5f, 5, 3.5f, KeyColours[k]);
+			if (Inv.Keys[k + 3])
+			{
+				Block(X + 2, 173.3f, 2, 2, FLinearColor::Black); // a skull key's eye
+			}
+		}
 	}
 }
 

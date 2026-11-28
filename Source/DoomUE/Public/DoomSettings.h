@@ -61,6 +61,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98FrontEnd = true;
 
+	/** '98 the way M1 drew it: 480 rows scaled up and a 16-bit dithered picture (-retro98). Off: the
+	 *  window's own resolution and full colour. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98Retro = false;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering", meta = (ClampMin = 60, ClampMax = 130))
 	float FieldOfView = 90.f;
 

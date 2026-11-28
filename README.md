@@ -20,11 +20,13 @@ panels and liquids (M3), the pistol and the shotgun are low-poly models in the v
 menu and the status bar are '98's own: a printed-looking typed menu and a portrait of the marine
 rendered with Blender (M5). The zombieman is a skeletal model, rigged and animated in Blender (M6),
 and so are the pistol and the shotgun now (M7): a new direction, full models and Unreal's animation
-instead of sprites and boxes, without holding to the classic look.
+instead of sprites and boxes, without holding to the classic look. With M8 the maps themselves
+change: walls and floors are drawn as built panels by what their texture is, at full resolution,
+under a green overlay HUD.
 
-| E1M1's start in '98 | A door with its generated frame |
+| E1M1's start in '98 | Built panels, steel and plated floors |
 |---|---|
-| ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![A door frame](docs/screenshot-e1m1-98-door.png) |
+| ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![Panelled surfaces](docs/screenshot-e1m1-98-panels.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
 | **The shotgun, mid-pump** | **The '98 menu** |
@@ -196,6 +198,7 @@ without saved tiles are baked when they load.
 | `-modern` / `-classic` / `-r98` | renderer |
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
+| `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
 | `-nomips` | debug: no texture mip chain |
@@ -939,27 +942,37 @@ actions. `UDoom98ViewModel` shows them as one skeletal mesh component on the cam
 whenever Doom's muzzle flash comes up; M4's code-built boxes remain as the fallback without the
 assets. `-models98` now empties a model's folder before importing it.
 
+The modern look (`feature/r98-modern-look`, M8): the classic world material gained `Surface98HLSL`,
+which draws a surface as built panels when its material instance has a role (`Role98`, from
+`Doom98::SurfaceRole`: tech, steel, masonry, padded, floor or ceiling; 0 keeps the WAD's picture).
+The role table learned Freedoom's own texture names. '98 dropped its 480 rows and dither by default
+(`-retro98`), the status bar became a green overlay, and the weapon models were recoloured, with
+bare hands.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
+1. **The modern look, the rest**: signs over doors, hazard stripes on lintels, holographic panels,
+   railings and struts as geometry, textures on the models, anti-aliasing for the panels' seams at
+   full resolution, and lit materials with real lights instead of the classic pipeline's unlit ones.
+2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).
-2. **Light, the rest**: heights in the bake (light now ignores steps and ledges), light through
+3. **Light, the rest**: heights in the bake (light now ignores steps and ledges), light through
    doors once they open, dynamic lights for projectiles and explosions, shadows from the detail,
    the table of lights in the game data asset, and the lamps' and liquids' strengths tuned by eye
    in play.
-3. **View models, the rest**: the fist, chainsaw, chaingun, rocket launcher, plasma rifle, BFG
+4. **View models, the rest**: the fist, chainsaw, chaingun, rocket launcher, plasma rifle, BFG
    and super shotgun (psprites for now), raise and lower as animations, textures instead of flat
    colours, and the timing judged in play (it has been seen in still pictures only).
-4. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
+5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-5. **Models, the rest** (the direction since M6: full models and Unreal's animation, no need for
+6. **Models, the rest** (the direction since M6: full models and Unreal's animation, no need for
    the classic look): the other monsters; blending and animation blueprints; walk speed matched to
    the ground; ragdolls; lit materials and real lights for the models.
-6. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
+7. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
-7. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,
+8. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,
    `ddx` of the world position) haven't been compiled for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
 
 Not done yet in the DoomUE base (roughly in priority order):

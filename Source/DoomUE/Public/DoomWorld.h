@@ -482,6 +482,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<APostProcessVolume> PostProcess;
 public:
+	/** Whether '98 keeps M1's 1998 limits: 480 rows and the 16-bit dither (bDoom98Retro, -retro98). */
+	bool IsDoom98Retro() const;
 	/** '98's menu backdrop, printed from the loaded WADs (Doom98::Backdrop makes it on first use). */
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> Backdrop98;

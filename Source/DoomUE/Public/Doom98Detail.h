@@ -38,6 +38,13 @@ namespace Doom98
 	DOOMUE_API EDoom98Role RoleOf(FName WallTexture);
 
 	/**
+	 * How '98 draws a surface (the classic world material's Role98): 0 with the WAD's own picture
+	 * (switches, doors, computers, lights, liquids, sky, anything unknown), 1 to 4 the wall roles as
+	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates.
+	 */
+	DOOMUE_API int32 SurfaceRole(FName Texture, bool bFlat);
+
+	/**
 	 * Generates the map's detail into Out, keyed like the level's wall sections ("W:<texture>").
 	 * Heights holds each sector's floor (X) and ceiling (Y) as the WAD has them; Movable the sectors
 	 * that can move. Game thread only: it asks Gfx for the trim textures.
