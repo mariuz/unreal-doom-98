@@ -840,3 +840,78 @@ bool FDoomModernQualityTest::RunTest(const FString& Parameters)
 }
 
 #endif
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDoom98LitMenuTest, "DoomUE.Game.Doom98LitMenu", DoomTest::Flags)
+bool FDoom98LitMenuTest::RunTest(const FString& Parameters)
+{
+	// Options > Renderer reaches '98 LIT (the modern renderer with '98's whole look) and comes back
+	// round to CLASSIC, through the menu's own code, with the map rebuilt each time
+	StartGame(this);
+	LoadMap(this, TEXT("E1M1"), false);
+	ADD_LATENT_AUTOMATION_COMMAND(FStep(this, TEXT("Options > Renderer to '98 LIT"), [this]()
+	{
+		UDoomWorld* W = DoomTest::Doom();
+		if (!UDoomWorld::CanUseModern())
+		{
+			AddInfo(TEXT("no modern renderer here: '98 LIT is not offered"));
+			return true;
+		}
+		W->Menu.Open(*W, EMenuPage::Options);
+		W->Menu.SetItem(EOptionsRow::Renderer);
+		for (int32 i = 0; i < 4 && !W->IsLook98Lit(); ++i)
+		{
+			W->Menu.Right(*W);
+		}
+		TestTrue(TEXT("'98 LIT is chosen"), W->IsLook98Lit());
+		TestTrue(TEXT("it is the modern renderer"), W->IsModern());
+		TestFalse(TEXT("and not the classic pipeline's '98"), W->IsDoom98());
+		TestTrue(TEXT("with '98's look"), W->IsLook98());
+		TestNotNull(TEXT("the map is still loaded"), W->GetMap());
+		return true;
+	}));
+	ADD_LATENT_AUTOMATION_COMMAND(FStep(this, TEXT("'98 LIT has the detail, the models and the front end"), [this]()
+	{
+		UDoomWorld* W = DoomTest::Doom();
+		if (!W->IsLook98Lit())
+		{
+			return true;
+		}
+		const ADoomLevel* Level = W->GetLevel();
+		if (!Level || !Level->IsDetail98Shown())
+		{
+			return false;
+		}
+		int32 Zombiemen = 0, Shown = 0;
+		for (TActorIterator<ADoomMonster> It(PlayWorld()); It; ++It)
+		{
+			if (It->GetDef() && It->GetDef()->Name == TEXT("Zombieman"))
+			{
+				++Zombiemen;
+				const UDoom98MonsterModel* Body = It->FindComponentByClass<UDoom98MonsterModel>();
+				Shown += Body && Body->IsShown() ? 1 : 0;
+			}
+		}
+		if (Shown < Zombiemen)
+		{
+			return false; // each shows from its own next frame
+		}
+		AddInfo(FString::Printf(TEXT("'98 LIT: detail shown, %d of %d zombiemen as models"), Shown, Zombiemen));
+		TestTrue(TEXT("zombiemen"), Zombiemen > 0);
+		TestTrue(TEXT("the '98 front end is on"), Doom98::FrontEndOn(W));
+		return true;
+	}, 20.f));
+	ADD_LATENT_AUTOMATION_COMMAND(FStep(this, TEXT("round to CLASSIC"), [this]()
+	{
+		UDoomWorld* W = DoomTest::Doom();
+		for (int32 i = 0; i < 4 && (W->IsModern() || W->IsDoom98()); ++i)
+		{
+			W->Menu.Right(*W);
+		}
+		TestFalse(TEXT("classic again: not modern"), W->IsModern());
+		TestFalse(TEXT("classic again: no '98 look"), W->IsLook98());
+		TestFalse(TEXT("the setting is off again"), GetDefault<UDoomSettings>()->bDoom98LitLook);
+		return true;
+	}));
+	EndGame(this);
+	return true;
+}

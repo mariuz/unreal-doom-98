@@ -89,17 +89,23 @@ And M9 finished that list:
   casing with typed, blinking screens (role 9), a light texture or flat is a panel of light strips
   in the light's own colour (role 10). `Tint98` on the material instance carries the colour, and
   these three add light of their own on top of Doom's.
+* **Hell and the outdoors** (M12): hot and red rock, hell's flesh and grass are rock in their own
+  tint (role 7 times `Tint98`); nukage-stained steel, grates and bars are steel (grates keep their
+  holes); vines and asphalt are masonry.
 * **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role. Over
-  Freedoom's 68 maps it is 88% of the wall uses and 98% of the flat uses. What keeps the WAD's
-  picture is what has to be recognised as itself: switches, key-coloured door frames, exit signs,
-  teleporter pads, grates, the sky, fire, and hell's flesh and faces. E1M2, E1M3 and MAP01 were
-  looked at as well as E1M1.
+  Freedoom's 68 maps it is 94% of the wall uses and 99% of the flat uses. What keeps the WAD's
+  picture is only what has to be recognised as itself: switches, key-coloured door frames, exit
+  signs, teleporter pads, the sky, fire, and the faces on hell's walls.
 * **A renderer of its own in the menu**: Options > Renderer goes CLASSIC, MODERN, '98, '98 LIT;
   '98 LIT is the modern renderer with the whole look (the same as `-modern -look98`).
-* **Played by the script**: `-playtest -r98` (the scripted play-through of doors, lifts, weapons,
-  monsters, saves and menus) was run on E1M1 and on Freedoom 2's MAP01 with all of this on: 28
-  steps passed on E1M1 (one skipped: the map has no teleporter) and 27 on MAP01 (two skipped),
-  none failed.
+* **Played by the script**, after the last of these surfaces went in: `-playtest` (the scripted
+  play-through of doors, lifts, weapons, monsters, saves and menus) with `-r98` on E1M1 (28 steps
+  passed, 1 skipped), E1M2 (28, 1), E1M3 (27, 2), Freedoom 2's MAP01 (27, 2) and MAP02 (28, 1), and
+  with `-modern -look98` on E1M1 (28, 1). None failed; the skips are steps a map has nothing for (no
+  teleporter, for one).
+* **'98 LIT through the menu**: `DoomUE.Game.Doom98LitMenu` steps Options > Renderer to '98 LIT
+  with the menu's own code, checks the modern renderer is running with the detail, every zombieman
+  as a model and the '98 front end, and steps on round to CLASSIC.
 
 On E1M1 the detail is now 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step
 nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
@@ -352,7 +358,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 11. **M10** (done): '98's whole look in the lit mode, door, crate and rock surfaces, FXAA, the
     scripted play-through in '98.
 12. **M11** (done): liquids, consoles and light panels as built surfaces; '98 LIT in the menu.
-13. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+13. **M12** (done): hell's and the outdoors' surfaces, the '98 LIT menu test, the play-through on
+    five maps and in the lit mode.
+14. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

@@ -56,7 +56,7 @@ Pascal port, mariuz/castle-doom, is the reference for map geometry (E1M1: 682 su
 Tools/run_tests.bat DoomUE
 ```
 
-* **Tests:** 52 automation tests (see [docs/Testing.md](docs/Testing.md)): 19 for maps, patches, collision,
+* **Tests:** 53 automation tests (see [docs/Testing.md](docs/Testing.md)): 20 for maps, patches, collision,
   the game, the editor and the screenshots, 29 `DoomUE.PlayTest.<step>` and 4 `DoomUE.Input` key-press
   tests, all passing at the time of writing.
   * Run them before merging.
@@ -323,6 +323,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M12, hell's and outdoor surfaces (rock tints), `DoomUE.Game.Doom98LitMenu`, `-playtest` in '98 on five maps and in '98 LIT;
   * '98 M11, liquids, consoles and light panels as built surfaces (`Tint98`, `glow98`), '98 LIT in Options > Renderer;
   * '98 M10, the whole look in the lit mode (`IsLook98`), door, crate and rock surfaces, FXAA, `-playtest -r98`;
   * '98 M9, signs, holographic panels, struts, railings, baked model textures, lit panels (`-modern -look98`), `role_coverage.py`;

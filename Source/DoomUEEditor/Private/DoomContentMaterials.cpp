@@ -166,7 +166,7 @@ if (L98 > 0.5 && Role98 > 0.5)
 	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.17, 0.165, 0.155); bolts = 0.0; bevel = 0.12; }
 	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.21, 0.125, 0.04); }
 	float ribbed = 0.0, rocky = 0.0;
-	if (Role98 > 6.5 && Role98 < 7.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065); }
+	if (Role98 > 6.5 && Role98 < 7.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065) * Tint98; }
 	else if (Role98 > 5.5 && Role98 < 6.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.13, 0.145, 0.165); }
 	float2 q = st / cell;
 	if (Role98 > 2.5 && Role98 < 3.5) q.x += 0.5 * fmod(abs(floor(q.y)), 2.0);
