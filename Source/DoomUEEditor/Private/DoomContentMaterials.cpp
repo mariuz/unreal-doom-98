@@ -198,6 +198,12 @@ if (L98 > 0.5 && Role98 > 0.5)
 		float row = fmod(abs(id.y), 4.0);
 		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.5, 0.33, 0.02), 0.75 * fade);
 	}
+	if (Mark > 0.5)
+	{
+		// a door's lintel: hazard stripes
+		col = frac((st.x + st.y) / 14.0) < 0.5 ? float3(0.5, 0.31, 0.02) : float3(0.015, 0.015, 0.015);
+		col *= lerp(0.6, 1.0, smoothstep(0.6, 1.6, min(abs(frac(st.y / 10.0) - 0.5) * 10.0, 5.0)));
+	}
 	c = col;
 }
 )");
@@ -500,9 +506,10 @@ if (L98 > 0.5 && Role98 > 0.5)
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
 			: Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"),
-					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98") });
+					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98"), TEXT("Mark") });
 		if (!bModern)
 		{
+			WireIndex(VC, 2, Shade, TEXT("Mark")); // the vertex colour's green: '98's detail marks hazard-striped faces
 			WireLight98(M, MPC, Shade, LinearDefaultTex, -800, 900);
 			Wire(Scalar(M, -800, 1500, TEXT("Role98"), 0.f), TEXT(""), Shade, TEXT("Role98"));
 		}

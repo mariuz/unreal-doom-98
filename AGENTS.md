@@ -226,7 +226,8 @@ Tools/run_tests.bat DoomUE
   `Role98`): anything the player must recognise (switches, doors, lights, liquids, sky) and every
   unknown name must stay role 0. The tables hold vanilla's names and Freedoom's own (`AQ*`, `MC*`,
   `BASE*`): check a map's names before judging the look (E1M1's were nearly all Freedoom's).
-  `Surface98HLSL` comes after `Light98HLSL` and before `DoomLevelHLSL`, and replaces `c`. '98 is no
+  `Surface98HLSL` comes after `Light98HLSL` and before `DoomLevelHLSL`, and replaces `c`. The
+  vertex colour's red is Doom's light kind; its green marks hazard-striped faces (`FTrim::bHazard`). '98 is no
   longer low-resolution or dithered unless `IsDoom98Retro` (`-retro98`).
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.

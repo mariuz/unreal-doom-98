@@ -27,6 +27,8 @@ under a green overlay HUD.
 | E1M1's start in '98 | Built panels, steel and plated floors |
 |---|---|
 | ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![Panelled surfaces](docs/screenshot-e1m1-98-panels.png) |
+| **A door: steel jambs, a hazard-striped lintel** | |
+| ![A door frame](docs/screenshot-e1m1-98-door.png) | |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
 | **The shotgun, mid-pump** | **The '98 menu** |
@@ -951,7 +953,7 @@ bare hands.
 
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The modern look, the rest**: signs over doors, hazard stripes on lintels, holographic panels,
+1. **The modern look, the rest**: signs over doors, holographic panels,
    railings and struts as geometry, textures on the models, anti-aliasing for the panels' seams at
    full resolution, and lit materials with real lights instead of the classic pipeline's unlit ones.
 2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
