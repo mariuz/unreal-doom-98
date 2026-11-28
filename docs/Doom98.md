@@ -230,6 +230,77 @@ Off outside '98's look, with `bDoom98Feel` off (`UDoomSettings`) and with `-nofe
 is happening nothing is drawn and the field of view is the setting's own, so the screenshot tests
 see no difference.
 
+## M18: every weapon in the hand, and '98 in the modern renderer
+
+* **Seven more view models**: the fist, the chainsaw, the super shotgun, the chaingun, the rocket
+  launcher, the plasma gun and the BFG, so all nine weapons are models in '98. The pistol and the
+  shotgun stay hand-built; the rest come from `VIEWS` in `make_models.py`: `view_gun` (a receiver,
+  barrels, a part that moves, a flame or a ball of light at the muzzle, one or two hands) with a
+  Fire as long as the weapon's shot (the chaingun's barrels turn, the double barrel breaks open and
+  shuts), and `view_fist` and `view_saw`. `-- --views` builds them alone.
+  `UDoom98ViewModel::ModelFor` names each sprite's model; a weapon whose assets are missing is
+  Doom's own picture. A held trigger starts a short Fire again when it has played out; the fist and
+  the saw, which have no flash, play while Doom's attack frames show.
+* **'98 in the modern renderer.** `-modern -look98` (Options > Renderer > '98 LIT) draws the same
+  built surfaces, detail pieces, models and front end over the modern pipeline: the map as
+  static-mesh tiles (18 on E1M1, 15 on E1M3, 13 on MAP01, from the log), lit by Lumen from the
+  sector lights. The scripted play-through passes in it.
+
+  ![Modern as it was, and '98 LIT on E1M1, E1M3 and MAP01](screenshot-98-lit-maps.png)
+
+  On the development machine's GTX 950 (2 GB) the modern renderer is short of video memory, so
+  these pictures are darker than they should be: see below.
+* **The "Video memory has been exhausted" message** on that machine is not '98's doing. Measured
+  with `nvidia-smi` on 28 November 2026: about 1.2 GB of the card's 2 GB is in use by other
+  programs before the game starts; classic then takes about 210 MB, '98 about 120 to 180 MB (with
+  or without its models), and modern about 720 MB, which doesn't fit. A machine with nothing else
+  on its GPU, or a larger card, doesn't show it.
+
+## M19: the last of the things, and surfaces that are not clean
+
+* **Thirty more props** (`PROPS.update` in `make_models.py`): the six torches, the candle and the
+  candelabra, the burning barrel, the evil eye and the floating skull; pillars, plain and with a
+  heart or a skull; two trees and a stalagmite; a body, a skull and three skulls on poles, a pile of
+  skulls; a hanging body, remains and a pool of blood; invulnerability, invisibility, the radiation
+  suit, the computer map and the light goggles. `UDoom98ThingModel::ModelFor` now maps 95 things
+  to 66 models: several things share one (sixteen hanging bodies, ten kinds of remains, three
+  pools), what lies flat is sized by its width, and what hangs is hung with its top at the
+  ceiling. Every decoration and pickup in the game's table has a model; on E1M1 the test counts
+  180 things showing theirs.
+* **The finish.** The comparison below found the surfaces the furthest from the reference: flat
+  colour with drawn seams where the reference is painted. `Surface98HLSL` now paints into every
+  built panel (roles 1 to 7), from the place in the map so that it stays put: grime in broad
+  patches and a fine grain; on walls each panel darker toward its foot, with thin streaks run down
+  from the seam above; on floors scuffs and stains; paint chipped back to bright metal along a
+  panel's edges. It fades with distance like the rest of the panel's detail. `Finish98` in the
+  shader is how much (0 is the clean panels of before). The string is split in two for MSVC, which
+  takes no literal over 16 KB.
+
+  ![The start of E1M1 with the finish](screenshot-e1m1-98-finish.png)
+
+## Against the reference, as a whole
+
+Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
+again on 28 November 2026 beside this project's own screenshots. Piece by piece:
+
+| In the reference | Here | How close |
+|---|---|---|
+| Tan padded wall panels with rivets, grey steel panels, dark girder struts | the same kinds, built by a texture's role | the vocabulary matches; since M19 ours carry grime, streaks and chipped edges too, drawn by rule where the reference's are painted by hand |
+| Hazard-striped lintels over doors, an amber sign over a doorway ("nuclear plant") | door frames with hazard lintels, eight amber signs | matches; our sign set is small and generic |
+| A blue holographic panel in the air | holo panels with frames, typed lines and bars | matches |
+| Floors of worn plates with a yellow line, steps with a nosing | plates, a painted line, step nosings | the pieces match; ours have no wear |
+| Soft, directional light with dark corners and glow from fixtures | a baked light sheet with coloured fixture light | flatter here: little contact shadow, no darkening into corners |
+| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | the idea matches; our hands and guns are much simpler shapes |
+| A painted, photo-like portrait of the marine with a cut on his cheek | a live rigged head, blood drawn on by damage | ours moves and bleeds, the reference's is far better drawn |
+| Green HUD type with small icons, a bracket round the portrait, an ammo gauge, a "new message" line | the same layout in a monospaced engine font, no icons | close; no icons, no message frame |
+| A red corporate-grunge menu with a screaming face | a printed-looking menu made from FIREBLU with a one-ink marine | the same idea, a simpler picture |
+| Monsters, pickups, effects | models for monsters and things | the reference shows none to compare |
+
+So the direction is the reference's and every element it shows has its counterpart, but the
+finish is not: the largest gaps are the painted detail in the surfaces (wear, grime, shading
+inside a panel), the light's depth, and the quality of the hand, the weapons and the face. Those
+are the next work, in that order.
+
 ## The maps, measured
 
 What '98 does to a map, counted on 28 November 2026 (`-warp=<map> -r98`, the log's `'98 detail`
@@ -265,9 +336,9 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
 | Textures | the WAD's, palette-exact | the WAD's, lit | built panels by a texture's role; the WAD's own for the rest, bilinear |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
-| Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
+| Weapons | psprites | psprites | rigged view models with animations for all nine |
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
-| Things | sprites | sprites | models for pickups, the barrel and lamps (36); sprites for gore, torches and the rest |
+| Things | sprites | sprites | models for every pickup and decoration (95 things, 66 models) |
 | Combat feedback | a red screen | the same | hit and kill markers, a punch per shot, a damage arc, a low-health pulse, a hurt flash |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
@@ -513,7 +584,11 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 17. **M16** (done): models for the things: pickups, the barrel, lamps (36 of them).
 18. **M17** (done, the owner's ask: combat feel): hit markers, a shot's punch, the damage arc,
     the low-health pulse, monsters that flash when hurt.
-19. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+19. **M18** (done): the other seven weapons in the hand; the '98 look in the modern renderer shown
+    on three maps; the video-memory warning traced.
+20. **M19** (done): the rest of the things as models (95 things, 66 models), and a worn finish
+    painted into the built surfaces.
+21. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

@@ -1291,8 +1291,361 @@ PROPS = {
     'TechColumn': prop_tech_column,
 }
 
+# --- the rest of what stands and lies about: fire, pillars, trees, what was done to people, the last
+# power-ups. Several things share a model (three pools of blood, the bodies): the game's table says which.
+GLOW_FIRE = (1.0, 0.55, 0.12)
+STONE_GREEN = (0.16, 0.26, 0.16)
+STONE_RED = (0.32, 0.1, 0.08)
+BARK = (0.12, 0.08, 0.05)
+FLESH = (0.42, 0.12, 0.1)
+
+
+def flame_at(center, size, glow):
+    """A flame: a fat cone with a hotter one inside it, both glowing."""
+    cx, cy, cz = center
+    cyl((cx, cy, cz), (cx, cy, cz + size), size * 0.42, 0.01, glow, sides=7, glow=True, smooth=False)
+    cyl((cx, cy, cz), (cx, cy, cz + size * 0.6), size * 0.24, 0.01, tuple(min(c * 1.3 + 0.25, 1.0) for c in glow), sides=6, glow=True, smooth=False)
+
+
+def prop_torch(stem, glow):
+    def build():
+        cyl((0, 0, 0), (0, 0, 0.05), 0.16, 0.13, STEEL, sides=10)
+        cyl((0, 0, 0.05), (0, 0, stem), 0.05, 0.04, STEEL_LIGHT, sides=8)
+        cyl((0, 0, stem), (0, 0, stem + 0.1), 0.06, 0.15, STEEL, sides=10)          # the bowl
+        flame_at((0, 0, stem + 0.08), 1.0 - stem - 0.08, glow)
+    return build
+
+
+def prop_candle():
+    cyl((0, 0, 0), (0, 0, 0.7), 0.16, 0.14, WHITE, sides=8)
+    flame_at((0, 0, 0.7), 0.3, GLOW_FIRE)
+
+
+def prop_candelabra():
+    cyl((0, 0, 0), (0, 0, 0.04), 0.2, 0.16, BRASS, sides=10)
+    cyl((0, 0, 0.04), (0, 0, 0.62), 0.03, 0.03, BRASS, sides=8)
+    box((0, 0, 0.62), (0.5, 0.03, 0.03), BRASS, R)
+    for x in (-0.24, 0, 0.24):
+        cyl((x, 0, 0.62), (x, 0, 0.82), 0.03, 0.03, WHITE, sides=6)
+        flame_at((x, 0, 0.82), 0.18, GLOW_FIRE)
+
+
+def prop_burning_barrel():
+    cyl((0, 0, 0), (0, 0, 0.62), 0.3, 0.3, (0.2, 0.09, 0.05), sides=12)
+    for z in (0.08, 0.54):
+        cyl((0, 0, z - 0.03), (0, 0, z + 0.03), 0.32, 0.32, STEEL, sides=12)
+    for x, y, s in ((0, 0, 0.42), (0.12, 0.05, 0.3), (-0.1, -0.08, 0.34), (0.02, 0.13, 0.26)):
+        flame_at((x, y, 0.58), s, GLOW_FIRE)
+
+
+def prop_evil_eye():
+    cyl((0, 0, 0), (0, 0, 0.62), 0.16, 0.1, STONE_GREEN, sides=8)
+    glow_ball((0, 0, 0.8), (0.2, 0.2, 0.2), GLOW_GREEN)
+    glow_ball((0, -0.17, 0.8), (0.08, 0.05, 0.1), (0.9, 0.1, 0.05))
+    flame_at((0, 0, 0.92), 0.08, GLOW_GREEN)
+
+
+def skull_at(center, size, eyes):
+    cx, cy, cz = center
+    ball(center, (size, size * 1.1, size), BONE_WHITE, R)
+    box((cx, cy - size * 0.3, cz - size * 0.85), (size * 1.0, size * 0.9, size * 0.6), BONE_WHITE, R, taper=0.8)
+    for sx in (-1, 1):
+        if eyes:
+            glow_ball((cx + sx * size * 0.38, cy - size * 0.9, cz), (size * 0.2, size * 0.14, size * 0.24), eyes)
+        else:
+            box((cx + sx * size * 0.38, cy - size * 0.95, cz), (size * 0.34, size * 0.2, size * 0.4), BORE, R)
+
+
+def prop_floating_skull():
+    cyl((0, 0, 0), (0, 0, 0.3), 0.2, 0.14, STEEL, sides=8)
+    skull_at((0, 0, 0.62), 0.2, GLOW_FIRE)
+    for x, y in ((0.14, 0.1), (-0.14, 0.1), (0, -0.05)):
+        flame_at((x, y, 0.28), 0.16, GLOW_FIRE)
+
+
+def prop_pillar(color, top=None):
+    def build():
+        box((0, 0, 0.04), (0.5, 0.5, 0.08), lerp_color(color, BORE, 0.3), R)
+        cyl((0, 0, 0.08), (0, 0, 0.9), 0.19, 0.17, color, sides=10)
+        for z in (0.3, 0.6):
+            cyl((0, 0, z - 0.02), (0, 0, z + 0.02), 0.2, 0.2, lerp_color(color, BORE, 0.4), sides=10)
+        box((0, 0, 0.95), (0.46, 0.46, 0.1), lerp_color(color, WHITE, 0.15), R)
+        if top == 'heart':
+            glow_ball((0, 0, 1.12), (0.14, 0.12, 0.15), (0.9, 0.08, 0.06))
+        elif top == 'skull':
+            skull_at((0, 0, 1.16), 0.15, None)
+    return build
+
+
+def prop_tree(big):
+    def build():
+        cyl((0, 0, 0), (0.03, 0, 0.55), 0.13 if big else 0.08, 0.08 if big else 0.05, BARK, sides=7, smooth=False)
+        for a, tilt, z0, length in ((20, 40, 0.5, 0.5), (140, 50, 0.45, 0.42), (250, 35, 0.52, 0.48), (80, 65, 0.32, 0.3), (310, 60, 0.36, 0.28)) if big \
+                else ((30, 40, 0.5, 0.5), (200, 50, 0.42, 0.4), (290, 62, 0.3, 0.3)):
+            dx, dy = math.cos(math.radians(a)), math.sin(math.radians(a))
+            reach = math.sin(math.radians(tilt)) * length
+            end = (dx * reach, dy * reach, z0 + math.cos(math.radians(tilt)) * length)
+            cyl((0.02, 0, z0), end, 0.05, 0.012, BARK, sides=5, smooth=False)
+            cyl(end, (end[0] + dx * 0.1, end[1] + dy * 0.1 + 0.05, end[2] + 0.12), 0.012, 0.004, BARK, sides=4, smooth=False)
+    return build
+
+
+def prop_stalagmite():
+    cyl((0, 0, 0), (0.02, 0, 1.0), 0.26, 0.02, (0.2, 0.17, 0.14), sides=7, smooth=False)
+    cyl((0.16, 0.1, 0), (0.18, 0.1, 0.45), 0.14, 0.02, (0.17, 0.14, 0.12), sides=6, smooth=False)
+
+
+def prop_pole(what):
+    def build():
+        cyl((0, 0, 0), (0, 0, 0.95), 0.03, 0.02, WOOD, sides=6)
+        box((0, 0, 0.02), (0.2, 0.2, 0.04), STEEL, R)
+        if what == 'body':
+            box((0, -0.02, 0.56), (0.3, 0.16, 0.36), FATIGUES, R, taper=1.2)                # the torso, run through
+            box((0, -0.02, 0.36), (0.26, 0.15, 0.1), FATIGUES_DARK, R)
+            ball((0, -0.03, 0.84), (0.09, 0.1, 0.1), SKIN, R)
+            for sx in (-1, 1):
+                cyl((sx * 0.17, 0, 0.7), (sx * 0.24, 0.02, 0.38), 0.04, 0.03, SKIN, sides=6)   # arms hanging
+                cyl((sx * 0.08, 0, 0.32), (sx * 0.11, 0.03, 0.06), 0.05, 0.035, FATIGUES_DARK, sides=6)
+            box((0, -0.1, 0.5), (0.1, 0.02, 0.2), BLOOD, R)
+        elif what == 'skull':
+            skull_at((0, 0, 0.9), 0.11, None)
+        else:   # skulls down the pole
+            for z in (0.86, 0.66, 0.46):
+                skull_at((0, 0, z), 0.085, None)
+    return build
+
+
+def prop_skull_pile():
+    for x, y, z in ((0, 0, 0.16), (0.24, 0.05, 0.14), (-0.22, 0.08, 0.14), (0.1, -0.2, 0.13), (0.06, 0.02, 0.4)):
+        skull_at((x, y, z), 0.13, None)
+    for x, y in ((-0.3, -0.15), (0.32, 0.2), (0.0, 0.3)):
+        cyl((x, y, 0), (x, y, 0.05), 0.02, 0.02, WHITE, sides=5)
+        flame_at((x, y, 0.05), 0.1, GLOW_FIRE)
+
+
+def prop_hanging_body():
+    cyl((0, 0, 0.82), (0, 0, 1.0), 0.012, 0.012, STEEL, sides=5)                              # the chain
+    box((0, 0, 0.8), (0.06, 0.06, 0.04), STEEL, R)
+    box((0, 0, 0.56), (0.26, 0.15, 0.42), FLESH, R, taper=0.8)                                # hung by the feet: the legs up
+    for sx in (-1, 1):
+        cyl((sx * 0.07, 0, 0.78), (sx * 0.08, 0, 0.56), 0.035, 0.05, FLESH, sides=6)
+        cyl((sx * 0.14, 0, 0.4), (sx * 0.2, 0.02, 0.08), 0.04, 0.03, SKIN, sides=6)             # arms down
+    ball((0, 0, 0.26), (0.085, 0.09, 0.1), SKIN, R)
+    box((0, -0.08, 0.5), (0.12, 0.02, 0.3), BLOOD, R)
+
+
+def prop_remains():
+    for x, y, s in ((0, 0, 0.3), (0.3, 0.1, 0.2), (-0.28, -0.05, 0.22), (0.05, 0.3, 0.18), (-0.1, -0.3, 0.16)):
+        ball((x, y, s * 0.35), (s, s * 0.9, s * 0.4), FLESH, R)
+    cyl((0, 0, 0), (0, 0, 0.012), 0.7, 0.7, BLOOD, sides=14)
+    cyl((-0.2, 0.2, 0.1), (0.3, -0.1, 0.16), 0.025, 0.02, BONE_WHITE, sides=5)                  # a bone or two
+    cyl((0.1, 0.2, 0.08), (0.35, 0.3, 0.2), 0.02, 0.015, BONE_WHITE, sides=5)
+    box((-0.3, -0.25, 0.06), (0.2, 0.12, 0.1), FATIGUES_DARK, R, rot=(0, 0, 0.5))
+
+
+def prop_blood_pool():
+    cyl((0, 0, 0), (0, 0, 0.012), 0.6, 0.6, BLOOD, sides=14)
+    cyl((0.45, 0.2, 0), (0.45, 0.2, 0.012), 0.28, 0.28, BLOOD, sides=10)
+    cyl((-0.35, -0.3, 0), (-0.35, -0.3, 0.012), 0.22, 0.22, BLOOD, sides=10)
+    cyl((0, 0, 0.012), (0, 0, 0.016), 0.25, 0.25, (0.5, 0.05, 0.04), sides=10)
+
+
+def prop_suit():
+    box((0, 0, 0.42), (0.5, 0.28, 0.5), WHITE, R, taper=1.1)
+    ball((0, 0, 0.84), (0.19, 0.2, 0.2), WHITE, R)
+    glow_box((0, -0.17, 0.85), (0.24, 0.06, 0.12), GLOW_YELLOW, R)                              # the visor
+    for sx in (-1, 1):
+        cyl((sx * 0.3, 0, 0.62), (sx * 0.36, 0, 0.26), 0.07, 0.06, WHITE, sides=7)
+        cyl((sx * 0.12, 0, 0.18), (sx * 0.13, 0, 0.0), 0.08, 0.08, (0.5, 0.5, 0.5), sides=7)
+    box((0, 0.17, 0.5), (0.3, 0.1, 0.34), (0.5, 0.5, 0.5), R)                                   # the tank on its back
+    box((0, -0.15, 0.42), (0.16, 0.02, 0.16), YELLOW, R)
+
+
+def prop_computer_map():
+    box((0, 0, 0.5), (0.8, 0.07, 0.6), STEEL, R, rot=(math.radians(-12), 0, 0))
+    glow_box((0, -0.05, 0.5), (0.68, 0.02, 0.48), (0.2, 0.9, 0.5), R)
+    box((0, 0.05, 0.1), (0.3, 0.3, 0.2), STEEL, R, taper=0.6)
+    for x, z in ((-0.2, 0.6), (0.1, 0.45), (0.22, 0.62)):
+        glow_box((x, -0.065, z), (0.1, 0.01, 0.04), GLOW_WHITE, R)
+
+
+def prop_goggles():
+    for sx in (-1, 1):
+        cyl((sx * 0.2, -0.12, 0.5), (sx * 0.2, 0.2, 0.5), 0.16, 0.18, STEEL, sides=10)
+        cyl((sx * 0.2, -0.14, 0.5), (sx * 0.2, -0.12, 0.5), 0.13, 0.13, GLOW_GREEN, sides=10, glow=True)
+    box((0, 0.1, 0.5), (0.2, 0.2, 0.1), STEEL_LIGHT, R)
+    box((0, 0.24, 0.5), (0.84, 0.05, 0.12), STRAP, R)
+    box((0, 0, 0.2), (0.3, 0.3, 0.04), STEEL, R)
+    cyl((0, 0.1, 0.22), (0, 0.1, 0.4), 0.03, 0.03, STEEL, sides=6)
+
+
+PROPS.update({
+    'TorchTallBlue': prop_torch(0.62, GLOW_BLUE), 'TorchTallGreen': prop_torch(0.62, GLOW_GREEN), 'TorchTallRed': prop_torch(0.62, GLOW_RED),
+    'TorchShortBlue': prop_torch(0.45, GLOW_BLUE), 'TorchShortGreen': prop_torch(0.45, GLOW_GREEN), 'TorchShortRed': prop_torch(0.45, GLOW_RED),
+    'Candle': prop_candle, 'Candelabra': prop_candelabra, 'BurningBarrel': prop_burning_barrel, 'EvilEye': prop_evil_eye, 'FloatingSkull': prop_floating_skull,
+    'PillarGreen': prop_pillar(STONE_GREEN), 'PillarRed': prop_pillar(STONE_RED), 'PillarHeart': prop_pillar(STONE_GREEN, 'heart'), 'PillarSkull': prop_pillar(STONE_RED, 'skull'),
+    'TreeBurnt': prop_tree(False), 'TreeBig': prop_tree(True), 'Stalagmite': prop_stalagmite,
+    'PoleBody': prop_pole('body'), 'PoleSkull': prop_pole('skull'), 'PoleSkulls': prop_pole('skulls'), 'SkullPile': prop_skull_pile,
+    'HangingBody': prop_hanging_body, 'Remains': prop_remains, 'BloodPool': prop_blood_pool,
+    'Invulnerability': prop_sphere(GLOW_GREEN, STEEL), 'Invisibility': prop_sphere((1.0, 0.25, 0.2), BORE),
+    'RadiationSuit': prop_suit, 'ComputerMap': prop_computer_map, 'LightAmp': prop_goggles,
+})
+
+# ============================================================================ the other weapons ====
+# The rest of the weapons in the hand (Doom98ViewModel.h), from one generator: a receiver, barrels,
+# a part that moves, a muzzle's flash or glow and one or two hands, with an Idle sway and a Fire as
+# long as the weapon's shot. From the eye, like the pistol and the shotgun: -Y is ahead, -X right.
+VG = (-0.10, -0.25, -0.095)
+
+
+def view_bones(origin, muzzle):
+    return {
+        'root': ((0, 0, 0), (0, -0.1, 0), None),
+        'gun': (origin, at(origin, (0, -0.1, 0)), 'root'),
+        'mover': (at(origin, (0, -0.12, 0)), at(origin, (0, -0.22, 0)), 'gun'),
+        'flash': (at(origin, (0, -muzzle, 0.012)), at(origin, (0, -muzzle - 0.08, 0.012)), 'gun'),
+    }
+
+
+def view_idle(arm, sway=1.0):
+    new_action(arm, 'Idle')
+    for frame, t in ((1, 0.0), (23, 1.0), (45, 0.0), (67, -1.0), (89, 0.0)):
+        key(arm, frame, {'gun': [(X, 0.4 * sway * t), (Z, 0.3 * sway * t)]}, {'gun': (0.001 * t, 0, 0.002 * abs(t))}, {'flash': 0.001})
+    return 89
+
+
+def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels=((0, 0.012, 0.011),), barrel_len=0.2, barrel_color=STEEL_BRIGHT,
+             moving='none', stock=True, left_hand=True, flame=0.08, glow=None, muzzle_glow=None, strips=None,
+             kick=10.0, back=0.04, frames=16, origin=VG):
+    """barrels: (across, up, radius) each. moving: 'spin' (the barrels turn, a chaingun), 'break' (they
+    drop open and shut, a double barrel), 'none'. muzzle_glow: a ball of light in place of a flame."""
+    muzzle = body[1] / 2 + barrel_len
+
+    def mesh():
+        bone_of_barrels = 'mover' if moving in ('spin', 'break') else 'gun'
+        box(at(origin, (0, 0, 0)), body, body_color, 'gun', taper=0.85)                                  # the receiver
+        box(at(origin, (0, 0.01, body[2] / 2)), (body[0] * 0.7, body[1] * 0.7, 0.008), trim, 'gun')       # a rail on it
+        for i in range(4):
+            box(at(origin, (0, -body[1] * 0.3 + i * body[1] * 0.2, body[2] * 0.15)), (body[0] * 1.03, 0.008, body[2] * 0.4), trim, 'gun')
+        for across, up, radius in barrels:
+            start = at(origin, (across, -body[1] / 2 + 0.01, up))
+            end = at(origin, (across, -muzzle, up))
+            limb(start, end, radius, radius, barrel_color, bone_of_barrels, sides=10)
+            limb(at(end, (0, 0.004, 0)), at(end, (0, -0.002, 0)), radius * 0.7, radius * 0.7, BORE, bone_of_barrels, sides=8)
+        if bone_of_barrels == 'gun':
+            box(at(origin, (body[0] * 0.5, -0.02, 0.0)), (0.008, 0.03, 0.012), trim, 'mover')             # a charging handle, so the bone has something
+        if strips:
+            for sx in (-1, 1):
+                glow_box(at(origin, (sx * body[0] * 0.52, 0, 0)), (0.004, body[1] * 0.6, body[2] * 0.3), strips, 'gun')
+        box(at(origin, (0, body[1] * 0.3, -body[2] * 0.9)), (0.026, 0.04, 0.09), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))   # the grip
+        if stock:
+            box(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0))
+        hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)
+        if left_hand:
+            box(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.03, 0.09, 0.025), GREEN_DARK, 'gun')      # the fore-end it holds
+            hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1)
+        centre = at(origin, (0, -muzzle - 0.01, 0.012))
+        if muzzle_glow:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=flame, location=centre)
+            finish(bpy.context.active_object, muzzle_glow, 'flash', smooth=True, glow=True)
+        else:
+            flash(centre, flame, 'flash')
+        if glow:
+            glow_box(at(origin, (0, -body[1] * 0.2, body[2] / 2 + 0.006)), (0.012, 0.05, 0.006), glow, 'gun')
+
+    def animate(arm):
+        lengths = {'Idle': view_idle(arm)}
+        new_action(arm, 'Fire')
+        last = max(frames, 3)
+        key(arm, 1, None, None, {'flash': 0.001})
+        spin = {'mover': [(Y, 45)]} if moving == 'spin' else {}
+        key(arm, 2, dict({'gun': [(X, -kick * 0.6)]}, **spin), {'gun': (0, back * 0.7, back * 0.15)}, {'flash': 1.0})
+        if last > 5:
+            key(arm, 4, dict({'gun': [(X, -kick)]}, **({'mover': [(Y, 90)]} if moving == 'spin' else {})), {'gun': (0, back, back * 0.3)}, {'flash': 0.001})
+            if moving == 'break' and last > 30:
+                # break it open, two shells in, shut: the barrels drop on their hinge and the gun rolls to the hand
+                third = last // 3
+                key(arm, third, {'gun': [(X, -6), (Y, -10)]}, {'gun': (0, back * 0.4, -0.01)}, {'flash': 0.001})
+                key(arm, third + 5, {'gun': [(X, -8), (Y, -16)], 'mover': [(X, 32)]}, {'gun': (0, back * 0.4, -0.015)}, {'flash': 0.001})
+                key(arm, 2 * third + 4, {'gun': [(X, -8), (Y, -16)], 'mover': [(X, 32)]}, {'gun': (0, back * 0.4, -0.015)}, {'flash': 0.001})
+                key(arm, 2 * third + 9, {'gun': [(X, -5), (Y, -8)]}, {'gun': (0, back * 0.2, -0.005)}, {'flash': 0.001})
+            else:
+                key(arm, (4 + last) // 2, {'gun': [(X, -kick * 0.35)]}, {'gun': (0, back * 0.3, back * 0.1)}, {'flash': 0.001})
+        key(arm, last, {'mover': [(Y, 90)]} if moving == 'spin' else None, None, {'flash': 0.001})
+        lengths['Fire'] = last
+        return lengths
+    return view_bones(origin, muzzle), mesh, animate
+
+
+def view_fist():
+    origin = (-0.14, -0.3, -0.16)
+
+    def mesh():
+        hand(origin, (-0.24, 0.2, -0.46), 'gun', fingers_side=1)
+        box(at(origin, (0, -0.04, 0.0)), (0.056, 0.02, 0.08), ARM, 'mover')        # the knuckles' face
+        box(at(origin, (0, -0.2, 0.0)), (0.002, 0.002, 0.002), ARM, 'flash')       # nothing to flash: a speck for the bone
+
+    def animate(arm):
+        lengths = {'Idle': view_idle(arm, 1.5)}
+        new_action(arm, 'Fire')       # Doom's punch: 22 tics, out by the ninth
+        key(arm, 1, None, None, {'flash': 0.001})
+        key(arm, 3, {'gun': [(X, 14)]}, {'gun': (0, 0.06, -0.03)}, {'flash': 0.001})
+        key(arm, 7, {'gun': [(X, -22), (Z, -10)]}, {'gun': (0.06, -0.26, 0.11)}, {'flash': 0.001})
+        key(arm, 10, {'gun': [(X, -18), (Z, -8)]}, {'gun': (0.05, -0.22, 0.1)}, {'flash': 0.001})
+        key(arm, 18, None, None, {'flash': 0.001})
+        lengths['Fire'] = 18
+        return lengths
+    return view_bones(origin, 0.2), mesh, animate
+
+
+def view_saw():
+    origin = (-0.09, -0.24, -0.12)
+
+    def mesh():
+        box(origin, (0.11, 0.16, 0.1), (0.45, 0.2, 0.05), 'gun')                                   # the engine
+        box(at(origin, (0, 0, 0.055)), (0.07, 0.1, 0.012), STEEL, 'gun')
+        box(at(origin, (0, -0.25, 0.0)), (0.014, 0.36, 0.07), STEEL_BRIGHT, 'mover')              # the bar
+        for i in range(12):                                                                       # the chain's teeth
+            box(at(origin, (0, -0.09 - i * 0.03, 0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
+            box(at(origin, (0, -0.09 - i * 0.03, -0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
+        box(at(origin, (0, 0.02, 0.09)), (0.14, 0.02, 0.02), STEEL, 'gun')                         # the top handle
+        hand(at(origin, (0.05, 0.02, 0.09)), (0.26, 0.1, -0.4), 'gun', fingers_side=-1)
+        hand(at(origin, (0, 0.11, -0.03)), (-0.2, 0.24, -0.42), 'gun', fingers_side=1)
+        box(at(origin, (0, -0.45, 0.0)), (0.002, 0.002, 0.002), STEEL, 'flash')
+
+    def animate(arm):
+        new_action(arm, 'Idle')       # it idles shaking
+        for frame in range(1, 10):
+            t = 1.0 if frame % 2 else -1.0
+            key(arm, frame, {'gun': [(Y, 0.6 * t)]}, {'gun': (0, 0, 0.0015 * t)}, {'flash': 0.001})
+        new_action(arm, 'Fire')       # and bites harder, pushed in
+        for frame in range(1, 6):
+            t = 1.0 if frame % 2 else -1.0
+            key(arm, frame, {'gun': [(Y, 2.0 * t), (X, -3)]}, {'gun': (0.003 * t, -0.03, 0.004 * t), 'mover': (0, 0.006 * t, 0)}, {'flash': 0.001})
+        return {'Idle': 9, 'Fire': 5}
+    return view_bones(origin, 0.45), mesh, animate
+
+
+VIEWS = {
+    'ViewFist': view_fist(),
+    'ViewChainsaw': view_saw(),
+    'ViewSuperShotgun': view_gun(body=(0.05, 0.16, 0.055), body_color=GREEN, barrels=((-0.013, 0.012, 0.0125), (0.013, 0.012, 0.0125)), barrel_len=0.2,
+                                 moving='break', flame=0.11, kick=18.0, back=0.07, frames=46),
+    'ViewChaingun': view_gun(body=(0.06, 0.2, 0.075), body_color=STEEL, barrels=((0.014, 0.014, 0.007), (-0.014, 0.014, 0.007), (0.014, -0.014, 0.007), (-0.014, -0.014, 0.007),
+                                                                                (0, 0.02, 0.007), (0, -0.02, 0.007)),
+                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4),
+    'ViewRocketLauncher': view_gun(body=(0.075, 0.3, 0.08), body_color=GREEN, trim=GREEN_DARK, barrels=((0, 0.0, 0.034),), barrel_len=0.16, barrel_color=STEEL,
+                                   stock=False, flame=0.1, kick=9.0, back=0.06, frames=16),
+    'ViewPlasma': view_gun(body=(0.07, 0.24, 0.08), body_color=(0.3, 0.32, 0.36), barrels=((0, 0.0, 0.026),), barrel_len=0.1, barrel_color=STEEL,
+                           stock=False, flame=0.035, muzzle_glow=(0.3, 0.6, 1.0), strips=(0.25, 0.6, 1.0), kick=2.0, back=0.01, frames=3),
+    'ViewBFG': view_gun(body=(0.11, 0.3, 0.11), body_color=(0.34, 0.36, 0.38), barrels=((0, 0.0, 0.045),), barrel_len=0.1, barrel_color=STEEL,
+                        stock=False, flame=0.09, muzzle_glow=(0.3, 1.0, 0.3), strips=(0.3, 1.0, 0.25), kick=14.0, back=0.08, frames=20,
+                        origin=(-0.11, -0.26, -0.13)),
+}
+
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-if '--props' not in sys.argv:
+props_only, views_only = '--props' in sys.argv, '--views' in sys.argv
+if not props_only and not views_only:
     make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
          (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
     make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
@@ -1300,6 +1653,11 @@ if '--props' not in sys.argv:
     for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
         if only is None or monster in only:
             make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT, grim=True)
-for prop, prop_mesh in PROPS.items():
-    if only is None or prop in only:
-        make(prop, PROP_BONES, prop_mesh, prop_animate, (('Idle', 1),), PROP_CAM)
+if not props_only:
+    for view, (view_bones_of, view_mesh, view_animate) in VIEWS.items():
+        if only is None or view in only:
+            make(view, view_bones_of, view_mesh, view_animate, (('Idle', 1), ('Fire', 2)), EYE)
+if not views_only:
+    for prop, prop_mesh in PROPS.items():
+        if only is None or prop in only:
+            make(prop, PROP_BONES, prop_mesh, prop_animate, (('Idle', 1),), PROP_CAM)

@@ -28,6 +28,9 @@ public:
 
 	/** The height in map units a thing's model is drawn at (FDoomThingDef::Name); 0 when it has none. */
 	static float HeightFor(const FString& ThingName);
+	/** A thing's model (its folder under /Game/Doom/Models; several things share some), the size it is
+	 *  drawn at in map units, and whether that is its width (what lies flat) rather than its height. */
+	static bool ModelFor(const FString& ThingName, FString& OutModel, float& OutSize, bool& bOutWide);
 	static bool HasModel(const FString& ThingName) { return HeightFor(ThingName) > 0.f; }
 	/** Gives a thing its model if there is one for its kind and the assets are there. Null otherwise. */
 	static UDoom98ThingModel* Attach(ADoomThing& Thing);

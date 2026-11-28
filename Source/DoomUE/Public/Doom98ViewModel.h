@@ -34,6 +34,8 @@ public:
 
 	/** Whether there is a model for a weapon's sprite (PISG, SHTG). */
 	static bool HasModel(const FString& WeaponSprite);
+	/** The model's name (its folder under /Game/Doom/Models) for a weapon's sprite; empty when there is none. */
+	static FString ModelFor(const FString& WeaponSprite);
 
 	/**
 	 * Each frame, from the local player: with bShow and a model for the player's weapon, shows it

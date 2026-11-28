@@ -16,7 +16,7 @@ namespace Doom98FeelImpl
 		bool bStarted = false;
 		uint8 SeenHits = 0, SeenKills = 0;
 		uint16 SeenFlash = 0;
-		int32 SeenDamage = 0;
+		uint8 SeenHurt = 0;
 		int32 HitTic = -1000, KillTic = -1000, DamageTic = -1000, LastTic = 0;
 		float DamageRel = 0.f;
 		bool bDamageFrom = false;
@@ -96,7 +96,7 @@ void Doom98::DrawFeel(ADoomHUD& HUD, ADoomPlayer& Player, UDoomWorld& World, flo
 		State.SeenHits = View.HitCount;
 		State.SeenKills = View.KillCount;
 		State.SeenFlash = View.FlashFrame;
-		State.SeenDamage = View.DamageCount;
+		State.SeenHurt = View.HurtCount;
 	}
 	State.LastTic = Tic;
 	if (View.KillCount != State.SeenKills)
@@ -115,13 +115,13 @@ void Doom98::DrawFeel(ADoomHUD& HUD, ADoomPlayer& Player, UDoomWorld& World, flo
 		State.PunchSize = FovPunchFor((int32)Player.Inv().Ready);
 	}
 	State.SeenFlash = View.FlashFrame;
-	if (View.DamageCount > State.SeenDamage)
+	if (View.HurtCount != State.SeenHurt)
 	{
 		State.DamageTic = Tic;
 		State.DamageRel = View.DamageRel;
 		State.bDamageFrom = View.bDamageFrom;
 	}
-	State.SeenDamage = View.DamageCount;
+	State.SeenHurt = View.HurtCount;
 
 	// the shot's punch: the view opens at once and settles
 	const double Since = Now - State.PunchAt;

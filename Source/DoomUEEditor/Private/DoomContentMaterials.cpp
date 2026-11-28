@@ -218,6 +218,40 @@ if (L98 > 0.5 && Role98 > 0.5)
 		col *= lerp(1.0, lerp(0.55, 1.0, smoothstep(0.6, 1.6, abs(sd))), fade);
 		col *= 1.0 + 0.12 * fade * saturate(-sd / 10.0) * (f.y - 0.5);
 	}
+)") TEXT(R"(
+#ifndef H98
+#define H98(p) frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453)
+#define VN98(p) lerp(lerp(H98(floor(p)), H98(floor(p) + float2(1.0, 0.0)), smoothstep(0.0, 1.0, frac(p).x)), lerp(H98(floor(p) + float2(0.0, 1.0)), H98(floor(p) + float2(1.0, 1.0)), smoothstep(0.0, 1.0, frac(p).x)), smoothstep(0.0, 1.0, frac(p).y))
+#endif
+	const float Finish98 = 1.0; // how much of it: 0 is the clean panels of before
+	if (Role98 < 7.5 && Finish98 > 0.001)
+	{
+		// The finish: nothing in a place like this is clean. Grime in broad patches and a fine grain
+		// everywhere; on walls each panel darker toward its foot, with thin streaks run down from the
+		// seam above; on floors scuffs and stains; and paint chipped back to bright metal along edges.
+		// All of it from the place in the map, so it stays put, and none of it past where it would shimmer.
+		float amount = Finish98 * fade;
+		float g1 = VN98(st / 41.0), g2 = VN98(st / 11.0 + 7.3), g3 = VN98(st / 3.1 + 19.1);
+		float worn = 1.0 - rocky;
+		col *= lerp(1.0, 0.6 + 0.55 * saturate(g1 * 0.65 + g2 * 0.35), 0.8 * amount);
+		col *= 1.0 - 0.12 * (g3 - 0.5) * amount;
+		if (!level)
+		{
+			col *= lerp(1.0, 0.78 + 0.22 * smoothstep(0.0, 0.55, f.y), amount * worn);
+			float streak = VN98(float2(st.x / 2.3, id.y * 9.1));
+			float reach = 28.0 + 60.0 * VN98(float2(st.x / 7.0, id.y * 3.7));
+			float run = saturate(1.0 - (1.0 - f.y) * cell.y / reach);
+			col *= 1.0 - 0.32 * smoothstep(0.62, 0.9, streak) * run * amount * worn;
+		}
+		else
+		{
+			float scuff = VN98(float2(st.x / 1.7 + st.y / 23.0, st.y / 29.0));
+			col *= 1.0 + 0.2 * smoothstep(0.8, 0.95, scuff) * g1 * amount;
+			col *= 1.0 - 0.28 * smoothstep(0.55, 0.9, VN98(st / 67.0 + 3.0)) * amount;
+		}
+		float chip = smoothstep(0.55, 0.8, VN98(st / 4.3 + 31.0)) * (1.0 - smoothstep(1.5, 5.0, near));
+		col = lerp(col, col * 1.55 + 0.015, chip * 0.6 * amount * worn * (1.0 - 0.5 * padded));
+	}
 	if (Role98 > 4.5 && sn.z > 0.0)
 	{
 		// a floor: a yellow line along every fourth row of plates

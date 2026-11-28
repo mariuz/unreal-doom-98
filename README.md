@@ -1036,6 +1036,20 @@ the picture only: Doom's damage, rates and aim are the same, and a play-test ste
 
 ![Shot from behind at 16 health: the arc, the pulse and the face](docs/screenshot-e1m1-98-feel.png)
 
+M18 (`feature/r98-m18`): the other seven weapons are models in the hand too (fist, chainsaw, super
+shotgun, chaingun, rocket launcher, plasma gun, BFG), from one generator in `make_models.py`.
+
+![The seven new weapons in the hand](docs/screenshot-98-weapons.png)
+
+M19 (also `feature/r98-m18`): thirty more props, so every pickup and decoration is a model (95
+things, 66 models: torches, pillars, trees, bodies on poles and on chains, remains, the last
+power-ups), and a worn finish painted into the built surfaces: grime, streaks down the walls,
+scuffed floors, chipped edges.
+
+| The second set of props | E1M1's start with the finish |
+|---|---|
+| ![More props](docs/screenshot-98-props-2.png) | ![The finish](docs/screenshot-e1m1-98-finish.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1053,8 +1067,7 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: the things still drawn as sprites (gore, torches, trees, pillars, the
-   remaining power-ups), the monsters' projectiles and the explosions; a better head for the corner face (hair, ears and brows are still simple
+6. **Models, the rest**: the monsters' projectiles and the explosions (sprites still); a better head for the corner face (hair, ears and brows are still simple
    shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.

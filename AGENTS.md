@@ -250,11 +250,24 @@ Tools/run_tests.bat DoomUE
   no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
   `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
   hide things behind them.
+* **A new weapon in the hand is a row in `VIEWS`** (`make_models.py`: bones `root`, `gun`, `mover`,
+  `flash`, each with at least one vertex; actions `Idle` and `Fire`) and its sprite in
+  `UDoom98ViewModel::ModelFor`; build with `-- --views --only <Name>`.
+* **The "Video memory has been exhausted" message on this machine** (a 2 GB GTX 950 with about
+  1.2 GB in use by other programs) is not a bug in the game: classic and '98 fit, modern doesn't.
+* **MSVC takes no string literal over 16 KB** (C2026): `Surface98HLSL` is two raw strings side by
+  side; split again before adding much to either. After changing it, `-run=DoomContent -force
+  -materials`, then give the first game run a minute ("Preparing Shaders") before judging a picture.
+* **Another session may be running the other project's play-tests** (`F:/work/unreal-doom`): its
+  Live Coding refuses this project's builds while one of its runs is alive. Don't stop it: retry
+  the build until it lands between two runs. Timing-sensitive steps (`rate_Plasma`, key presses)
+  can fail while both use the GPU.
 * **'98's combat feedback (`Doom98Feel.h`) is the picture only**: it reads `FDoomPlayerView` and
   draws; it must never move the eye, change damage or timing (the `feel` play-test step checks a
   hit still takes what Doom takes), and it draws nothing at rest (the screenshot tests).
 * **A new thing model is a row in `PROPS`** (`make_models.py`, built about a metre tall) and its
-  thing's name with a height in map units in `UDoom98ThingModel::HeightFor`; then Blender
+  thing's name, model and size in map units in `UDoom98ThingModel::ModelFor` (several things may
+  share a model; flat things are sized by width); then Blender
   (`-- --props --only <Name>`) and `-run=DoomContent -models98 -only98=<Name>`. Turn pickups by
   Doom's tics only (the '98 screenshot shows several).
 * **'98's corner face is `ADoom98FaceRig`** (a poseable mesh under the map, a scene capture, a render
@@ -346,6 +359,8 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M19, the rest of the things as models (`ModelFor`, 95 things) and the surfaces' worn finish (`Finish98`);
+  * '98 M18, view models for all nine weapons (`VIEWS`, `ModelFor`);
   * '98 M17, combat feel (`Doom98Feel.h`, the `feel` step): hit markers, a shot's punch, the damage arc, the low-health pulse;
   * '98 M16, models for the things (`UDoom98ThingModel`, `PROPS`): pickups, the barrel, lamps;
   * '98 M15, the live corner face (`ADoom98FaceRig`, `M_Doom98Face`), blood as an effect, grim monster textures, corpses that burn away;

@@ -629,6 +629,7 @@ float ADoomPlayer::TakeDamage(float Damage, FDamageEvent const& DamageEvent, ACo
 	}
 	Inv().Health -= D;
 	View.DamageCount = FMath::Min(View.DamageCount + D, 100);
+	++View.HurtCount;
 
 	AActor* Source = UDoomWorld::DamageSource(DamageCauser);
 	if (Source && Source != this)
