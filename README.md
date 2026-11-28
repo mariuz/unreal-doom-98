@@ -1050,6 +1050,12 @@ scuffed floors, chipped edges.
 |---|---|
 | ![More props](docs/screenshot-98-props-2.png) | ![The finish](docs/screenshot-e1m1-98-finish.png) |
 
+M20 (`feature/r98-levels`): all 36 of Freedoom 1's maps are Unreal levels now
+(`Content/Doom/Maps/L_<MAP>.umap`, each with its static geometry baked into static-mesh tiles):
+open one in the editor to edit it, or play it directly. Projectiles are models while they fly.
+
+![Converted levels in '98 and '98 LIT](docs/screenshot-98-levels.png)
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1067,7 +1073,7 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: the monsters' projectiles and the explosions (sprites still); a better head for the corner face (hair, ears and brows are still simple
+6. **Models, the rest**: the explosions and bursts (sprites still); Freedoom 2's maps as levels; a better head for the corner face (hair, ears and brows are still simple
    shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.

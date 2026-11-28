@@ -33,6 +33,7 @@
 #include "Doom98MonsterModel.h"
 #include "Doom98FaceRig.h"
 #include "Doom98ThingModel.h"
+#include "Doom98ShotModel.h"
 #include "DoomThing.h"
 #include "Doom98Detail.h"
 #include "EngineUtils.h"
@@ -601,6 +602,21 @@ namespace DoomTest
 					Test->TestTrue(TEXT("a barrel has a model"), UDoom98ThingModel::HasModel(TEXT("Barrel")));
 					Test->TestTrue(TEXT("a hanging body has a model"), UDoom98ThingModel::HasModel(TEXT("HangingVictim")));
 					Test->TestFalse(TEXT("a monster is not a thing model"), UDoom98ThingModel::HasModel(TEXT("Imp")));
+					// what flies has a model too
+					int32 Shots = 0;
+					for (const TCHAR* Shot : { TEXT("ImpBall"), TEXT("CacoBall"), TEXT("BaronBall"), TEXT("Rocket"), TEXT("Plasma"), TEXT("BFGBall"), TEXT("ArachPlasma"), TEXT("FatShot"), TEXT("Tracer") })
+					{
+						Shots += UDoom98ShotModel::HasModel(Shot) ? 1 : 0;
+					}
+					Test->TestEqual(TEXT("all nine projectiles have a model"), Shots, 9);
+					// every map of the IWAD is an Unreal level with its baked tiles beside it
+					TArray<FString> Levels, TileFolders;
+					const FString MapsDir = FPaths::ProjectContentDir() / TEXT("Doom/Maps");
+					IFileManager::Get().FindFiles(Levels, *(MapsDir / TEXT("L_*.umap")), true, false);
+					IFileManager::Get().FindFiles(TileFolders, *(MapsDir / TEXT("*_Tiles")), false, true);
+					Test->AddInfo(FString::Printf(TEXT("imported levels: %d, with tiles: %d"), Levels.Num(), TileFolders.Num()));
+					Test->TestTrue(TEXT("Freedoom 1's 36 maps are levels"), Levels.Num() >= 36);
+					Test->TestTrue(TEXT("each with its tiles"), TileFolders.Num() >= 36);
 				}
 				{
 					// the corner face is a live head: its rig is there, and Doom's face lumps pose it

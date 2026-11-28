@@ -1,4 +1,5 @@
 #include "DoomProjectile.h"
+#include "Doom98ShotModel.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "DoomWorld.h"
@@ -121,6 +122,7 @@ void ADoomProjectile::InitProjectile(UDoomWorld* InWorld, const FDoomProjectileD
 	Sprite->DoomAngle = FMath::RadiansToDegrees(FMath::Atan2(-Direction.Y, Direction.X));
 	Sprite->PlaySequence(Def->Fly, 4, true, true);
 	Sprite->SetSector(DoomWorld->SectorAt(GetActorLocation()));
+	UDoom98ShotModel::Attach(*this, DoomWorld); // '98: a model while it flies
 
 	if (DoomWorld->IsModern())
 	{

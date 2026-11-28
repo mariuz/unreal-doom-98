@@ -1491,6 +1491,41 @@ PROPS.update({
     'RadiationSuit': prop_suit, 'ComputerMap': prop_computer_map, 'LightAmp': prop_goggles,
 })
 
+# --- what flies: the monsters' and the player's projectiles (Doom98ThingModel.h, on ADoomProjectile).
+# Each points along -Y, the way a model faces, with whatever trails it behind on +Y, centred on the
+# origin's height of half a metre so that the game can put its middle on the missile's.
+def shot_ball(core, halo, tail=True, big=False):
+    def build():
+        r = 0.34 if big else 0.26
+        glow_ball((0, 0, 0.5), (r, r, r), core)
+        for a in range(0, 360, 60 if big else 90):                                      # a ragged corona
+            dx, dz = math.cos(math.radians(a)), math.sin(math.radians(a))
+            cyl((dx * r * 0.7, 0, 0.5 + dz * r * 0.7), (dx * r * 1.5, 0.08, 0.5 + dz * r * 1.5), r * 0.3, 0.01, halo, sides=4, glow=True, smooth=False)
+        if tail:
+            cyl((0, r * 0.4, 0.5), (0, r * 3.2, 0.5), r * 0.8, 0.01, halo, sides=6, glow=True, smooth=False)
+            cyl((0, r * 0.4, 0.5), (0, r * 2.0, 0.5), r * 0.5, 0.01, core, sides=5, glow=True, smooth=False)
+    return build
+
+
+def shot_rocket(small=False):
+    def build():
+        r = 0.07 if small else 0.1
+        cyl((0, 0.3, 0.5), (0, -0.3, 0.5), r, r, (0.5, 0.5, 0.48), sides=8)
+        cyl((0, -0.3, 0.5), (0, -0.5, 0.5), r, 0.01, RED, sides=8)
+        for rot in (0, 90):
+            box((0, 0.26, 0.5), (r * 3.4 if rot == 0 else 0.015, 0.14, 0.015 if rot == 0 else r * 3.4), STEEL, R)
+        cyl((0, 0.3, 0.5), (0, 0.75, 0.5), r * 0.9, 0.01, GLOW_FIRE, sides=6, glow=True, smooth=False)   # the motor's flame
+        cyl((0, 0.3, 0.5), (0, 0.5, 0.5), r * 0.55, 0.01, GLOW_WHITE, sides=5, glow=True, smooth=False)
+    return build
+
+
+PROPS.update({
+    'ShotFire': shot_ball(GLOW_WHITE, GLOW_FIRE), 'ShotPurple': shot_ball((1.0, 0.7, 1.0), (0.75, 0.2, 1.0)), 'ShotGreen': shot_ball((0.8, 1.0, 0.8), GLOW_GREEN),
+    'ShotPlasma': shot_ball((0.85, 0.95, 1.0), GLOW_BLUE, tail=False), 'ShotPlasmaGreen': shot_ball((0.85, 1.0, 0.85), GLOW_GREEN, tail=False),
+    'ShotBFG': shot_ball((0.9, 1.0, 0.9), GLOW_GREEN, tail=False, big=True),
+    'ShotRocket': shot_rocket(), 'ShotTracer': shot_rocket(small=True),
+})
+
 # ============================================================================ the other weapons ====
 # The rest of the weapons in the hand (Doom98ViewModel.h), from one generator: a receiver, barrels,
 # a part that moves, a muzzle's flash or glow and one or two hands, with an Idle sway and a Fire as

@@ -359,6 +359,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M20, all 36 Freedoom 1 maps as levels with baked tiles (`-importmap=all`, `-rebaketiles=all`); projectiles as models (`UDoom98ShotModel`);
   * '98 M19, the rest of the things as models (`ModelFor`, 95 things) and the surfaces' worn finish (`Finish98`);
   * '98 M18, view models for all nine weapons (`VIEWS`, `ModelFor`);
   * '98 M17, combat feel (`Doom98Feel.h`, the `feel` step): hit markers, a shot's punch, the damage arc, the low-health pulse;
