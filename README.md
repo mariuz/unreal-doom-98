@@ -31,8 +31,12 @@ under a green overlay HUD.
 | ![A door frame](docs/screenshot-e1m1-98-door.png) | ![A sign over a door](docs/screenshot-e1m1-98-sign.png) |
 | **Freedoom 2's MAP01** | **E1M3** |
 | ![MAP01 in '98](docs/screenshot-map01-98.png) | ![E1M3 in '98](docs/screenshot-e1m3-98.png) |
-| **E1M2: concrete, railings, a holographic panel** | |
-| ![E1M2 in '98](docs/screenshot-e1m2-98.png) | |
+| **E1M2: concrete, railings, a holographic panel** | **E3M1: red rock, railings** |
+| ![E1M2 in '98](docs/screenshot-e1m2-98.png) | ![E3M1 in '98](docs/screenshot-e3m1-98.png) |
+| **E3M2** | **E2M1** |
+| ![E3M2 in '98](docs/screenshot-e3m2-98.png) | ![E2M1 in '98](docs/screenshot-e2m1-98.png) |
+| **'98 LIT, chosen through Options > Renderer** | |
+| ![98 LIT from the menu](docs/screenshot-e1m1-98-lit-menu.png) | |
 | **A holographic panel at a computer wall** | **The same panels lit by Lumen (`-modern -look98`)** |
 | ![A holographic panel](docs/screenshot-e1m1-98-holo.png) | ![Lit panels](docs/screenshot-e1m1-98-lit.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
@@ -209,7 +213,7 @@ without saved tiles are baked when they load.
 | `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
 | `-modern -look98` | '98 LIT (also Options > Renderer): '98's whole look in the modern renderer, the built panels as lit materials under Lumen, with the detail, models and HUD |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
-| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
+| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu] [-autolit]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it; `-autolit` steps Options > Renderer to '98 LIT first, as a player would |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
 | `-loadgame=N` | start from save slot N (0 = quicksave) |
