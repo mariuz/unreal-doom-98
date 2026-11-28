@@ -607,7 +607,7 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 	// --- 9b. '98's combat feedback: a hit shows the marker, damage from a monster the arc, and none
 	// of it changes the game; outside '98 nothing is shown ------------------------------------------
 	{
-		struct FFeel { int32 Phase = 0, At = 0; bool bMarker = false, bArc = false; int32 HealthBefore = 0, MonsterHealth = 0; TWeakObjectPtr<ADoomMonster> Target; };
+		struct FFeel { int32 Phase = 0, At = 0; bool bMarker = false, bArc = false; float Punch = 0.f; float FovAtRest = 0.f; int32 HealthBefore = 0, MonsterHealth = 0; TWeakObjectPtr<ADoomMonster> Target; };
 		TSharedRef<FFeel> F = MakeShared<FFeel>();
 		Run->Steps.Add({ TEXT("feel"),
 			[W, F, GoHome](FString& Msg)
@@ -656,15 +656,32 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 				if (F->Phase == 2 && Tics - F->At >= 2)
 				{
 					F->bArc = Doom98::FeelShown(*P).bDamageArc;
+					// then a shot: the pistol in hand, the trigger held until the view has punched (or a second has gone)
+					P->Inv().Health = 100;
+					P->Inv().Weapons[(int32)EDoomWeapon::Pistol] = true;
+					P->Inv().Ammo[(int32)EDoomAmmo::Bullets] = FMath::Max(P->Inv().Ammo[(int32)EDoomAmmo::Bullets], 20);
+					F->FovAtRest = Doom98::FeelShown(*P).FovPunch;
+					P->bFireHeld = true;
+					F->Phase = 3;
+					F->At = Tics;
+					return EStep::Running;
+				}
+				if (F->Phase == 3)
+				{
+					F->Punch = FMath::Max(F->Punch, Doom98::FeelShown(*P).FovPunch);
+					if (F->Punch <= 0.f && Tics - F->At < 35)
+					{
+						return EStep::Running;
+					}
+					P->bFireHeld = false;
 					const bool bOn = Doom98::FeelOn(W);
 					const bool bHurtAsDoom = !F->Target.IsValid() || F->Target->IsDead() || F->Target->GetHealth() == F->MonsterHealth - 1;
 					const bool bPunches = Doom98::FovPunchFor((int32)EDoomWeapon::SuperShotgun) > Doom98::FovPunchFor((int32)EDoomWeapon::Pistol)
 						&& Doom98::FovPunchFor((int32)EDoomWeapon::Fist) == 0.f;
-					Msg = FString::Printf(TEXT("feedback %s: hit marker %d, damage arc %d, the monster lost 1 health as in Doom: %d, the player lost %d"),
-						bOn ? TEXT("on") : TEXT("off (not '98)"), F->bMarker, F->bArc, bHurtAsDoom, F->HealthBefore - P->Inv().Health);
-					P->Inv().Health = 100;
-					// on: both show; off: neither
-					return F->bMarker == bOn && F->bArc == bOn && bHurtAsDoom && bPunches ? EStep::Pass : EStep::Fail;
+					Msg = FString::Printf(TEXT("feedback %s: hit marker %d, damage arc %d, a shot punched the view by %.2f degrees (%.2f at rest), the monster lost 1 health as in Doom: %d"),
+						bOn ? TEXT("on") : TEXT("off (not '98)"), F->bMarker, F->bArc, F->Punch, F->FovAtRest, bHurtAsDoom);
+					// on: all three show; off: none; and at rest the view is the setting's own
+					return F->bMarker == bOn && F->bArc == bOn && (F->Punch > 0.f) == bOn && F->FovAtRest == 0.f && bHurtAsDoom && bPunches ? EStep::Pass : EStep::Fail;
 				}
 				return Tics > 70 ? EStep::Fail : EStep::Running;
 			} });

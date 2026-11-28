@@ -230,6 +230,30 @@ Off outside '98's look, with `bDoom98Feel` off (`UDoomSettings`) and with `-nofe
 is happening nothing is drawn and the field of view is the setting's own, so the screenshot tests
 see no difference.
 
+## The maps, measured
+
+What '98 does to a map, counted on 28 November 2026 (`-warp=<map> -r98`, the log's `'98 detail`
+and `'98 light` lines; `python Tools/Art98/role_coverage.py <wad>` for the surfaces):
+
+| Map | Built detail pieces | Triangles added | Light sheet | Lights baked |
+|---|---|---|---|---|
+| E1M1 | 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step nosings, 6 holo panels, 2 signs, 30 railings | 10,690 | 252 x 217 | 1,764 |
+| E1M3 | 523 baseboards, 262 cornices, 39 struts, 39 door frames, 200 nosings, 7 signs, 44 railings | 14,716 | 255 x 218 | 1,169 |
+| E2M2 | 115 baseboards, 48 cornices, 2 struts, 14 door frames, 114 nosings, 7 holo panels, 4 signs, 19 railings | 4,778 | 121 x 146 | 884 |
+| E3M1 | 20 baseboards, 2 struts, 2 door frames, 117 nosings, 1 holo panel, 134 railings | 15,708 | 313 x 225 | 637 |
+| MAP01 | 180 baseboards, 65 cornices, 7 struts, 12 door frames, 157 nosings, 2 signs, 95 railings | 13,416 | 156 x 217 | 838 |
+| MAP12 | 1,187 baseboards, 456 cornices, 47 struts, 119 door frames, 639 nosings, 11 holo panels, 3 signs, 254 railings | 51,428 | 485 x 289 | 1,092 |
+
+Surfaces: in both Freedoom WADs every flat and 99% of wall uses are drawn as built panels by
+role; the walls left are the sky's own names (`SKY1` 66 uses in Freedoom 1; `SKY1` 109, `SKY2` 3
+and `SKY4` 2 in Freedoom 2), and the sky itself is the engine's in '98. Nothing is made by hand
+per map: the same pass runs on any WAD's maps, and `-look98` / '98 LIT puts the same surfaces
+under Lumen in the modern renderer.
+
+| The same place on E1M1: classic, and '98 |
+|---|
+| ![Classic and '98](screenshot-e1m1-classic-vs-98.png) |
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
