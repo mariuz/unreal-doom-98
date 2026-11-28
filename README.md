@@ -207,7 +207,7 @@ without saved tiles are baked when they load.
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
-| `-modern -look98` | '98's whole look in the modern renderer: the built panels as lit materials under Lumen, with the detail, models and HUD |
+| `-modern -look98` | '98 LIT (also Options > Renderer): '98's whole look in the modern renderer, the built panels as lit materials under Lumen, with the detail, models and HUD |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
 | `-nomips` | debug: no texture mip chain |
@@ -971,10 +971,16 @@ look; doors (ribbed steel), crates and rock gained built surfaces, raising the r
 of wall uses and 87% of flat uses; '98 runs FXAA at full resolution; and the scripted play-through
 passes in '98 on E1M1 and MAP01.
 
+M11 (`feature/r98-modern-4`): liquids (ripples in their colour), computer walls (consoles with
+blinking screens) and light textures (panels of light strips) are built surfaces too, roles 8 to 10
+with a `Tint98` colour on the material instance: 88% of wall uses and 98% of flat uses over
+Freedoom's maps. Options > Renderer has a fourth choice, '98 LIT, the modern renderer with the
+whole look.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The modern look, the rest**: the lit mode (`-modern -look98`) as '98's default once it has
-   been played and measured on more than a 2 GB card; signs for doors under low ceilings.
+1. **The modern look, the rest**: signs for doors under low ceilings; built surfaces for hell's
+   own textures; '98 LIT measured on more than a 2 GB card.
 2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).

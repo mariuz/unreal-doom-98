@@ -230,16 +230,52 @@ EDoom98Role Doom98::RoleOf(FName WallTexture)
 	return EDoom98Role::None;
 }
 
+FLinearColor Doom98::SurfaceTintOf(FName Texture, bool bFlat)
+{
+	using namespace Doom98DetailImpl;
+	const FString N = Texture.ToString().ToUpper();
+	if (StartsWithAny(N, { TEXT("NUKAGE"), TEXT("SFALL") })) return FLinearColor(0.1f, 0.5f, 0.07f);
+	if (StartsWithAny(N, { TEXT("FWATER"), TEXT("SWATER"), TEXT("WFALL") })) return FLinearColor(0.06f, 0.2f, 0.5f);
+	if (StartsWithAny(N, { TEXT("BLOOD"), TEXT("BFALL") })) return FLinearColor(0.4f, 0.02f, 0.015f);
+	if (StartsWithAny(N, { TEXT("LAVA") })) return FLinearColor(0.85f, 0.25f, 0.03f);
+	if (StartsWithAny(N, { TEXT("SLIME") })) return FLinearColor(0.16f, 0.15f, 0.05f);
+	FLinearColor Glow = FLinearColor::White;
+	float Radius = 0;
+	if (PictureLight(Texture, bFlat, Glow, Radius))
+	{
+		const float Peak = FMath::Max3(Glow.R, Glow.G, Glow.B);
+		return Peak > 0.f ? Glow / Peak : FLinearColor::White; // the light's hue, at full strength
+	}
+	return FLinearColor::White;
+}
+
 int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 {
 	using namespace Doom98DetailImpl;
+	const FString N = Texture.ToString().ToUpper();
+	// what glows or flows has a surface of its own: liquids, consoles, light panels (fire stays the WAD's)
+	// (of the SLIME flats only 01 to 08 are slime; the rest are metal and rock floors)
+	if (StartsWithAny(N, { TEXT("NUKAGE"), TEXT("FWATER"), TEXT("SWATER"), TEXT("BLOOD"), TEXT("LAVA"), TEXT("SLIME0"), TEXT("SFALL"), TEXT("BFALL"), TEXT("WFALL") })
+		&& !StartsWithAny(N, { TEXT("SLIME09") }))
+	{
+		return 8;
+	}
+	if (N.StartsWith(TEXT("COMP")))
+	{
+		return 9;
+	}
+	if (bFlat ? (StartsWithAny(N, { TEXT("TLITE"), TEXT("GRNLITE") }) || N == TEXT("CEIL1_2") || N == TEXT("CEIL1_3") || N == TEXT("FLAT2") || N == TEXT("FLAT17")
+			|| N == TEXT("FLAT22") || N == TEXT("FLOOR1_7"))
+		: StartsWithAny(N, { TEXT("LITE"), TEXT("TEKLITE"), TEXT("AQLITE") }))
+	{
+		return 10;
+	}
 	FLinearColor Glow;
 	float Radius = 0;
 	if (PictureLight(Texture, bFlat, Glow, Radius))
 	{
-		return 0; // a light keeps its own picture
+		return 0; // any other light (fire) keeps its own picture
 	}
-	const FString N = Texture.ToString().ToUpper();
 	if (bFlat)
 	{
 		if (StartsWithAny(N, { TEXT("RROCK"), TEXT("GRNROCK"), TEXT("ROCK") }))
@@ -250,7 +286,7 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 		{
 			return (int32)EDoom98Role::Wood; // a crate's lid: padded, like its sides
 		}
-		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR") }) ? 5 : 0;
+		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR"), TEXT("SLIME") }) ? 5 : 0;
 	}
 	// steel the detailing pass leaves alone: door edges, step risers, lift sides, girders
 	if (StartsWithAny(N, { TEXT("DOORSTOP"), TEXT("DOORTRAK"), TEXT("STEP"), TEXT("PLAT"), TEXT("EGSUPRT") }))

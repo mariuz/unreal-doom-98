@@ -228,6 +228,10 @@ void UDoomWorld::SetModern(bool b)
 			RefreshRestoredLevel();
 			Flow().Phase = Phase;
 		}
+		if (Level)
+		{
+			Level->SetDetail98(IsLook98()); // the modern renderer with '98's look has its detail too
+		}
 	}
 }
 

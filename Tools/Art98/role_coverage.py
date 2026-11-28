@@ -15,10 +15,16 @@ TECH = ('STARTAN', 'STARG', 'STARBR', 'BROWN', 'TEKWALL', 'TEKGREN', 'TEKBRON', 
 METAL = ('METAL', 'SUPPORT', 'SHAWN', 'PIPE', 'AQTRIM', 'AQSUPP', 'AQRUST', 'DOORSTOP', 'DOORTRAK')
 MASONRY = ('BRICK', 'BIGBRIK', 'STONE', 'BSTONE', 'CEMENT', 'GSTONE', 'MARBLE', 'MARBGRAY', 'AQCONC', 'A-CONC', 'ASHWALL', 'ZIMMER')
 WOOD = ('WOOD', 'PANEL', 'PANBORD', 'PANCASE', 'PANBOOK')
-FLATS = ('FLOOR', 'FLAT', 'CEIL', 'MFLR', 'CONS', 'DEM1', 'STEP', 'AQF', 'SFLR')
+FLATS = ('FLOOR', 'FLAT', 'CEIL', 'MFLR', 'CONS', 'DEM1', 'STEP', 'AQF', 'SFLR', 'SLIME')
 
 
 def role(name, flat):
+    if name.startswith(('NUKAGE', 'FWATER', 'SWATER', 'BLOOD', 'LAVA', 'SLIME0', 'SFALL', 'BFALL', 'WFALL')) and not name.startswith('SLIME09'):
+        return 8
+    if name.startswith('COMP'):
+        return 9
+    if (name.startswith(('TLITE', 'GRNLITE')) or name in LIGHT_FLATS_WHOLE) if flat else name.startswith(('LITE', 'TEKLITE', 'AQLITE')):
+        return 10
     if flat:
         if name in LIGHT_FLATS_WHOLE or name.startswith(LIGHT_FLATS):
             return 0

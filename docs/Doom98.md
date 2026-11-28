@@ -84,11 +84,18 @@ And M9 finished that list:
   and cracks drawn from its place in the map (role 7).
 * **Smooth edges**: '98 at the window's own resolution runs FXAA; classic and `-retro98` keep
   their sharp pixels.
+* **What glows or flows is built too** (M11): a liquid is slow ripples in its own colour (role 8;
+  nukage, water, blood, lava, slime; it falls down a wall), a computer wall is a console of dark
+  casing with typed, blinking screens (role 9), a light texture or flat is a panel of light strips
+  in the light's own colour (role 10). `Tint98` on the material instance carries the colour, and
+  these three add light of their own on top of Doom's.
 * **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role. Over
-  Freedoom's 68 maps it is 80% of the wall uses and 87% of the flat uses. What keeps its own picture
-  is what has to be recognised or glows by itself: computers, lights, switches, liquids, teleporter
-  pads, key-coloured door frames, the sky, and hell's skin and marble. E1M2, E1M3 and MAP01 were
+  Freedoom's 68 maps it is 88% of the wall uses and 98% of the flat uses. What keeps the WAD's
+  picture is what has to be recognised as itself: switches, key-coloured door frames, exit signs,
+  teleporter pads, grates, the sky, fire, and hell's flesh and faces. E1M2, E1M3 and MAP01 were
   looked at as well as E1M1.
+* **A renderer of its own in the menu**: Options > Renderer goes CLASSIC, MODERN, '98, '98 LIT;
+  '98 LIT is the modern renderer with the whole look (the same as `-modern -look98`).
 * **Played by the script**: `-playtest -r98` (the scripted play-through of doors, lifts, weapons,
   monsters, saves and menus) was run on E1M1 and on Freedoom 2's MAP01 with all of this on: 28
   steps passed on E1M1 (one skipped: the map has no teleporter) and 27 on MAP01 (two skipped),
@@ -344,7 +351,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     against every map.
 11. **M10** (done): '98's whole look in the lit mode, door, crate and rock surfaces, FXAA, the
     scripted play-through in '98.
-12. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+12. **M11** (done): liquids, consoles and light panels as built surfaces; '98 LIT in the menu.
+13. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

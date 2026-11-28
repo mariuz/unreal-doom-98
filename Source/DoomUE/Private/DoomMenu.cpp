@@ -139,7 +139,7 @@ TArray<FMenuRow> FDoomMenu::Rows(UDoomWorld& W) const
 		R.Add(Sens);
 		R.Add({ EKind::Gap });
 		R.Add({ EKind::Action, TEXT("M_SVOL"), LOCTEXT("SoundVolume", "SOUND VOLUME").ToString() });
-		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("Renderer", "RENDERER: {0}"), W.IsDoom98() ? LOCTEXT("Doom98", "'98") : W.IsModern() ? LOCTEXT("Modern", "MODERN") : LOCTEXT("Classic", "CLASSIC")).ToString() });
+		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("Renderer", "RENDERER: {0}"), W.IsDoom98() ? LOCTEXT("Doom98", "'98") : W.IsLook98Lit() ? LOCTEXT("Doom98Lit", "'98 LIT") : W.IsModern() ? LOCTEXT("Modern", "MODERN") : LOCTEXT("Classic", "CLASSIC")).ToString() });
 		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("FieldOfView", "FIELD OF VIEW: {0}"), FMath::RoundToInt(S->FieldOfView)).ToString() });
 		const TArray<FString>& Maps = W.GetWad()->MapNames();
 		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("WarpTo", "WARP TO: < {0} >"), FText::FromString(Maps.IsValidIndex(WarpIndex) ? Maps[WarpIndex] : FString(TEXT("-")))).ToString() });
@@ -432,20 +432,22 @@ void FDoomMenu::Adjust(UDoomWorld& W, int32 Dir)
 		case EOptionsRow::Sensitivity: S->MouseSensitivity = SensitivityFor(FMath::Clamp(R[Item].Value + Dir, 0, 9)); break;
 		case EOptionsRow::Renderer:
 		{
-			// CLASSIC, MODERN (where it runs), '98 and round again
-			int32 Now = W.IsDoom98() ? 2 : W.IsModern() ? 1 : 0;
-			const int32 Step = Dir < 0 ? 2 : 1;
+			// CLASSIC, MODERN (where it runs), '98, '98 LIT (the modern renderer with '98's look) and round again
+			int32 Now = W.IsDoom98() ? 2 : W.IsLook98Lit() ? 3 : W.IsModern() ? 1 : 0;
+			const int32 Step = Dir < 0 ? 3 : 1;
 			do
 			{
-				Now = (Now + Step) % 3;
-			} while (Now == 1 && !UDoomWorld::CanUseModern());
+				Now = (Now + Step) % 4;
+			} while ((Now == 1 || Now == 3) && !UDoomWorld::CanUseModern());
+			S->bDoom98LitLook = Now == 3; // before the map is rebuilt: its detail and materials ask
 			if (Now == 2)
 			{
 				W.SetDoom98(true);
 			}
 			else
 			{
-				W.SetModern(Now == 1);
+				W.SetModern(false); // MODERN and '98 LIT differ in what is built: through classic, so the map is rebuilt
+				W.SetModern(Now == 1 || Now == 3);
 			}
 			S->bModernRenderer = W.IsModern();
 			S->bDoom98Renderer = W.IsDoom98();

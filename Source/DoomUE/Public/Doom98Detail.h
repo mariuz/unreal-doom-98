@@ -43,9 +43,11 @@ namespace Doom98
 	 * How '98 draws a surface (the classic world material's Role98): 0 with the WAD's own picture
 	 * (switches, doors, computers, lights, liquids, sky, anything unknown), 1 to 4 the wall roles as
 	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates, 6 a door as ribbed
-	 * steel, 7 rock.
+	 * steel, 7 rock, 8 a liquid, 9 a console of screens, 10 a light panel.
 	 */
 	DOOMUE_API int32 SurfaceRoleOf(FName Texture, bool bFlat);
+	/** The colour of a liquid (role 8) or of a light panel's light (role 10); white for the rest. */
+	DOOMUE_API FLinearColor SurfaceTintOf(FName Texture, bool bFlat);
 
 	/** The detail's own sections, beside the level's "W:<texture>" ones: signs (M_Doom98Sign, one row
 	 *  of the sign atlas a quad) and holographic panels (M_Doom98Holo). */

@@ -427,6 +427,7 @@ UMaterialInterface* ADoomLevel::MaterialForKey(FName Key)
 		MID->SetScalarParameterValue(TEXT("SectorLightRows"), SectorLightRows);
 		MID->SetTextureParameterValue(TEXT("Lightmap98"), Light98Tex);
 		MID->SetScalarParameterValue(TEXT("Role98"), Doom98::SurfaceRoleOf(TexName, bFlat));
+		MID->SetVectorParameterValue(TEXT("Tint98"), Doom98::SurfaceTintOf(TexName, bFlat));
 	}
 	Materials.Add(Key, MID);
 	return MID;
