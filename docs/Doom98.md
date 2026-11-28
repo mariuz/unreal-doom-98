@@ -185,6 +185,28 @@ The owner looked at the result on 2026-11-28 and accepted it as the look asked f
   before an `-autotest` picture. `make_art.py -- --rig-only [--preview]` exports the rig alone
   (and renders `Saved/facerig.png`); `-run=DoomContent -models98 -only98=FaceRig` imports it alone.
 
+## M16: things as models
+
+The last of Doom's sprites a player looks at all the time were what lies about the maps. In '98
+the common ones are meshes now (`UDoom98ThingModel`, `Doom98ThingModel.h`):
+
+* **What**: the barrel; stimpack, medikit, health and armour bonuses, both armours, soulsphere,
+  megasphere, berserk; every kind of ammunition and its box, the backpack; the six keys; the seven
+  weapons as pickups; the floor lamp, both tech lamps and the tech column. 36 models, from one
+  table (`PROPS` in `make_models.py`) of small builders (`prop_barrel`, `prop_gun(barrels=2)`,
+  `prop_card(colour, glow)`...). `-- --props` builds them alone, `-- --props --only Barrel,Clip`
+  just those.
+* **How**: each is a one-bone model with one still action, so it goes through the same export,
+  baked texture and import as a monster, and uses the same material (`M_Doom98Skin`): lit by the
+  light sheet where it stands (looked up every twelfth frame), its glowing faces (a vial, a card's
+  stripe, a lamp's head) shining regardless. `HeightFor` gives each model its height in map units;
+  the mesh is scaled to it, so the models are all built about a metre tall.
+* **Pickups turn and bob**, by Doom's tics: a stopped clock holds them, and each starts its turn
+  by where it is on the map, so a row of them doesn't turn in step.
+* **Doom's thing is untouched.** A taken pickup's actor is destroyed and its model with it; a
+  burst barrel gets its sprite back for the explosion. Things without a model (gore, torches,
+  trees, the hanging bodies) keep their sprites, as do all of them outside '98 and with `-nomodels`.
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -198,6 +220,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
+| Things | sprites | sprites | models for pickups, the barrel and lamps (36); sprites for gore, torches and the rest |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
 ## The pieces
@@ -439,7 +462,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     sculpted as one smooth head; models for the rest of the monsters.
 16. **M15** (done, the owner's asks): the corner face as a live, rigged head with blood drawn on as
     an effect; darker monsters; corpses that burn away.
-17. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+17. **M16** (done): models for the things: pickups, the barrel, lamps (36 of them).
+18. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

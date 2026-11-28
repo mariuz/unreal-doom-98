@@ -1019,6 +1019,15 @@ lies for a moment, burns to embers, sinks into the floor and is gone.
 |---|---|
 | ![The live face](docs/screenshot-98-faces.png) | ![A corpse burning away](docs/screenshot-98-burn.png) |
 
+M16 (`feature/r98-m16`): the things lying about the maps are models in '98 too: the barrel, the
+health and armour pickups, ammunition, keys, the weapons as pickups and the lamps, 36 of them from
+one table in `make_models.py`. Pickups turn and bob by Doom's clock; a burst barrel still explodes
+as Doom's sprite.
+
+| The props, in Blender | Barrels and a dropped shotgun on E1M1 |
+|---|---|
+| ![The props](docs/screenshot-98-props.png) | ![Props on E1M1](docs/screenshot-e1m1-98-props.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1036,7 +1045,8 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: a better head for the corner face (hair, ears and brows are still simple
+6. **Models, the rest**: the things still drawn as sprites (gore, torches, trees, pillars, the
+   remaining power-ups), the monsters' projectiles and the explosions; a better head for the corner face (hair, ears and brows are still simple
    shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.

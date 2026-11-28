@@ -53,6 +53,8 @@ public:
 	AActor* GetLastAttacker() const { return LastAttacker.Get(); }
 	UDoomSpriteComponent* GetSprite() const { return Sprite; }
 	UPointLightComponent* GetLight() const { return Light; }
+	UCapsuleComponent* GetCapsule() const { return Capsule; }
+	UDoomWorld* GetDoomWorld() const { return DoomWorld; }
 
 protected:
 	friend class ADoomGameMode; // the scripted test runs (-playtest)

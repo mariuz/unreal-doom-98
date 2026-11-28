@@ -983,11 +983,323 @@ BESTIARY = {
     'SpiderMastermind': walker(body_w=1.4, height=1.0, shell=(0.2, 0.21, 0.24), brain=(0.66, 0.4, 0.42), eye=(1.0, 0.2, 0.1), gun='chaingun'),
 }
 
-make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
-     (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
-make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
-make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
-for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
-    only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-    if only is None or monster in only:
-        make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT, grim=True)
+# ==================================================================================== the props ====
+# The things that aren't monsters (Doom98ThingModel.h): pickups, the barrel, lamps. One bone and one
+# still action each, so they go through the same export and import as everything else; the game
+# turns and bobs the pickups itself, by Doom's tics. Each is built about a metre tall, standing on
+# the origin: the game scales a prop to the height its table gives, so only the proportions matter.
+PROP_BONES = {'root': ((0, 0, 0), (0, 0, 0.2), None)}
+PROP_CAM = ((-2.4, -3.6, 1.7), (0, 0, 0.5), None)
+R = 'root'
+RED = (0.5, 0.03, 0.03)
+BLUE = (0.05, 0.15, 0.6)
+YELLOW = (0.7, 0.5, 0.03)
+WHITE = (0.8, 0.8, 0.78)
+OLIVE = (0.22, 0.26, 0.12)
+BRASS = (0.6, 0.42, 0.12)
+TAN = (0.5, 0.38, 0.22)
+GLOW_GREEN = (0.3, 1.0, 0.25)
+GLOW_BLUE = (0.25, 0.6, 1.0)
+GLOW_RED = (1.0, 0.15, 0.08)
+GLOW_YELLOW = (1.0, 0.8, 0.15)
+GLOW_WHITE = (1.0, 0.97, 0.85)
+
+
+def cyl(p0, p1, r0, r1, color, sides=12, glow=False, smooth=True):
+    """A round or tapered column from p0 to p1; glow: it shines whatever the room's light."""
+    p0, p1 = Vector(p0), Vector(p1)
+    axis = p1 - p0
+    bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r0, radius2=r1, depth=axis.length, location=(p0 + p1) / 2)
+    obj = bpy.context.active_object
+    obj.rotation_mode = 'QUATERNION'
+    obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(axis.normalized())
+    return finish(obj, color, R, smooth=smooth, glow=glow)
+
+
+def glow_ball(center, scale, color):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=center)
+    obj = bpy.context.active_object
+    obj.scale = scale
+    return finish(obj, color, R, smooth=True, glow=True)
+
+
+def cross(center, size, color, facing='top'):
+    """A medical cross lying on a top face or standing on a front one."""
+    cx, cy, cz = center
+    if facing == 'top':
+        box(center, (size, size * 0.3, 0.02), color, R)
+        box(center, (size * 0.3, size, 0.02), color, R)
+    else:
+        box(center, (size, 0.02, size * 0.3), color, R)
+        box(center, (size * 0.3, 0.02, size), color, R)
+
+
+def prop_barrel():
+    cyl((0, 0, 0), (0, 0, 1.0), 0.36, 0.36, (0.13, 0.14, 0.15), sides=14)
+    for z in (0.06, 0.5, 0.94):
+        cyl((0, 0, z - 0.04), (0, 0, z + 0.04), 0.385, 0.385, STEEL_LIGHT, sides=14)
+    cyl((0, 0, 0.995), (0, 0, 1.02), 0.3, 0.3, GLOW_GREEN, sides=14, glow=True)        # what is in it
+    box((0, -0.37, 0.72), (0.3, 0.03, 0.22), YELLOW, R)                                    # a hazard plate
+    box((0, -0.385, 0.72), (0.2, 0.02, 0.05), BORE, R)
+    box((0, -0.385, 0.72), (0.05, 0.02, 0.16), BORE, R)
+
+
+def prop_stimpack():
+    box((0, 0, 0.3), (0.7, 0.5, 0.6), WHITE, R)
+    box((0, 0, 0.62), (0.74, 0.54, 0.06), (0.6, 0.6, 0.6), R)
+    cross((0, 0, 0.66), 0.36, RED)
+    cross((0, -0.26, 0.3), 0.3, RED, facing='front')
+
+
+def prop_medikit():
+    box((0, 0, 0.32), (1.1, 0.7, 0.64), WHITE, R)
+    box((0, 0, 0.66), (1.14, 0.74, 0.06), (0.6, 0.6, 0.6), R)
+    cross((0, 0, 0.7), 0.5, RED)
+    cross((0, -0.36, 0.32), 0.4, RED, facing='front')
+    for sx in (-1, 1):
+        box((sx * 0.2, 0, 0.78), (0.05, 0.08, 0.16), STEEL, R)                             # the handle
+    box((0, 0, 0.86), (0.45, 0.08, 0.05), STEEL, R)
+    for sx in (-1, 1):
+        box((sx * 0.4, -0.36, 0.5), (0.1, 0.03, 0.12), STEEL_LIGHT, R)                     # clasps
+
+
+def prop_health_bonus():
+    cyl((0, 0, 0), (0, 0, 0.08), 0.22, 0.22, STEEL, sides=10)
+    cyl((0, 0, 0.08), (0, 0, 0.7), 0.17, 0.17, GLOW_BLUE, sides=10, glow=True)
+    cyl((0, 0, 0.7), (0, 0, 0.82), 0.19, 0.1, STEEL_LIGHT, sides=10)
+    cyl((0, 0, 0.82), (0, 0, 1.0), 0.07, 0.07, STEEL, sides=8)
+    for a in (0, 120, 240):                                                                # a cage round the vial
+        x, y = 0.19 * math.cos(math.radians(a)), 0.19 * math.sin(math.radians(a))
+        box((x, y, 0.4), (0.03, 0.03, 0.66), STEEL_LIGHT, R)
+
+
+def prop_armor_bonus():
+    ball((0, 0, 0.5), (0.48, 0.52, 0.5), GREEN, R)
+    box((0, 0, 0.16), (1.0, 1.1, 0.34), GREEN_DARK, R, taper=0.9)
+    glow_box((0, -0.45, 0.45), (0.6, 0.14, 0.14), GLOW_GREEN, R)   # the visor
+    box((0, 0.05, 0.98), (0.1, 0.7, 0.08), GREEN_DARK, R)                                   # a ridge over the crown
+
+
+def prop_armor(color, dark, glow):
+    def build():
+        box((0, 0, 0.5), (0.9, 0.42, 0.9), color, R, taper=1.15)                           # the chest
+        box((0, -0.2, 0.62), (0.7, 0.1, 0.4), dark, R)                                     # a plate on it
+        glow_box((0, -0.26, 0.62), (0.34, 0.03, 0.08), glow, R)
+        for sx in (-1, 1):
+            box((sx * 0.6, 0, 0.88), (0.36, 0.5, 0.2), dark, R, rot=(0, math.radians(-sx * 18), 0))   # shoulders
+            box((sx * 0.3, -0.22, 0.2), (0.24, 0.06, 0.3), dark, R)                        # the belly's plates
+        box((0, 0, 0.03), (0.8, 0.4, 0.06), STEEL, R)                                      # a stand's foot
+        cyl((0, 0, 0.98), (0, 0, 1.06), 0.2, 0.17, STEEL, sides=10)                         # the collar
+    return build
+
+
+def prop_clip():
+    box((0, 0, 0.45), (0.3, 0.5, 0.9), STEEL, R, rot=(math.radians(8), 0, 0))
+    box((0, -0.05, 0.93), (0.24, 0.4, 0.08), BRASS, R)
+    for z in (0.25, 0.5):
+        box((0, 0, z), (0.32, 0.52, 0.04), STEEL_LIGHT, R, rot=(math.radians(8), 0, 0))
+
+
+def prop_bullet_box():
+    box((0, 0, 0.35), (1.0, 0.6, 0.7), OLIVE, R)
+    box((0, 0, 0.74), (1.04, 0.64, 0.1), GREEN_DARK, R)
+    box((0, -0.31, 0.38), (0.6, 0.02, 0.2), YELLOW, R)
+    box((0, 0, 0.84), (0.4, 0.06, 0.06), STEEL, R)
+    for sx in (-1, 1):
+        box((sx * 0.5, 0, 0.5), (0.04, 0.2, 0.2), STEEL, R)
+
+
+def prop_shells():
+    for i, x in enumerate((-0.33, -0.11, 0.11, 0.33)):
+        cyl((x, 0, 0), (x, 0, 0.22), 0.1, 0.1, BRASS, sides=8)
+        cyl((x, 0, 0.22), (x, 0, 0.85), 0.095, 0.095, RED, sides=8)
+
+
+def prop_shell_box():
+    box((0, 0, 0.3), (1.0, 0.6, 0.6), TAN, R)
+    box((0, -0.31, 0.3), (0.8, 0.02, 0.3), RED, R)
+    box((0, 0, 0.62), (1.02, 0.62, 0.05), (0.4, 0.3, 0.17), R)
+    for x in (-0.3, 0, 0.3):
+        cyl((x, 0, 0.6), (x, 0, 0.74), 0.09, 0.09, BRASS, sides=8)
+
+
+def rocket_at(x, y, z0, length, r):
+    cyl((x, y, z0), (x, y, z0 + length * 0.72), r, r, (0.5, 0.5, 0.48), sides=8)
+    cyl((x, y, z0 + length * 0.72), (x, y, z0 + length), r, 0.01, RED, sides=8)
+    cyl((x, y, z0), (x, y, z0 + length * 0.1), r * 1.05, r * 1.05, STEEL, sides=8)
+    for a in (0, 90):
+        box((x, y, z0 + length * 0.1), (r * 3.2 if a == 0 else 0.02, 0.02 if a == 0 else r * 3.2, length * 0.2), STEEL, R)
+
+
+def prop_rocket():
+    rocket_at(0, 0, 0, 1.0, 0.12)
+
+
+def prop_rocket_box():
+    box((0, 0, 0.25), (1.0, 0.6, 0.5), (0.25, 0.2, 0.12), R)
+    for sx in (-1, 1):
+        box((sx * 0.5, 0, 0.25), (0.05, 0.64, 0.54), STEEL, R)
+    for x in (-0.28, 0, 0.28):
+        rocket_at(x, 0, 0.3, 0.6, 0.09)
+
+
+def prop_cell(big):
+    def build():
+        w = 0.9 if big else 0.5
+        box((0, 0, 0.4), (w, 0.5, 0.8), STEEL, R)
+        box((0, 0, 0.84), (w * 0.9, 0.44, 0.08), STEEL_LIGHT, R)
+        for x in ((-0.22, 0.22) if big else (0,)):
+            glow_box((x, -0.26, 0.42), (0.22, 0.03, 0.56), GLOW_GREEN, R)
+            cyl((x, 0, 0.88), (x, 0, 1.0), 0.08, 0.08, BRASS, sides=8)
+    return build
+
+
+def prop_backpack():
+    box((0, 0, 0.45), (0.8, 0.45, 0.9), OLIVE, R, taper=0.85)
+    box((0, -0.05, 0.9), (0.72, 0.5, 0.2), GREEN_DARK, R, taper=0.8)                        # the flap
+    box((0, -0.26, 0.3), (0.5, 0.12, 0.36), GREEN_DARK, R)                                  # a pocket
+    for sx in (-1, 1):
+        box((sx * 0.46, 0, 0.35), (0.14, 0.3, 0.44), GREEN_DARK, R)
+        box((sx * 0.2, -0.24, 0.72), (0.06, 0.03, 0.44), STRAP, R)
+        box((sx * 0.2, 0.24, 0.5), (0.08, 0.04, 0.8), STRAP, R)
+    box((0, -0.3, 0.76), (0.12, 0.03, 0.08), BRASS, R)
+
+
+def prop_card(color, glow):
+    def build():
+        box((0, 0, 0.5), (0.62, 0.06, 1.0), color, R)
+        glow_box((0, -0.04, 0.78), (0.44, 0.02, 0.14), glow, R)
+        glow_box((0, 0.04, 0.78), (0.44, 0.02, 0.14), glow, R)
+        box((0, -0.04, 0.4), (0.3, 0.02, 0.24), BRASS, R)                                   # the chip
+        box((0, -0.04, 0.12), (0.5, 0.02, 0.05), BORE, R)                                   # the stripe
+    return build
+
+
+def prop_skull(glow):
+    def build():
+        ball((0, 0, 0.6), (0.4, 0.44, 0.4), BONE_WHITE, R)
+        box((0, -0.12, 0.22), (0.42, 0.4, 0.3), BONE_WHITE, R, taper=0.8)                   # the jaw
+        for sx in (-1, 1):
+            glow_ball((sx * 0.15, -0.36, 0.6), (0.09, 0.06, 0.1), glow)
+        box((0, -0.4, 0.44), (0.07, 0.04, 0.1), BORE, R)
+        for x in (-0.12, -0.04, 0.04, 0.12):
+            box((x, -0.31, 0.24), (0.06, 0.03, 0.1), WHITE, R)
+        box((0, 0, 0.03), (0.3, 0.3, 0.06), STEEL, R)
+    return build
+
+
+def prop_gun(barrels=1, length=1.6, barrel_r=0.05, body=STEEL, grip=WOOD, stock=True, glow=None, drum=False, fat=1.0):
+    """A weapon lying on its side as a pickup: along X, raised a little on a rest."""
+    def build():
+        z = 0.55
+        box((-0.1, 0, z), (length * 0.4, 0.14 * fat, 0.26 * fat), body, R)                 # the receiver
+        for i in range(barrels):
+            y = (i - (barrels - 1) / 2) * barrel_r * 2.2
+            cyl((0.1, y, z + 0.04), (length * 0.55, y, z + 0.04), barrel_r, barrel_r, STEEL_LIGHT if barrels > 2 else STEEL, sides=8)
+            cyl((length * 0.55 - 0.02, y, z + 0.04), (length * 0.55 + 0.005, y, z + 0.04), barrel_r * 0.6, barrel_r * 0.6, BORE, sides=6)
+        if stock:
+            box((-length * 0.38, 0, z - 0.08), (length * 0.28, 0.1, 0.2), grip, R, rot=(0, math.radians(-10), 0))
+        box((-0.12, 0, z - 0.25), (0.12, 0.09, 0.3), grip, R, rot=(0, math.radians(15), 0))  # the grip
+        box((0.2, 0, z - 0.12), (0.34, 0.11, 0.1), grip, R)                                # the fore-end
+        if drum:
+            cyl((0.05, 0, z - 0.3), (0.05, 0, z - 0.1), 0.2, 0.2, STEEL, sides=10)
+        if glow:
+            glow_box((0.0, -0.075 * fat, z + 0.02), (length * 0.3, 0.02, 0.08 * fat), glow, R)
+            glow_box((0.0, 0.075 * fat, z + 0.02), (length * 0.3, 0.02, 0.08 * fat), glow, R)
+        for x in (-0.3, 0.3):                                                               # the rest it lies on
+            box((x, 0, 0.18), (0.06, 0.3, 0.36), STEEL, R)
+        box((0, 0, 0.02), (0.8, 0.34, 0.04), STEEL, R)
+    return build
+
+
+def prop_chainsaw():
+    z = 0.55
+    box((-0.3, 0, z), (0.6, 0.3, 0.4), (0.45, 0.2, 0.05), R)                               # the engine
+    box((0.4, 0, z), (0.9, 0.05, 0.2), STEEL_LIGHT, R)                                     # the bar
+    box((0.4, 0, z + 0.11), (0.9, 0.07, 0.03), BORE, R)
+    box((0.4, 0, z - 0.11), (0.9, 0.07, 0.03), BORE, R)
+    box((-0.3, 0, z + 0.3), (0.4, 0.06, 0.06), STEEL, R)
+    for x in (-0.48, -0.12):
+        box((x, 0, z + 0.25), (0.05, 0.06, 0.12), STEEL, R)
+    for x in (-0.3, 0.3):
+        box((x, 0, 0.18), (0.06, 0.3, 0.36), STEEL, R)
+    box((0, 0, 0.02), (0.8, 0.34, 0.04), STEEL, R)
+
+
+def prop_sphere(glow, ring):
+    def build():
+        glow_ball((0, 0, 0.5), (0.4, 0.4, 0.4), glow)
+        for rot in ((0, 0, 0), (math.radians(90), 0, 0), (0, math.radians(90), 0)):          # a cage of three hoops
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.46, minor_radius=0.035, major_segments=20, minor_segments=5, location=(0, 0, 0.5), rotation=rot)
+            finish(bpy.context.active_object, ring, R, smooth=True)
+    return build
+
+
+def prop_berserk():
+    box((0, 0, 0.32), (1.0, 0.7, 0.64), (0.06, 0.06, 0.07), R)
+    box((0, 0, 0.66), (1.04, 0.74, 0.06), STEEL, R)
+    cross((0, 0, 0.7), 0.5, GLOW_RED)
+    glow_box((0, -0.36, 0.32), (0.4, 0.02, 0.12), GLOW_RED, R)
+    glow_box((0, -0.36, 0.32), (0.12, 0.02, 0.4), GLOW_RED, R)
+
+
+def prop_lamp(height, head):
+    """A lamp on a pole, a metre tall whatever it stands for: the pole's share is what differs."""
+    def build():
+        cyl((0, 0, 0), (0, 0, 0.06), 0.2, 0.16, STEEL, sides=10)
+        cyl((0, 0, 0.06), (0, 0, height), 0.045, 0.045, STEEL_LIGHT, sides=8)
+        if head == 'ball':
+            glow_ball((0, 0, height + (1.0 - height) / 2), (0.16, 0.16, (1.0 - height) / 2), GLOW_WHITE)
+        else:
+            cyl((0, 0, height), (0, 0, 1.0), 0.11, 0.11, GLOW_WHITE if head == 'white' else GLOW_BLUE, sides=10, glow=True)
+            for z in (height, 0.98):
+                cyl((0, 0, z - 0.02), (0, 0, z + 0.02), 0.14, 0.14, STEEL, sides=10)
+    return build
+
+
+def prop_tech_column():
+    cyl((0, 0, 0), (0, 0, 1.0), 0.1, 0.1, STEEL, sides=10)
+    for z in (0.0, 0.94):
+        cyl((0, 0, z), (0, 0, z + 0.06), 0.14, 0.14, STEEL_LIGHT, sides=10)
+    for z in (0.25, 0.5, 0.75):
+        cyl((0, 0, z - 0.03), (0, 0, z + 0.03), 0.115, 0.115, GLOW_BLUE, sides=10, glow=True)
+
+
+def prop_animate(arm):
+    new_action(arm, 'Idle')
+    key(arm, 1)
+    key(arm, 2)
+    return {'Idle': 2}
+
+
+PROPS = {
+    'Barrel': prop_barrel,
+    'Stimpack': prop_stimpack, 'Medikit': prop_medikit, 'HealthBonus': prop_health_bonus, 'ArmorBonus': prop_armor_bonus,
+    'GreenArmor': prop_armor(GREEN, GREEN_DARK, GLOW_GREEN), 'BlueArmor': prop_armor((0.1, 0.2, 0.5), (0.06, 0.12, 0.32), GLOW_BLUE),
+    'Clip': prop_clip, 'BoxOfBullets': prop_bullet_box, 'Shells': prop_shells, 'BoxOfShells': prop_shell_box,
+    'Rocket': prop_rocket, 'BoxOfRockets': prop_rocket_box, 'Cell': prop_cell(False), 'CellPack': prop_cell(True), 'Backpack': prop_backpack,
+    'BlueCard': prop_card(BLUE, GLOW_BLUE), 'YellowCard': prop_card(YELLOW, GLOW_YELLOW), 'RedCard': prop_card(RED, GLOW_RED),
+    'BlueSkull': prop_skull(GLOW_BLUE), 'YellowSkull': prop_skull(GLOW_YELLOW), 'RedSkull': prop_skull(GLOW_RED),
+    'Shotgun': prop_gun(barrels=1, length=1.7, barrel_r=0.055), 'SuperShotgun': prop_gun(barrels=2, length=1.5, barrel_r=0.06),
+    'Chaingun': prop_gun(barrels=4, length=1.6, barrel_r=0.035, stock=False, grip=STEEL, drum=True, fat=1.3),
+    'RocketLauncher': prop_gun(barrels=1, length=1.7, barrel_r=0.13, stock=False, body=OLIVE, grip=STEEL, fat=1.5),
+    'PlasmaGun': prop_gun(barrels=1, length=1.4, barrel_r=0.09, stock=False, body=(0.3, 0.32, 0.36), grip=STEEL, glow=GLOW_BLUE, fat=1.6),
+    'BFG9000': prop_gun(barrels=1, length=1.6, barrel_r=0.17, stock=False, body=(0.34, 0.36, 0.38), grip=STEEL, glow=GLOW_GREEN, fat=2.0),
+    'Chainsaw': prop_chainsaw,
+    'Soulsphere': prop_sphere(GLOW_BLUE, STEEL_LIGHT), 'Megasphere': prop_sphere((1.0, 0.75, 0.45), BRASS), 'Berserk': prop_berserk,
+    'FloorLamp': prop_lamp(0.72, 'ball'), 'TallTechLamp': prop_lamp(0.78, 'white'), 'ShortTechLamp': prop_lamp(0.6, 'blue'),
+    'TechColumn': prop_tech_column,
+}
+
+only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+if '--props' not in sys.argv:
+    make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
+         (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
+    make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
+    make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
+    for monster, (monster_bones, monster_mesh, monster_animate) in BESTIARY.items():
+        if only is None or monster in only:
+            make(monster, monster_bones, monster_mesh, monster_animate, MONSTER_SHOTS if 'pelvis' in monster_bones else BONE_SHOTS, FRONT, grim=True)
+for prop, prop_mesh in PROPS.items():
+    if only is None or prop in only:
+        make(prop, PROP_BONES, prop_mesh, prop_animate, (('Idle', 1),), PROP_CAM)
