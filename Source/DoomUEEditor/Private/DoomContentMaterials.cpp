@@ -18,6 +18,7 @@
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVertexColor.h"
+#include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialExpressionComponentMask.h"
@@ -702,21 +703,27 @@ else if (doomLevel >= 0.0)
 	 * '98's view models (Doom98ViewModel.h): flat-shaded vertex colours times the "Light" vector the
 	 * component sets each frame (the light sheet under the player), and the invulnerability greys.
 	 */
-	UMaterial* BuildDoom98Model(UMaterialParameterCollection* MPC)
+	/** bSkin: M_Doom98Skin for the skeletal models (Doom98MonsterModel.h), whose faces turn as they
+	 *  animate: the shading comes from the surface's facing here, not from the vertex colours. The FBX import
+	 *  keeps the colours' display values, so they are taken to linear here. */
+	UMaterial* BuildDoom98Model(UMaterialParameterCollection* MPC, bool bSkin = false)
 	{
-		UMaterial* M = NewMaterial(TEXT("M_Doom98Model"));
+		UMaterial* M = NewMaterial(bSkin ? TEXT("M_Doom98Skin") : TEXT("M_Doom98Model"));
 		M->SetShadingModel(MSM_Unlit);
+		M->SetUsageByFlag(MATUSAGE_SkeletalMesh, bSkin);
 		M->BlendMode = BLEND_Opaque;
 		UMaterialExpressionVertexColor* VC = Expr<UMaterialExpressionVertexColor>(M, -600, 0);
 		UMaterialExpressionVectorParameter* Light = Expr<UMaterialExpressionVectorParameter>(M, -600, 200);
 		Light->ParameterName = TEXT("Light");
 		Light->DefaultValue = FLinearColor::White;
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
-		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), TEXT(
-			"float3 c = VC.rgb * Light.rgb;\n"
+		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
+			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 c = pow(VC.rgb, 2.2) * Light.rgb * (0.3 + 0.7 * facing * facing);\n")
+			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
-			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed") });
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
+		WireIndex(Expr<UMaterialExpressionVertexNormalWS>(M, -600, 520), 0, Out, TEXT("N"));
 		WireIndex(Light, 0, Out, TEXT("Light"));
 		Wire(Fixed, TEXT(""), Out, TEXT("Fixed"));
 		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
@@ -796,6 +803,7 @@ bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
 		BuildSpriteFuzz(MPC, ColorDefault),
 		BuildDoom98Post(),
 		BuildDoom98Model(MPC),
+		BuildDoom98Model(MPC, true),
 	};
 	bool bOk = true;
 	for (UMaterial* M : Mats)

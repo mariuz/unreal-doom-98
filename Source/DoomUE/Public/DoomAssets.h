@@ -30,6 +30,7 @@ namespace DoomAssets
 	inline const TCHAR* SpriteFuzzPath = TEXT("/Game/Doom/Materials/M_DoomSpriteFuzz.M_DoomSpriteFuzz");
 	inline const TCHAR* Doom98PostPath = TEXT("/Game/Doom/Materials/M_Doom98Post.M_Doom98Post");
 	inline const TCHAR* Doom98ModelPath = TEXT("/Game/Doom/Materials/M_Doom98Model.M_Doom98Model");
+	inline const TCHAR* Doom98SkinPath = TEXT("/Game/Doom/Materials/M_Doom98Skin.M_Doom98Skin");
 	// '98's front end: pictures rendered with Blender (Tools/Art98, -run=DoomContent -art98)
 	inline const TCHAR* Doom98FacesPath = TEXT("/Game/Doom/Materials/T_Doom98Faces.T_Doom98Faces");
 	inline const TCHAR* Doom98HeroPath = TEXT("/Game/Doom/Materials/T_Doom98Hero.T_Doom98Hero");
@@ -44,6 +45,8 @@ namespace DoomAssets
 	DOOMUE_API UMaterialInterface* Doom98PostMaterial();
 	/** '98's view models: vertex colours times the "Light" vector. */
 	DOOMUE_API UMaterialInterface* Doom98ModelMaterial();
+	/** '98's skeletal models: vertex colours shaded by the surface's facing, times "Light". */
+	DOOMUE_API UMaterialInterface* Doom98SkinMaterial();
 	/** '98's front end. Null when missing: the game then keeps Doom's own menu and status bar. */
 	DOOMUE_API UTexture2D* Doom98Faces();
 	DOOMUE_API UTexture2D* Doom98Hero();

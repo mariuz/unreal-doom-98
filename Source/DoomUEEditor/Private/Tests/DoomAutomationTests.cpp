@@ -30,6 +30,8 @@
 #include "DoomLevel.h"
 #include "Doom98ViewModel.h"
 #include "Doom98FrontEnd.h"
+#include "Doom98MonsterModel.h"
+#include "EngineUtils.h"
 #include "DoomAssets.h"
 #include "DoomTestCommon.h"
 #include "DoomUE.h"
@@ -521,6 +523,28 @@ namespace DoomTest
 				{
 					return false; // shown from the player's next frame
 				}
+				// the zombiemen are skeletal models, each shown from its own next frame
+				int32 Zombiemen = 0, WithModel = 0;
+				for (TActorIterator<ADoomMonster> It(PlayWorld()); It; ++It)
+				{
+					if (It->GetDef() && It->GetDef()->Name == TEXT("Zombieman"))
+					{
+						++Zombiemen;
+						const UDoom98MonsterModel* Body = It->FindComponentByClass<UDoom98MonsterModel>();
+						if (Body && !Body->IsShown())
+						{
+							return false;
+						}
+						if (Body && Body->NumActions() == 5 && !Body->GetPlaying().IsNone() && Body->GetSkeletalMeshAsset())
+						{
+							++WithModel;
+						}
+					}
+				}
+				Test->AddInfo(FString::Printf(TEXT("'98 monster models: %d of %d zombiemen"), WithModel, Zombiemen));
+				Test->TestTrue(TEXT("E1M1 has zombiemen"), Zombiemen > 0);
+				Test->TestEqual(TEXT("every zombieman is a model with its five animations, playing one"), WithModel, Zombiemen);
+				Test->TestFalse(TEXT("imps keep their sprites"), UDoom98MonsterModel::HasModel(TEXT("Imp")));
 				{
 					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %d triangles"), *Model->BuiltFor(), Model->NumTriangles()));
 					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));

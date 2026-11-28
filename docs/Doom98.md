@@ -18,6 +18,15 @@ concept is credited and linked; every asset here is made for this project or com
 this project's working name, not an official product, and the shipped game keeps showing the WAD's
 own title.
 
+## The direction since M6
+
+The owner's call while M5 was being made: use more of what Unreal has now (skeletal meshes and
+animation), make new, full models like Half-Life's, and don't hold the new work to the classic look.
+So from M6 on, a model is a rigged mesh with animation assets, made in Blender by a script in
+`Tools/Art98` and imported, not boxes built in C++ or Doom's sprites; and the 1998 limits of M1
+(480 rows, 16-bit colour, flat vertex colours) are a starting look, not a rule. Doom's rules still
+run the game.
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -30,7 +39,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | low-poly 3D view models (pistol and shotgun so far) |
-| Monsters | sprites | sprites | sprites first, low-poly meshes later |
+| Monsters | sprites | sprites | skeletal models with animations (the zombieman so far), sprites for the rest |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a rendered portrait |
 
 ## The pieces
@@ -155,8 +164,32 @@ are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 rep
     it never collides. Only its owner sees it.
   * The other weapons, and the weapon of a player with partial invisibility, stay psprites.
     `-nomodels` plays '98 with the psprites, to compare.
-* **Monsters** start as Doom's sprites, filtered bilinear to sit in the new light. Low-poly
-  monsters with vertex animation are the later step, one at a time, keyed by thing type.
+* **Monsters as skeletal models**, the zombieman first, done in M6 (`Doom98MonsterModel.h`).
+  * **Made, rigged and animated in Blender**, by script: `Tools/Art98/make_models.py` builds the
+    former human (636 triangles, vertex colours), a skeleton of 13 bones (root, pelvis, spine,
+    head, two-bone arms and legs, the rifle) and five actions keyed in code: Idle, Walk, Attack,
+    Pain and Death. It writes `Art/Doom98/Models/Zombieman.fbx`; `-- --preview <folder>` renders a
+    few poses to look at. `-run=DoomContent -models98` imports the FBX through Interchange into
+    `/Game/Doom/Models/Zombieman`: a skeletal mesh, its skeleton, a physics asset and an animation
+    sequence per action.
+
+    ```
+    "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --background --python Tools/Art98/make_models.py
+    UnrealEditor-Cmd DoomUE.uproject -run=DoomContent -models98
+    ```
+  * **Doom's monster code is untouched.** `UDoom98MonsterModel`, a skeletal mesh component, is
+    attached to each monster whose kind has a model. Each frame it reads the monster's state and
+    plays the matching sequence: Idle; Walk while chasing; Attack for a melee or missile attack;
+    Pain; Death while dying, held on its last pose for a corpse; Death backwards for an
+    arch-vile's resurrection. The monster's sprite is hidden while the model shows.
+  * It stands on the capsule's bottom, scaled to Doom's height for the thing, and turns with the
+    actor (Doom's angle). `M_Doom98Skin` shades the vertex colours by the surface's facing, so the
+    shading moves with the limbs, and by the light sheet where the monster stands.
+  * Sprites stay for every other monster, outside '98, with `-nomodels`, on network clients (a
+    client isn't told a monster's state), and when the model assets are missing.
+  * Not there yet: blending between animations (they switch), an animation blueprint, the walk's
+    speed matched to the ground covered (feet slide), hit reactions by direction, ragdolls from the
+    physics asset, gibs, and the other monsters.
 
 ### 5. The front end
 
@@ -212,7 +245,11 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    Doom's weapon frames.
 6. **M5, the front end** (done): the grunge menu and the portrait HUD, the portrait rendered with
    Blender.
-7. **M6, low-poly monsters**: the zombieman and imp first.
+7. **M6, monsters as skeletal models** (done for the zombieman): rigged and animated in Blender,
+   driven by the monster's state.
+8. **Next, in the new direction**: the other monsters; the weapons again as rigged models with
+   animation assets (M4's are boxes built in code); animation blueprints and blending; lit
+   materials and real lights where the classic pipeline's unlit ones hold the models back.
 
 ## Keeping up with DoomUE
 

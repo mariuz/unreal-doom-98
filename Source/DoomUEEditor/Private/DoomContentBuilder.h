@@ -30,6 +30,8 @@ namespace DoomContent
 	bool BuildInput(bool bOverwrite);
 	/** -art98: '98's front-end pictures (Art/Doom98, from Tools/Art98/make_art.py) as textures. */
 	bool BuildArt98();
+	/** -models98: '98's rigged models (Art/Doom98/Models, from Tools/Art98/make_models.py) as skeletal meshes and animations. */
+	bool BuildModels98();
 	/** The SMART monsters' blackboard, behavior tree and EQS queries in /Game/Doom/AI. */
 	bool BuildAI(bool bOverwrite);
 	/** Logs a Niagara system's lightweight emitters and their module properties (-dumpniagara=Path). */
