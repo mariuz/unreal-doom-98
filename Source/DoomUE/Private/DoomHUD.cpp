@@ -13,6 +13,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "DoomScreenPainter.h"
+#include "DoomLevel.h"
 #include "DoomPlayerController.h"
 
 #define LOCTEXT_NAMESPACE "DoomHUD"
@@ -205,6 +206,15 @@ void ADoomHUD::DrawWeapon(ADoomPlayer* P)
 		Light = 1.f;
 	}
 	FLinearColor Tint(Light, Light, Light, 1.f);
+	if (W->IsDoom98() && Light < 1.f && W->GetLevel() && W->GetLevel()->HasLight98())
+	{
+		// '98: the light sheet under the player's feet, with what the sector's light has changed by
+		const FVector Here = P->GetActorLocation();
+		const FLinearColor Sheet = W->GetLevel()->GetLight98().At(FVector2f(Here.X / Doom::Scale, -Here.Y / Doom::Scale));
+		const float Changed = Sec >= 0 ? (W->GetMap()->Sectors[Sec].Light - W->GetMap()->Sectors[Sec].OriginalLight) / 255.f : 0.f;
+		const float Base = FMath::Clamp(Sheet.A + Changed + P->GetView().ExtraLight * 0.12f + 0.1f, 0.1f, 1.f);
+		Tint = FLinearColor(FMath::Min(Base + Sheet.R, 1.f), FMath::Min(Base + Sheet.G, 1.f), FMath::Min(Base + Sheet.B, 1.f), 1.f);
+	}
 	if (P->GetView().Invisibility > 4 * 32 || (P->GetView().Invisibility & 8))
 	{
 		Tint = FLinearColor(0.05f, 0.05f, 0.05f, 0.45f);

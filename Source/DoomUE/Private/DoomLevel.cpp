@@ -18,6 +18,9 @@
 #include "Misc/Crc.h"
 #include "Async/ParallelFor.h"
 #include "Doom98Detail.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #if WITH_EDITOR
 #include "StaticMeshCompiler.h"
 #endif
@@ -208,6 +211,24 @@ void ADoomLevel::BeginBuild(FDoomMap& InMap, FDoomGraphics& InGfx, const TSet<in
 		Detail98Heights.Add(FVector2f(S.Floor, S.Ceiling));
 	}
 
+	// '98's light sheet: the texture now (materials and sprites take it as they are made), black
+	// until BakeLight98 fills it
+	Light98 = Doom98::FLightmap();
+	Light98Stats = Doom98::FLightStats();
+	bLight98Baked = false;
+	Doom98::LightmapLayout(*Map, Light98);
+	Light98Tex = UTexture2D::CreateTransient(Light98.Width, Light98.Height, PF_FloatRGBA, TEXT("Doom_Light98"));
+	Light98Tex->Filter = TF_Bilinear;
+	Light98Tex->SRGB = false;
+	Light98Tex->AddressX = Light98Tex->AddressY = TA_Clamp;
+	Light98Tex->NeverStream = true;
+	{
+		FTexture2DMipMap& Mip = Light98Tex->GetPlatformData()->Mips[0];
+		FMemory::Memzero(Mip.BulkData.Lock(LOCK_READ_WRITE), Light98.Width * Light98.Height * sizeof(FFloat16Color));
+		Mip.BulkData.Unlock();
+	}
+	Light98Tex->UpdateResource();
+
 	// chunks: 0 = static, then one per movable sector, then one per switch line
 	Chunks.Reset();
 	Chunks.AddDefaulted();
@@ -393,6 +414,7 @@ UMaterialInterface* ADoomLevel::MaterialForKey(FName Key)
 		}
 		MID->SetTextureParameterValue(TEXT("SectorLights"), SectorLightTex);
 		MID->SetScalarParameterValue(TEXT("SectorLightRows"), SectorLightRows);
+		MID->SetTextureParameterValue(TEXT("Lightmap98"), Light98Tex);
 	}
 	Materials.Add(Key, MID);
 	return MID;
@@ -583,6 +605,65 @@ void ADoomLevel::Commit(UDynamicMeshComponent* Comp, TMap<FName, int32>& Slots, 
 	{
 		Comp->UpdateCollision(false); // one cook for the whole chunk
 	}
+}
+
+bool ADoomLevel::BakeLight98()
+{
+	if (bLight98Baked)
+	{
+		return true;
+	}
+	if (!Map || !Light98Tex || bModern || bEditorPreview)
+	{
+		return false;
+	}
+	const double Start = FPlatformTime::Seconds();
+	Light98Stats = Doom98::BakeLight(*Map, Detail98Heights, Light98);
+	TArray<FFloat16Color> Texels;
+	Texels.SetNumUninitialized(Light98.Pixels.Num());
+	for (int32 i = 0; i < Texels.Num(); ++i)
+	{
+		Texels[i] = FFloat16Color(Light98.Pixels[i]);
+	}
+	FTexture2DMipMap& Mip = Light98Tex->GetPlatformData()->Mips[0];
+	FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Texels.GetData(), Texels.Num() * sizeof(FFloat16Color));
+	Mip.BulkData.Unlock();
+	Light98Tex->UpdateResource();
+	bLight98Baked = true;
+	UE_LOG(LogDoomRender, Log, TEXT("'98 light: a %d x %d sheet (%g units a texel), %d lights (%d things, %d on walls, %d on flats) in %.0f ms"),
+		Light98.Width, Light98.Height, Light98.Texel, Light98Stats.Total(), Light98Stats.ThingLights, Light98Stats.WallLights, Light98Stats.FlatLights,
+		(FPlatformTime::Seconds() - Start) * 1000.0);
+	if (FParse::Param(FCommandLine::Get(), TEXT("dumplight98")))
+	{
+		// the sheet as a picture, north up: the base light at half strength plus the fixtures' colours
+		TArray<FColor> Picture;
+		Picture.SetNumUninitialized(Light98.Pixels.Num());
+		for (int32 Y = 0; Y < Light98.Height; ++Y)
+		{
+			for (int32 X = 0; X < Light98.Width; ++X)
+			{
+				const FLinearColor& T = Light98.Pixels[Y * Light98.Width + X];
+				Picture[(Light98.Height - 1 - Y) * Light98.Width + X] = FLinearColor(T.A * 0.5f + T.R, T.A * 0.5f + T.G, T.A * 0.5f + T.B, 1.f).ToFColor(false);
+			}
+		}
+		TArray64<uint8> Png;
+		FImageUtils::PNGCompressImageArray(Light98.Width, Light98.Height, TArrayView64<const FColor>(Picture.GetData(), Picture.Num()), Png);
+		const FString File = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("light98_%s.png"), *Map->Name);
+		FFileHelper::SaveArrayToFile(Png, *File);
+		UE_LOG(LogDoomRender, Log, TEXT("'98 light: sheet saved to %s"), *File);
+	}
+	return true;
+}
+
+FVector4f ADoomLevel::Light98Transform() const
+{
+	if (!Light98.IsValid())
+	{
+		return FVector4f(0, 0, 0, 0);
+	}
+	// map x = world x / Scale, map y = -world y / Scale (Doom::ToUE)
+	const float W = Light98.Width * Light98.Texel, H = Light98.Height * Light98.Texel;
+	return FVector4f(1.f / (Doom::Scale * W), -1.f / (Doom::Scale * H), -Light98.Origin.X / W, -Light98.Origin.Y / H);
 }
 
 void ADoomLevel::SetDetail98(bool bShow)
@@ -1073,7 +1154,9 @@ void ADoomLevel::UpdateSectorLights()
 	for (int32 i = 0; i < Map->Sectors.Num(); ++i)
 	{
 		const uint8 L = (uint8)FMath::Clamp<int32>(Map->Sectors[i].Light, 0, 255);
-		SectorLightPixels[i] = FColor(L, L, L, 255);
+		// G: the light the map began with, for '98's light sheet, which holds that and adds R - G
+		const uint8 L0 = (uint8)FMath::Clamp<int32>(Map->Sectors[i].OriginalLight, 0, 255);
+		SectorLightPixels[i] = FColor(L, L0, L, 255);
 	}
 	const int32 W = 256, H = SectorLightRows;
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, W, H);

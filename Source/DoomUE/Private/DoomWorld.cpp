@@ -456,6 +456,10 @@ bool UDoomWorld::StepLoad(double Deadline)
 	}
 	Level->FinishBuild();
 	Level->SetDetail98(bDoom98);
+	if (bDoom98)
+	{
+		Level->BakeLight98();
+	}
 	const TSharedPtr<FDoomMapLoad> Done = MoveTemp(PendingLoad);
 	FinishLoad(*Done);
 	return true;

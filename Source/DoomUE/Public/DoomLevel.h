@@ -20,6 +20,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Components/DynamicMeshComponent.h"
+#include "Doom98Light.h"
 #include "DoomLevel.generated.h"
 
 class FDoomMap;
@@ -157,6 +158,19 @@ public:
 	/** The detail's pieces by kind, 0 until it has been built. */
 	int32 NumDetail98(int32& Baseboards, int32& Cornices, int32& Pilasters, int32& DoorFrames, int32& StepNosings) const;
 
+	/**
+	 * The '98 renderer's light sheet (Doom98Light.h). The texture exists from BeginBuild, so every
+	 * material can hold it; BakeLight98 fills it the first time '98 is shown. False while it is
+	 * empty (and always for the modern renderer and the editor preview).
+	 */
+	bool BakeLight98();
+	bool HasLight98() const { return bLight98Baked; }
+	UTexture2D* GetLight98Texture() const { return Light98Tex; }
+	const Doom98::FLightmap& GetLight98() const { return Light98; }
+	const Doom98::FLightStats& GetLight98Stats() const { return Light98Stats; }
+	/** Where the sheet lies: uv = world xy * (X, Y) + (Z, W). */
+	FVector4f Light98Transform() const;
+
 private:
 	struct FChunk
 	{
@@ -224,6 +238,13 @@ private:
 	TSet<int32> Detail98Movable;
 	TArray<FVector2f> Detail98Heights;
 	int32 Detail98Counts[5] = {};
+
+	/** '98's light sheet: laid out in BeginBuild, baked on demand. */
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> Light98Tex;
+	Doom98::FLightmap Light98;
+	Doom98::FLightStats Light98Stats;
+	bool bLight98Baked = false;
 
 	TArray<FColor> SectorLightPixels;
 	int32 SectorLightRows = 1;
