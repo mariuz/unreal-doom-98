@@ -612,7 +612,9 @@ namespace DoomTest
 				}
 				else
 				{
-					Test->TestEqual(TEXT("classic has no anti-aliasing"), AA->GetInt(), 0);
+					// classic's pixels stay sharp; '98 at the window's own resolution runs FXAA (method 1)
+					const bool bSmooth = DoomTest::Doom()->IsDoom98() && !DoomTest::Doom()->IsDoom98Retro();
+					Test->TestEqual(TEXT("classic has no anti-aliasing, '98 has FXAA"), AA->GetInt(), bSmooth ? 1 : 0);
 				}
 			}
 			return true;

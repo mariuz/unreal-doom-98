@@ -687,7 +687,7 @@ FVector4f ADoomLevel::Light98Transform() const
 
 void ADoomLevel::SetDetail98(bool bShow)
 {
-	bShow = bShow && Map && Gfx && !bModern && !bEditorPreview;
+	bShow = bShow && Map && Gfx && !bEditorPreview; // the caller knows the renderer: '98, or the modern one with -look98
 	if (bShow && !Detail98)
 	{
 		TMap<FName, FSectionData> Sections;

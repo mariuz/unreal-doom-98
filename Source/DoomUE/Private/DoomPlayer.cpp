@@ -470,7 +470,7 @@ void ADoomPlayer::Tick(float DeltaSeconds)
 		// '98: the weapon as a model in the view (-nomodels: the psprite, to compare); an invisible
 		// player's weapon stays the faded psprite
 		static const bool bNoModels = FParse::Param(FCommandLine::Get(), TEXT("nomodels"));
-		const bool bModel = !bNoModels && IsLocallyControlled() && !IsDead() && DoomWorld && DoomWorld->IsDoom98()
+		const bool bModel = !bNoModels && IsLocallyControlled() && !IsDead() && DoomWorld && DoomWorld->IsLook98()
 			&& DoomWorld->GetState() == EDoomGameState::Playing && View.Invisibility <= 0;
 		ViewModel98->Update(*this, DoomWorld, bModel, DeltaSeconds);
 	}

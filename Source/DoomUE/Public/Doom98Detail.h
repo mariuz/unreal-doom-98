@@ -42,7 +42,8 @@ namespace Doom98
 	/**
 	 * How '98 draws a surface (the classic world material's Role98): 0 with the WAD's own picture
 	 * (switches, doors, computers, lights, liquids, sky, anything unknown), 1 to 4 the wall roles as
-	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates.
+	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates, 6 a door as ribbed
+	 * steel, 7 rock.
 	 */
 	DOOMUE_API int32 SurfaceRoleOf(FName Texture, bool bFlat);
 

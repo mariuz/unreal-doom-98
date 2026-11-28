@@ -57,7 +57,7 @@ namespace Doom98FrontEndImpl
 bool Doom98::FrontEndOn(const UDoomWorld* World)
 {
 	static const bool bClassicUI = FParse::Param(FCommandLine::Get(), TEXT("classicui"));
-	return World && World->IsDoom98() && !bClassicUI && GetDefault<UDoomSettings>()->bDoom98FrontEnd
+	return World && World->IsLook98() && !bClassicUI && GetDefault<UDoomSettings>()->bDoom98FrontEnd
 		&& DoomAssets::Doom98Faces() != nullptr && DoomAssets::Doom98Font() != nullptr;
 }
 

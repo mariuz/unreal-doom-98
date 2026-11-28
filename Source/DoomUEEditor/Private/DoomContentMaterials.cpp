@@ -162,6 +162,9 @@ if (L98 > 0.5 && Role98 > 0.5)
 	else if (Role98 > 3.5) { cell = float2(64.0, 64.0); base = float3(0.27, 0.155, 0.045); bolts = 0.0; padded = 1.0; }
 	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.17, 0.165, 0.155); bolts = 0.0; bevel = 0.12; }
 	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.21, 0.125, 0.04); }
+	float ribbed = 0.0, rocky = 0.0;
+	if (Role98 > 6.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065); }
+	else if (Role98 > 5.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.13, 0.145, 0.165); }
 	float2 q = st / cell;
 	if (Role98 > 2.5 && Role98 < 3.5) q.x += 0.5 * fmod(abs(floor(q.y)), 2.0);
 	float2 id = floor(q);
@@ -176,7 +179,24 @@ if (L98 > 0.5 && Role98 > 0.5)
 		+ 0.4 * ((1.0 - smoothstep(0.0, 4.0, f.x * cell.x)) - (1.0 - smoothstep(0.0, 4.0, (1.0 - f.x) * cell.x)));
 	col *= 1.0 + bevel * lit * fade;
 	// the seam between panels
-	col *= lerp(1.0, lerp(0.3, 1.0, smoothstep(1.0, 2.0, near)), fade);
+	col *= lerp(1.0, lerp(0.3, 1.0, smoothstep(1.0, 2.0, near)), fade * (1.0 - rocky));
+	if (ribbed > 0.5)
+	{
+		// a door: ribs across it, lit on top and shaded underneath
+		float rib = frac(st.y / 16.0);
+		col *= 1.0 + fade * (0.22 * (1.0 - smoothstep(0.0, 0.18, rib)) - 0.3 * smoothstep(0.75, 1.0, rib));
+	}
+	if (rocky > 0.5)
+	{
+		// rock: three sizes of lumps from the same place in the map, and cracks where they meet
+		float2 r1 = st / 37.0, r2 = st / 13.0, r3 = st / 5.0;
+		float n1 = frac(sin(dot(floor(r1), float2(127.1, 311.7))) * 43758.5453);
+		float n2 = frac(sin(dot(floor(r2), float2(269.5, 183.3))) * 43758.5453);
+		float n3 = frac(sin(dot(floor(r3), float2(419.2, 371.9))) * 43758.5453);
+		float2 e1 = min(frac(r1), 1.0 - frac(r1)) * 37.0;
+		float crack = smoothstep(0.6, 2.2, min(e1.x, e1.y));
+		col = base * (0.62 + 0.5 * n1 + 0.3 * n2 * fade + 0.16 * n3 * fade) * lerp(1.0, lerp(0.55, 1.0, crack), fade);
+	}
 	if (bolts > 0.5)
 	{
 		float2 corner = abs(f - 0.5) * cell - (cell * 0.5 - 7.0);

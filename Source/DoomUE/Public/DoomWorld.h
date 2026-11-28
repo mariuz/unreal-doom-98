@@ -484,6 +484,9 @@ private:
 public:
 	/** Whether the modern renderer draws '98's built surfaces, lit (bDoom98LitLook, -look98). */
 	bool IsLook98Lit() const;
+	/** '98's look, in the classic pipeline ('98 itself) or lit in the modern one: the built
+	 *  surfaces, the detail, the models, the overlay HUD and the typed menu all follow this. */
+	bool IsLook98() const { return bDoom98 || IsLook98Lit(); }
 	/** Whether '98 keeps M1's 1998 limits: 480 rows and the 16-bit dither (bDoom98Retro, -retro98). */
 	bool IsDoom98Retro() const;
 	/** '98's menu backdrop, printed from the loaded WADs (Doom98::Backdrop makes it on first use). */

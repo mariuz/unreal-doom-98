@@ -31,6 +31,8 @@ under a green overlay HUD.
 | ![A door frame](docs/screenshot-e1m1-98-door.png) | ![A sign over a door](docs/screenshot-e1m1-98-sign.png) |
 | **Freedoom 2's MAP01** | **E1M3** |
 | ![MAP01 in '98](docs/screenshot-map01-98.png) | ![E1M3 in '98](docs/screenshot-e1m3-98.png) |
+| **E1M2: concrete, railings, a holographic panel** | |
+| ![E1M2 in '98](docs/screenshot-e1m2-98.png) | |
 | **A holographic panel at a computer wall** | **The same panels lit by Lumen (`-modern -look98`)** |
 | ![A holographic panel](docs/screenshot-e1m1-98-holo.png) | ![Lit panels](docs/screenshot-e1m1-98-lit.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
@@ -205,7 +207,7 @@ without saved tiles are baked when they load.
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
-| `-modern -look98` | the modern renderer drawing '98's built panels as lit materials under Lumen |
+| `-modern -look98` | '98's whole look in the modern renderer: the built panels as lit materials under Lumen, with the detail, models and HUD |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
 | `-nomips` | debug: no texture mip chain |
@@ -963,11 +965,16 @@ each model with Cycles; the modern lit material draws the same panels when `Look
 (`-modern -look98`); and `Tools/Art98/role_coverage.py` measures the role table against every map
 (72% of wall uses and 78% of flat uses over Freedoom's 68 maps).
 
+M10 (`feature/r98-modern-3`): `UDoomWorld::IsLook98` (true in '98 and in the modern renderer with
+`-look98`) now switches the detail, the models, the HUD and the menu, so the lit mode has the whole
+look; doors (ribbed steel), crates and rock gained built surfaces, raising the roles' cover to 80%
+of wall uses and 87% of flat uses; '98 runs FXAA at full resolution; and the scripted play-through
+passes in '98 on E1M1 and MAP01.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The modern look, the rest**: the lit mode (`-modern -look98`) with '98's detail, models and
-   HUD too, so it can become '98's default; anti-aliasing for the panels' seams at full
-   resolution; signs for doors under low ceilings.
+1. **The modern look, the rest**: the lit mode (`-modern -look98`) as '98's default once it has
+   been played and measured on more than a 2 GB card; signs for doors under low ceilings.
 2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).

@@ -456,7 +456,7 @@ bool UDoomWorld::StepLoad(double Deadline)
 		return false;
 	}
 	Level->FinishBuild();
-	Level->SetDetail98(bDoom98);
+	Level->SetDetail98(IsLook98());
 	if (bDoom98)
 	{
 		Level->BakeLight98();

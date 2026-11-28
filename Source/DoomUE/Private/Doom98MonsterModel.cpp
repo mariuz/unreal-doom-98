@@ -146,7 +146,7 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	const ADoomMonster* Monster = Cast<ADoomMonster>(GetOwner());
 	const UDoomWorld* World = Monster ? Monster->GetDoomWorld() : nullptr;
 	static const bool bNoModels = FParse::Param(FCommandLine::Get(), TEXT("nomodels"));
-	const bool bShow = World && World->IsDoom98() && !bNoModels && Monster->HasAuthority() && Actions.Num() > 0;
+	const bool bShow = World && World->IsLook98() && !bNoModels && Monster->HasAuthority() && Actions.Num() > 0;
 	if (bShow != bShown)
 	{
 		bShown = bShow;
