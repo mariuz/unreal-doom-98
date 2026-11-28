@@ -6,6 +6,7 @@
 #include "DoomHUD.h"
 #include "DoomSettings.h"
 #include "DoomWad.h"
+#include "DoomMap.h"
 #include "DoomUE.h"
 #include "DoomMusic.h"
 #include "DoomMonster.h"
@@ -788,7 +789,9 @@ void ADoomGameMode::StartPlay()
 		GetWorldTimerManager().SetTimer(T, [W]() { W->RunSaveTest(nullptr); }, 2.f, false);
 	}
 
-	// -autotest[=seconds] [-autoyaw=deg]: screenshot Saved/Screenshots/autotest_<map>.png and quit
+	// -autotest[=seconds] [-autoyaw=deg] [-autopos=x,y [-autoangle=deg]]: screenshot
+	// Saved/Screenshots/autotest_<map>.png and quit. -autopos stands the player at a map position
+	// (Doom units) a second into the level, looking along Doom's angle -autoangle (0 east, 90 north).
 	FString AutoTest;
 	if (FParse::Value(FCommandLine::Get(), TEXT("-autotest="), AutoTest) || FParse::Param(FCommandLine::Get(), TEXT("autotest")))
 	{
@@ -798,6 +801,33 @@ void ADoomGameMode::StartPlay()
 		float Yaw = 0, Pitch = 0;
 		const bool bYaw = FParse::Value(FCommandLine::Get(), TEXT("-autoyaw="), Yaw);
 		const bool bPitch = FParse::Value(FCommandLine::Get(), TEXT("-autopitch="), Pitch);
+		FString AutoPos, PosX, PosY;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-autopos="), AutoPos, false) && AutoPos.Split(TEXT(","), &PosX, &PosY))
+		{
+			const FVector2f Pos(FCString::Atof(*PosX), FCString::Atof(*PosY));
+			float Angle = 0;
+			const bool bAngle = FParse::Value(FCommandLine::Get(), TEXT("-autoangle="), Angle);
+			FTimerHandle Place;
+			GetWorldTimerManager().SetTimer(Place, [this, W, Pos, Angle, bAngle]()
+			{
+				ADoomPlayer* P = W->GetPlayer();
+				const int32 Sec = P && W->GetMap() ? W->SectorAt(Doom::ToUE(Pos, 0)) : INDEX_NONE;
+				if (Sec == INDEX_NONE)
+				{
+					UE_LOG(LogDoomTest, Warning, TEXT("Autotest: -autopos (%.0f, %.0f) is outside the map"), Pos.X, Pos.Y);
+					return;
+				}
+				P->SetActorLocation(Doom::ToUE(Pos, W->GetMap()->Sectors[Sec].Floor + 41.f), false, nullptr, ETeleportType::TeleportPhysics);
+				P->LastDoomPos = Pos; // or the next tic's crossing check walks the jump
+				if (bAngle)
+				{
+					if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+					{
+						PC->SetControlRotation(FRotator(0, -Angle, 0)); // Doom's Y is Unreal's -Y
+					}
+				}
+			}, FMath::Min(1.f, Delay * 0.5f), false);
+		}
 		FTimerHandle Shot, Quit;
 		GetWorldTimerManager().SetTimer(Shot, [this, W, Yaw, bYaw, Pitch, bPitch]()
 		{

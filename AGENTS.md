@@ -180,6 +180,11 @@ Tools/run_tests.bat DoomUE
   its resource is made (`FStreamableTextureResource` caches it), so '98's bilinear look is the
   `Bilinear98` Custom node in the classic materials, switched by the `Bilinear` global; don't try
   to flip `UTexture::Filter` at runtime. A new classic material that samples `Tex` goes through it.
+* **'98's detail never collides and never moves** (`Doom98Detail.h`, `ADoomLevel::SetDetail98`): it
+  is generated from the heights the WAD starts with (`Detail98Heights`), not the live map, because
+  it is built lazily, maybe mid-game. Keep pieces off movable sectors and lines with specials. It
+  needs the game thread (`FDoomGraphics::Texture` for trim textures the map didn't use). Changing
+  what it generates changes the `E1M1Doom98` reference image: look at the new one, then approve it.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -262,6 +267,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M2, the detailing pass (`Doom98::GenerateDetail`, texture roles, `-autopos`);
   * '98 M1, the renderer switch (`-r98`, `Bilinear98`, `M_Doom98Post`, `DoomUE.Render.E1M1Doom98`);
   * the modern sky: `M_DoomSky` halves its colour in modern to cancel the view's +1 exposure bias
     (E1M3's pale sky burned out to white);

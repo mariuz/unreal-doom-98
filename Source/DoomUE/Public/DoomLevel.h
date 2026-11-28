@@ -147,6 +147,16 @@ public:
 	/** Dynamic mesh components currently drawing or colliding (tests). */
 	int32 NumMeshComponents() const { return MeshComponents.Num(); }
 
+	/**
+	 * The '98 renderer's detail (Doom98Detail.h): trims, door frames and step nosings in one mesh
+	 * that never collides. Built the first time it is shown, from the map as the WAD had it, and
+	 * hidden otherwise; the modern renderer and the editor preview never show it.
+	 */
+	void SetDetail98(bool bShow);
+	bool IsDetail98Shown() const;
+	/** The detail's pieces by kind, 0 until it has been built. */
+	int32 NumDetail98(int32& Baseboards, int32& Cornices, int32& Pilasters, int32& DoorFrames, int32& StepNosings) const;
+
 private:
 	struct FChunk
 	{
@@ -205,6 +215,15 @@ private:
 	TObjectPtr<UMaterialInterface> SkyMaterial;
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> SectorLightTex;
+
+	/** '98's detail mesh and what it is built from: the sectors that move and every sector's floor
+	 *  (X) and ceiling (Y) at BeginBuild, before the game moves anything. */
+	UPROPERTY(Transient)
+	TObjectPtr<UDynamicMeshComponent> Detail98;
+	TMap<FName, int32> Detail98Slots;
+	TSet<int32> Detail98Movable;
+	TArray<FVector2f> Detail98Heights;
+	int32 Detail98Counts[5] = {};
 
 	TArray<FColor> SectorLightPixels;
 	int32 SectorLightRows = 1;

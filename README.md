@@ -12,11 +12,14 @@ The idea comes from Arvy's fan concept *DOOM '98*
 in this repository; see [docs/Doom98.md](docs/Doom98.md) for the direction, the plan and the
 milestones. Not affiliated with id Software or Bethesda.
 
-Status: **M1**, the '98 renderer switch: `-r98` or Options > Renderer draws the classic renderer's
-surfaces with bilinear textures and smooth light at 640x480 in 16-bit dithered colour. The remodelled
-geometry, baked light, view models and the new front end are still to come.
+Status: **M2**. `-r98` or Options > Renderer draws the classic renderer's surfaces with bilinear
+textures and smooth light at 640x480 in 16-bit dithered colour (M1), and a detailing pass adds
+baseboards, cornices, pilasters, door frames and step nosings generated from the map (M2). Baked
+light, view models and the new front end are still to come.
 
-![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png)
+| E1M1's start in '98 | A door with its generated frame |
+|---|---|
+| ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![A door frame](docs/screenshot-e1m1-98-door.png) |
 
 Everything below describes the DoomUE base it starts from.
 
@@ -95,8 +98,10 @@ with `-iwad=` / `-file=`.
   ([docs/Doom98.md](docs/Doom98.md)). It draws the classic renderer's surfaces with bilinear
   textures (blended by hand in the materials, weighted by alpha so masked textures get no dark
   fringe), smooth colours instead of the palette's bands, 640x480 scaled up, and a post-process
-  material that holds the picture in 16-bit colour (5-6-5) with a 4x4 ordered dither. The weapon and
-  the HUD are still the WAD's pixels.
+  material that holds the picture in 16-bit colour (5-6-5) with a 4x4 ordered dither. A detailing
+  pass (`Doom98Detail.h`) generates baseboards, cornices, pilasters, door frames and step nosings
+  from the map's lines and sectors, by what each wall's texture is, in a mesh that never collides.
+  The weapon and the HUD are still the WAD's pixels.
 
 ## Build and run
 
@@ -172,7 +177,7 @@ without saved tiles are baked when they load.
 | `-warp=E1M1` / `-warp=MAP07` / `-warp=7` | start on a map (otherwise the title screen) |
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
-| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit |
+| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north) |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
 | `-loadgame=N` | start from save slot N (0 = quicksave) |
@@ -870,13 +875,24 @@ can't change while it lives, so the node blends the four texels by hand at the m
 sampler would use. `M_Doom98Post` is the 16-bit dither, weighted into the level's post-process
 volume. `DoomUE.Render.E1M1Doom98` compares the picture with its approved image.
 
+The detailing pass (`feature/r98-detail`, M2): `Doom98::GenerateDetail` makes trim boxes from the
+map (baseboards, cornices and pilasters by a wall texture's role, frames on both faces of every
+door, nosings on steps), textured with the WAD's own metal and stone and lit by Doom's sector light.
+`ADoomLevel::SetDetail98` builds them into one mesh without collision the first time '98 is shown.
+E1M1 gets 391 pieces in 3,916 triangles. `DoomUE.Render.E1M1Doom98` checks that every kind is there;
+`-autopos=x,y -autoangle=deg` places the `-autotest` camera, and `-LogCmds="LogDoomRender Verbose"`
+lists where the door frames and pilasters are.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **M2, texture roles and the detailing pass**: door frames, step trims, panels and pillars from
-   E1M1's lines and sectors.
+1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
+   richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
+   the detail baked into tiles (it is a dynamic mesh built at load now).
 2. **M3, baked light**: lightmaps on the tiles, coloured role lights, overbright, a light grid for things.
 3. **M4, view models**; **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
-4. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) hasn't been compiled
+4. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
+   player walks through them, and for walls where the role table guesses wrong.
+5. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) hasn't been compiled
    for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
 
 Not done yet in the DoomUE base (roughly in priority order):

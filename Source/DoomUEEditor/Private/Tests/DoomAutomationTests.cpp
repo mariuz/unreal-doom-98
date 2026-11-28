@@ -478,6 +478,21 @@ namespace DoomTest
 				Test->TestTrue(TEXT("'98 is on"), DoomTest::Doom()->IsDoom98());
 				Test->TestFalse(TEXT("'98 has smooth colours"), DoomTest::Doom()->IsPaletteExact());
 				Test->TestEqual(TEXT("'98 draws 480 rows"), DoomTest::Doom()->ClassicPixelRows(), 480);
+				// the detailing pass: E1M1 gets every kind of piece, in a mesh that doesn't collide
+				const ADoomLevel* Level = DoomTest::Doom()->GetLevel();
+				if (Test->TestNotNull(TEXT("level"), Level))
+				{
+					int32 Base = 0, Cornices = 0, Pilasters = 0, Frames = 0, Nosings = 0;
+					const int32 Pieces = Level->NumDetail98(Base, Cornices, Pilasters, Frames, Nosings);
+					Test->AddInfo(FString::Printf(TEXT("'98 detail: %d pieces (%d baseboards, %d cornices, %d pilasters, %d door frames, %d step nosings)"),
+						Pieces, Base, Cornices, Pilasters, Frames, Nosings));
+					Test->TestTrue(TEXT("the detail is shown"), Level->IsDetail98Shown());
+					Test->TestTrue(TEXT("baseboards"), Base > 0);
+					Test->TestTrue(TEXT("cornices"), Cornices > 0);
+					Test->TestTrue(TEXT("pilasters"), Pilasters > 0);
+					Test->TestTrue(TEXT("door frames"), Frames > 0);
+					Test->TestTrue(TEXT("step nosings"), Nosings > 0);
+				}
 				return true;
 			}));
 			PixelRows = 480;
