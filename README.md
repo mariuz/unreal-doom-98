@@ -209,6 +209,7 @@ without saved tiles are baked when they load.
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
+| `-nofeel` | '98 without its combat feedback (hit markers, the shot's punch, the damage arc, the low-health pulse) |
 | `-atlasface` | '98's corner face from the atlas of still pictures instead of the live head |
 | `-autoface=<lump>[,<health>]` | that face in '98's status bar whatever the game says (`STFOUCH2,50`), for pictures of each |
 | `-autokill=<seconds>` | with `-autotest`: every monster dies that long before the picture |
@@ -1027,6 +1028,13 @@ as Doom's sprite.
 | The props, in Blender | Barrels and a dropped shotgun on E1M1 |
 |---|---|
 | ![The props](docs/screenshot-98-props.png) | ![Props on E1M1](docs/screenshot-e1m1-98-props.png) |
+
+M17 (`feature/r98-feel`): combat feel. In '98 a shot that lands shows a hit marker (a red one for
+a kill), each shot punches the view a little by its weapon, a red arc shows which side damage
+came from, the view's edges beat red under 25 health, and monsters flash when hurt. All of it is
+the picture only: Doom's damage, rates and aim are the same, and a play-test step checks it.
+
+![Shot from behind at 16 health: the arc, the pulse and the face](docs/screenshot-e1m1-98-feel.png)
 
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 

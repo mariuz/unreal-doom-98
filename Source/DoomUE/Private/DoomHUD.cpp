@@ -15,6 +15,7 @@
 #include "DoomScreenPainter.h"
 #include "DoomLevel.h"
 #include "Doom98FrontEnd.h"
+#include "Doom98Feel.h"
 #include "DoomAssets.h"
 #include "Engine/Font.h"
 #include "DoomPlayerController.h"
@@ -202,6 +203,7 @@ void ADoomHUD::DrawHUD()
 		(void)CY;
 	}
 	DrawTint(P);
+	Doom98::DrawFeel(*this, *P, *W, Canvas->ClipX, Canvas->ClipY); // '98: hit markers, the damage arc (nothing elsewhere)
 	DrawStatusBar(P);
 	if (W->IsMessageShowing() && GetDefault<UDoomSettings>()->bShowMessages)
 	{
@@ -284,7 +286,8 @@ void ADoomHUD::DrawTint(ADoomPlayer* P)
 	if (P->GetView().DamageCount > 0)
 	{
 		const int32 Pal = FMath::Min((P->GetView().DamageCount + 7) / 8, 8);
-		DrawRect(FLinearColor(1.f, 0.f, 0.f, Pal * 0.09f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+		// '98's feedback shows where the damage came from: the whole-screen red is turned down for it
+		DrawRect(FLinearColor(1.f, 0.f, 0.f, Pal * (Doom98::FeelOn(DW()) ? 0.045f : 0.09f)), 0, 0, Canvas->ClipX, Canvas->ClipY);
 	}
 	else if (P->GetView().bBerserk && P->Inv().Ready == EDoomWeapon::Fist)
 	{

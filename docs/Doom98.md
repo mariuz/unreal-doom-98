@@ -207,6 +207,29 @@ the common ones are meshes now (`UDoom98ThingModel`, `Doom98ThingModel.h`):
   burst barrel gets its sprite back for the explosion. Things without a model (gore, torches,
   trees, the hanging bodies) keep their sprites, as do all of them outside '98 and with `-nomodels`.
 
+## M17: combat feel
+
+Doom tells a player little about a fight: a red screen when hurt, a pain frame on some hits. '98
+adds feedback (`Doom98Feel.h`), all of it the picture only, for the local player. Doom's damage,
+rates, aim and timing are untouched, and the scripted play-through's `feel` step checks that a hit
+still takes exactly what Doom takes.
+
+* **Hit marker**: four strokes off the crosshair's corners when the player's attack hurts a monster,
+  larger and red when it kills. `ADoomMonster::TakeDamage` counts it on the shooter
+  (`FDoomPlayerView::HitCount`, `KillCount`, replicated to the owner like the rest of the view).
+* **A shot's punch**: the field of view opens by a little at the muzzle flash and settles in 0.16
+  seconds, by the weapon (`FovPunchFor`: 0.8 degrees for the pistol, 3.5 for the super shotgun, 4
+  for the BFG, none for fists and the saw). The eye doesn't move, so aim and hit-scans are the same.
+* **Where it came from**: a red arc on the side of the view the damage came from (ahead at the top,
+  behind at the bottom; `FDoomPlayerView::DamageRel`), fading over 30 tics; Doom's whole-screen
+  red is drawn at half strength under it. Damage with no source (a floor) draws no arc.
+* **Nearly dead**: under 25 health the edges of the view beat red, quicker the less is left.
+* **Monsters flash** for an eighth of a second when hurt (`UDoom98MonsterModel`).
+
+Off outside '98's look, with `bDoom98Feel` off (`UDoomSettings`) and with `-nofeel`. While nothing
+is happening nothing is drawn and the field of view is the setting's own, so the screenshot tests
+see no difference.
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -221,6 +244,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
 | Things | sprites | sprites | models for pickups, the barrel and lamps (36); sprites for gore, torches and the rest |
+| Combat feedback | a red screen | the same | hit and kill markers, a punch per shot, a damage arc, a low-health pulse, a hurt flash |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
 ## The pieces
@@ -463,7 +487,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 16. **M15** (done, the owner's asks): the corner face as a live, rigged head with blood drawn on as
     an effect; darker monsters; corpses that burn away.
 17. **M16** (done): models for the things: pickups, the barrel, lamps (36 of them).
-18. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+18. **M17** (done, the owner's ask: combat feel): hit markers, a shot's punch, the damage arc,
+    the low-health pulse, monsters that flash when hurt.
+19. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

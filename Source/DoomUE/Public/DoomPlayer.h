@@ -40,6 +40,11 @@ struct FDoomPlayerView
 	UPROPERTY() int32 BonusCount = 0;      // gold tint
 	UPROPERTY() int32 ExtraLight = 0;      // gun flash
 	UPROPERTY() int32 FaceDamageDir = 0;   // -1 left, 1 right
+	// '98's combat feedback (Doom98Feel.h): the picture only, nothing here feeds back into the game
+	UPROPERTY() float DamageRel = 0;       // where the last damage came from: degrees right of ahead
+	UPROPERTY() bool bDamageFrom = false;  // whether it came from somewhere (not a floor, not oneself)
+	UPROPERTY() uint8 HitCount = 0;        // goes up when this player's attack hurts a monster
+	UPROPERTY() uint8 KillCount = 0;       // and when it kills one
 	UPROPERTY() int32 FaceEvilGrin = 0;
 	UPROPERTY() int32 AttackDown = 0;
 	UPROPERTY() int32 DeathTics = 0;
@@ -107,6 +112,10 @@ public:
 	ADoomPlayerState* GetDoomPlayerState() const;
 	/** The weapon sprites, powerups, tints and face the HUD draws (the owner's copy on a client). */
 	const FDoomPlayerView& GetView() const { return View; }
+	/** '98's feedback: this player's attack hurt a monster (and killed it). On the server. */
+	void NoteHit98(bool bKilled);
+	/** '98's feedback: the view wider by this many degrees than the setting, for a shot's punch. */
+	void SetFovPunch98(float Degrees);
 	bool IsGodMode() const { return View.bGodMode; }
 	/** IDDQD and the tests; sector special 11 (the exit's damage floor) turns it off. */
 	void SetGodMode(bool bOn) { View.bGodMode = bOn; }

@@ -7,6 +7,7 @@
 #include "DoomSpriteComponent.h"
 #include "DoomUE.h"
 #include "DoomGameMode.h"
+#include "Doom98Feel.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Engine/SkeletalMesh.h"
@@ -185,6 +186,13 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			SetRelativeLocation(FVector(0, 0, RestZ));
 			SetVisibility(!bGone);
 		}
+		// hurt: a flash through the whole model
+		const int32 HealthNow = Monster->GetHealth();
+		if (bFollowed && HealthNow < LastHealth && Doom98::FeelOn(World))
+		{
+			FlashSeconds = HurtFlashSeconds;
+		}
+		LastHealth = HealthNow;
 		// the corpse burns away: embers' glow, then down into the floor
 		float Burn = 0.f;
 		if (State == EMonsterState::Dead && !bGone)
@@ -223,6 +231,11 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		if (bShadow)
 		{
 			Light = Light * 0.07f; // a spectre: a shape darker than the room
+		}
+		if (FlashSeconds > 0.f)
+		{
+			Light = FMath::Lerp(Light, FLinearColor(3.2f, 2.7f, 2.2f, 1.f), 0.75f * FlashSeconds / HurtFlashSeconds);
+			FlashSeconds = FMath::Max(FlashSeconds - DeltaTime * GlobalAnimRateScale, 0.f);
 		}
 		if (Burn > 0.f)
 		{

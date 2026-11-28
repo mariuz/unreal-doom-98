@@ -170,6 +170,10 @@ float ADoomMonster::TakeDamage(float Damage, FDamageEvent const& DamageEvent, AC
 	}
 	AActor* Source = UDoomWorld::DamageSource(DamageCauser);
 	Health -= FMath::RoundToInt(Damage);
+	if (ADoomPlayer* Shooter = Cast<ADoomPlayer>(Source))
+	{
+		Shooter->NoteHit98(Health <= 0); // '98's hit marker: the picture only
+	}
 
 	// knockback (P_DamageMobj thrust): away from the inflictor (missile, blast or shooter),
 	// damage * 12.5 / mass units per tic; no push from a player's chainsaw
