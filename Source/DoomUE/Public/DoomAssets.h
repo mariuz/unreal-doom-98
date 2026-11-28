@@ -30,6 +30,10 @@ namespace DoomAssets
 	inline const TCHAR* SpriteFuzzPath = TEXT("/Game/Doom/Materials/M_DoomSpriteFuzz.M_DoomSpriteFuzz");
 	inline const TCHAR* Doom98PostPath = TEXT("/Game/Doom/Materials/M_Doom98Post.M_Doom98Post");
 	inline const TCHAR* Doom98ModelPath = TEXT("/Game/Doom/Materials/M_Doom98Model.M_Doom98Model");
+	// '98's front end: pictures rendered with Blender (Tools/Art98, -run=DoomContent -art98)
+	inline const TCHAR* Doom98FacesPath = TEXT("/Game/Doom/Materials/T_Doom98Faces.T_Doom98Faces");
+	inline const TCHAR* Doom98HeroPath = TEXT("/Game/Doom/Materials/T_Doom98Hero.T_Doom98Hero");
+	inline const TCHAR* Doom98FontPath = TEXT("/Engine/EngineFonts/DroidSansMono.DroidSansMono");
 	inline const TCHAR* CollectionPath = TEXT("/Game/Doom/Materials/MPC_Doom.MPC_Doom");
 
 	DOOMUE_API UMaterialInterface* WorldMaterial(bool bModern);
@@ -40,6 +44,11 @@ namespace DoomAssets
 	DOOMUE_API UMaterialInterface* Doom98PostMaterial();
 	/** '98's view models: vertex colours times the "Light" vector. */
 	DOOMUE_API UMaterialInterface* Doom98ModelMaterial();
+	/** '98's front end. Null when missing: the game then keeps Doom's own menu and status bar. */
+	DOOMUE_API UTexture2D* Doom98Faces();
+	DOOMUE_API UTexture2D* Doom98Hero();
+	/** The engine's monospaced font, for '98's typed text. */
+	DOOMUE_API UFont* Doom98Font();
 	/** The unit quad every sprite draws (UDoomSpriteComponent): Y right 0..1, Z up 0..1, facing -X,
 	 *  built once at runtime from a mesh description (it needs no asset, so packaged builds have it too). */
 	DOOMUE_API UStaticMesh* SpriteQuad();

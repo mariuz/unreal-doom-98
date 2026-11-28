@@ -16,16 +16,17 @@ Status: **M3**. `-r98` or Options > Renderer draws the classic renderer's surfac
 textures and smooth light at 640x480 in 16-bit dithered colour (M1), a detailing pass adds
 baseboards, cornices, pilasters, door frames and step nosings generated from the map (M2), and a
 baked light sheet gives each map smoothed sector light and coloured light from its lamps, light
-panels and liquids (M3), and the pistol and the shotgun are low-poly models in the view (M4). The
-other weapons' models and the new front end are still to come.
+panels and liquids (M3), the pistol and the shotgun are low-poly models in the view (M4), and the
+menu and the status bar are '98's own: a printed-looking typed menu and a portrait of the marine
+rendered with Blender (M5).
 
 | E1M1's start in '98 | A door with its generated frame |
 |---|---|
 | ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![A door frame](docs/screenshot-e1m1-98-door.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
-| **The shotgun as a view model** | |
-| ![The shotgun's view model](docs/screenshot-e1m1-98-shotgun.png) | |
+| **The shotgun as a view model** | **The '98 menu** |
+| ![The shotgun's view model](docs/screenshot-e1m1-98-shotgun.png) | ![The '98 menu](docs/screenshot-98-menu.png) |
 
 Everything below describes the DoomUE base it starts from.
 
@@ -111,7 +112,9 @@ with `-iwad=` / `-file=`.
   adds coloured light, with shadows, from lamps, torches, light textures, nukage and lava.
   The pistol and the shotgun are low-poly models in the 3D view (`Doom98ViewModel.h`), made in
   code and posed by Doom's weapon frames.
-  The other weapons and the HUD are still the WAD's pixels.
+  The menu is typed over a backdrop printed from the WAD's `FIREBLU1`, and the status bar shows a
+  portrait rendered with Blender (`Doom98FrontEnd.h`, `Tools/Art98/make_art.py`). The other weapons
+  are still the WAD's pixels.
 
 ## Build and run
 
@@ -188,8 +191,9 @@ without saved tiles are baked when they load.
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
 | `-nomodels` | '98 with the weapon psprites instead of the view models |
+| `-classicui` | '98 with Doom's own menu and status bar |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
-| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...) |
+| `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-automenu` opens the main menu for the picture |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
 | `-loadgame=N` | start from save slot N (0 = quicksave) |
@@ -911,6 +915,13 @@ frame it reads the player's view state (weapon sprite and frame, raise height, b
 eases the model towards that frame's pose and lights it from the light sheet; `ADoomHUD::DrawWeapon`
 skips the psprite while a model is shown. `DoomUE.Render.E1M1Doom98` checks the pistol's model.
 
+The front end (`feature/r98-frontend`, M5): `Tools/Art98/make_art.py` builds a low-poly marine's
+head in Blender and renders the status bar's 42 faces and a halftone for the menu;
+`-run=DoomContent -art98` imports them. `FDoomScreenPainter::DrawMenu98` draws `FDoomMenu`'s pages
+typed in a monospaced font over `Doom98::Backdrop`, a texture printed at run time from the WAD's
+`FIREBLU1` and palette; `Doom98::DrawStatusBar` is the strip with typed numbers and the portrait.
+Both painters (the HUD's canvas and the CommonUI screen's Slate) learned to type.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
@@ -923,10 +934,13 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 3. **View models, the rest**: the fist, chainsaw, chaingun, rocket launcher, plasma rifle, BFG
    and super shotgun (psprites for now), skins instead of flat colours, rounder meshes, and the
    poses tuned by eye: the firing frames and the flash have only been run, not looked at.
-4. **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
-5. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
+4. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
+   style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
+   in a packaged build (an engine font loaded by path: check that it cooks).
+5. **M6, monsters as models**.
+6. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
-6. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,
+7. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,
    `ddx` of the world position) haven't been compiled for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
 
 Not done yet in the DoomUE base (roughly in priority order):

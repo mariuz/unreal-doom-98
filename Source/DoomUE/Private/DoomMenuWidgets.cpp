@@ -20,6 +20,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
+#include "Fonts/FontMeasure.h"
+#include "Engine/Font.h"
+#include "DoomAssets.h"
 #include "UObject/ConstructorHelpers.h"
 
 // --- CommonUI's click and back actions -----------------------------------------------------------
@@ -62,6 +65,29 @@ namespace DoomMenuWidgetsDetail
 		{
 			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(FVector2f(X, Y))),
 				FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")), ESlateDrawEffect::None, C);
+		}
+
+		// '98's typed text. A Slate font's size is in points: 0.62 of the height wanted comes out as
+		// tall as the canvas draws the same text
+		static FSlateFontInfo TypeFont(float Height)
+		{
+			return FSlateFontInfo(DoomAssets::Doom98Font(), FMath::Max(FMath::RoundToInt32(Height * 0.62f), 4));
+		}
+		virtual void Type(const FString& Text, float X, float Y, float Height, FLinearColor C) override
+		{
+			if (!Text.IsEmpty() && DoomAssets::Doom98Font())
+			{
+				FSlateDrawElement::MakeText(Out, Layer, Geometry.ToPaintGeometry(FVector2f(SurfaceWidth, Height * 1.5f), FSlateLayoutTransform(FVector2f(X, Y))),
+					Text, TypeFont(Height), ESlateDrawEffect::None, C);
+			}
+		}
+		virtual float TypeWidth(const FString& Text, float Height) const override
+		{
+			if (Text.IsEmpty() || !DoomAssets::Doom98Font())
+			{
+				return 0.f;
+			}
+			return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, TypeFont(Height)).X;
 		}
 
 	private:

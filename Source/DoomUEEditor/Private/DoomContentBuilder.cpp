@@ -743,6 +743,11 @@ int32 UDoomContentCommandlet::Main(const FString& Params)
 	{
 		return DoomContent::BuildInput(Params.Contains(TEXT("-force"))) ? 0 : 1;
 	}
+	// -art98: '98's front-end pictures, rendered with Blender, as texture assets
+	if (Params.Contains(TEXT("-art98")))
+	{
+		return DoomContent::BuildArt98() ? 0 : 1;
+	}
 	// -gamedata [-force]: the editable game tables, from the built-in ones
 	if (Params.Contains(TEXT("-gamedata")))
 	{

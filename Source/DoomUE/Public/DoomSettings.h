@@ -56,6 +56,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98Renderer = false;
 
+	/** In '98, the typed menu and the status bar with the rendered portrait (Doom98FrontEnd.h);
+	 *  off (or -classicui): Doom's own menu and status bar in '98 too. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98FrontEnd = true;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering", meta = (ClampMin = 60, ClampMax = 130))
 	float FieldOfView = 90.f;
 

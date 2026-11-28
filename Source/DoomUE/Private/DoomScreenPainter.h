@@ -39,6 +39,8 @@ public:
 	void DrawThermo(float X, float Y, int32 Width, int32 Value);
 	/** The menu (FDoomMenu's current page) over whatever is behind it. Seconds drives the blinking. */
 	void DrawMenu(double Seconds);
+	/** The same menu the '98 way (Doom98FrontEnd.h): a printed backdrop, typed rows in the same places. */
+	void DrawMenu98(double Seconds);
 
 	/** A menu row's area in the 320x200 frame (with the skull's place on its left), for hit testing
 	 *  and focus. Empty for rows that can't be selected (gaps, rows scrolled out of view). */
@@ -55,6 +57,9 @@ protected:
 	virtual void Picture(UTexture2D* Texture, float X, float Y, float W, float H, FLinearColor Tint) = 0;
 	/** A filled rectangle of the surface (surface units). */
 	virtual void Fill(float X, float Y, float W, float H, FLinearColor C) = 0;
+	/** Text in '98's monospaced font, Height surface units tall, its top left at X, Y; and its width. */
+	virtual void Type(const FString& Text, float X, float Y, float Height, FLinearColor C) = 0;
+	virtual float TypeWidth(const FString& Text, float Height) const = 0;
 
 private:
 	UTexture2D* PatchTexture(const FDoomPicture* Pic) const;

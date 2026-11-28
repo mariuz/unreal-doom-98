@@ -29,6 +29,8 @@
 #include "DoomContentBuilder.h"
 #include "DoomLevel.h"
 #include "Doom98ViewModel.h"
+#include "Doom98FrontEnd.h"
+#include "DoomAssets.h"
 #include "DoomTestCommon.h"
 #include "DoomUE.h"
 #include "HAL/IConsoleManager.h"
@@ -526,6 +528,19 @@ namespace DoomTest
 					Test->TestTrue(TEXT("shotguns have a model"), UDoom98ViewModel::HasModel(TEXT("SHTG")));
 					Test->TestFalse(TEXT("the chaingun stays a psprite"), UDoom98ViewModel::HasModel(TEXT("CHGG")));
 					Test->TestFalse(TEXT("no flash at rest"), Model->IsFlashShown());
+					// the front end: the art is there, every face of the status bar has its picture
+					Test->TestNotNull(TEXT("the portraits' atlas"), DoomAssets::Doom98Faces());
+					Test->TestNotNull(TEXT("the menu's marine"), DoomAssets::Doom98Hero());
+					Test->TestTrue(TEXT("the '98 front end is on"), Doom98::FrontEndOn(DoomTest::Doom()));
+					Test->TestEqual(TEXT("healthy, looking ahead"), Doom98::FaceCell(TEXT("STFST01")), 0);
+					Test->TestEqual(TEXT("healthy, looking right"), Doom98::FaceCell(TEXT("STFST00")), 1);
+					Test->TestEqual(TEXT("hurt, turned left"), Doom98::FaceCell(TEXT("STFTL20")), 2 * 8 + 4);
+					Test->TestEqual(TEXT("nearly dead, ouch"), Doom98::FaceCell(TEXT("STFOUCH4")), 4 * 8 + 5);
+					Test->TestEqual(TEXT("grin"), Doom98::FaceCell(TEXT("STFEVL1")), 1 * 8 + 6);
+					Test->TestEqual(TEXT("rampage"), Doom98::FaceCell(TEXT("STFKILL3")), 3 * 8 + 7);
+					Test->TestEqual(TEXT("god"), Doom98::FaceCell(TEXT("STFGOD0")), 40);
+					Test->TestEqual(TEXT("dead"), Doom98::FaceCell(TEXT("STFDEAD0")), 41);
+					Test->TestNotNull(TEXT("the menu's backdrop"), Doom98::Backdrop(*DoomTest::Doom()));
 				}
 				return true;
 			}));
