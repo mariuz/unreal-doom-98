@@ -808,6 +808,22 @@ void ADoomGameMode::StartPlay()
 			FTimerHandle Fire;
 			GetWorldTimerManager().SetTimer(Fire, [W]() { if (ADoomPlayer* P = W->GetPlayer()) { P->SetFireHeld(true); } }, FMath::Max(Delay - AutoFire, 0.1f), false);
 		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("autolit")))
+		{
+			// -autolit: the Options page's renderer row stepped to '98 LIT, as a player would, then the menu shut
+			FTimerHandle Lit;
+			GetWorldTimerManager().SetTimer(Lit, [W]()
+			{
+				W->Menu.Open(*W, EMenuPage::Options);
+				W->Menu.SetItem(EOptionsRow::Sound + 1);
+				for (int32 i = 0; i < 4 && !W->IsLook98Lit(); ++i)
+				{
+					W->Menu.Right(*W);
+				}
+				UE_LOG(LogDoomTest, Display, TEXT("Autotest: the menu's renderer row is at %s"), W->IsLook98Lit() ? TEXT("'98 LIT") : TEXT("something else"));
+				W->Menu.Close(*W);
+			}, FMath::Min(1.5f, Delay * 0.25f), false);
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("automenu")))
 		{
 			// -automenu: the main menu up for the picture (over the map with -warp, the title without)

@@ -105,7 +105,10 @@ And M9 finished that list:
   teleporter, for one).
 * **'98 LIT through the menu**: `DoomUE.Game.Doom98LitMenu` steps Options > Renderer to '98 LIT
   with the menu's own code, checks the modern renderer is running with the detail, every zombieman
-  as a model and the '98 front end, and steps on round to CLASSIC.
+  as a model and the '98 front end, and steps on round to CLASSIC. `-autotest -autolit` does the
+  same before its picture, which is how the lit mode was looked at as the menu sets it up.
+* **Looked at**: E1M1, E1M2, E1M3, E2M1, E3M1 and E3M2 of Freedoom, and Freedoom 2's MAP01, in '98;
+  E1M1 in '98 LIT.
 
 On E1M1 the detail is now 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step
 nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
