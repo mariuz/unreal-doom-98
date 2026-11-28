@@ -139,7 +139,7 @@ TArray<FMenuRow> FDoomMenu::Rows(UDoomWorld& W) const
 		R.Add(Sens);
 		R.Add({ EKind::Gap });
 		R.Add({ EKind::Action, TEXT("M_SVOL"), LOCTEXT("SoundVolume", "SOUND VOLUME").ToString() });
-		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("Renderer", "RENDERER: {0}"), W.IsModern() ? LOCTEXT("Modern", "MODERN") : LOCTEXT("Classic", "CLASSIC")).ToString() });
+		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("Renderer", "RENDERER: {0}"), W.IsDoom98() ? LOCTEXT("Doom98", "'98") : W.IsModern() ? LOCTEXT("Modern", "MODERN") : LOCTEXT("Classic", "CLASSIC")).ToString() });
 		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("FieldOfView", "FIELD OF VIEW: {0}"), FMath::RoundToInt(S->FieldOfView)).ToString() });
 		const TArray<FString>& Maps = W.GetWad()->MapNames();
 		R.Add({ EKind::Choice, FString(), FText::Format(LOCTEXT("WarpTo", "WARP TO: < {0} >"), FText::FromString(Maps.IsValidIndex(WarpIndex) ? Maps[WarpIndex] : FString(TEXT("-")))).ToString() });
@@ -430,7 +430,27 @@ void FDoomMenu::Adjust(UDoomWorld& W, int32 Dir)
 		{
 		case EOptionsRow::Messages: S->bShowMessages = !S->bShowMessages; break;
 		case EOptionsRow::Sensitivity: S->MouseSensitivity = SensitivityFor(FMath::Clamp(R[Item].Value + Dir, 0, 9)); break;
-		case EOptionsRow::Renderer: W.SetModern(!W.IsModern()); S->bModernRenderer = W.IsModern(); break;
+		case EOptionsRow::Renderer:
+		{
+			// CLASSIC, MODERN (where it runs), '98 and round again
+			int32 Now = W.IsDoom98() ? 2 : W.IsModern() ? 1 : 0;
+			const int32 Step = Dir < 0 ? 2 : 1;
+			do
+			{
+				Now = (Now + Step) % 3;
+			} while (Now == 1 && !UDoomWorld::CanUseModern());
+			if (Now == 2)
+			{
+				W.SetDoom98(true);
+			}
+			else
+			{
+				W.SetModern(Now == 1);
+			}
+			S->bModernRenderer = W.IsModern();
+			S->bDoom98Renderer = W.IsDoom98();
+			break;
+		}
 		case EOptionsRow::FieldOfView: S->FieldOfView = FMath::Clamp(S->FieldOfView + Dir * 5.f, 60.f, 130.f); W.ApplyUserSettings(); break;
 		case EOptionsRow::WarpTo:
 		{

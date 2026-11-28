@@ -321,8 +321,11 @@ public:
 	int32 GetTic() const { return Flow().LevelTic; }
 	int32 GetSkill() const { return Skill; }
 	bool IsModern() const { return bModern; }
+	/** The '98 renderer (docs/Doom98.md): the classic renderer's surfaces, shown as 1998 would have:
+	 *  bilinear textures, smooth colours, 640x480 and a 16-bit dithered picture. Never with IsModern. */
+	bool IsDoom98() const { return bDoom98; }
 	/** The rows the classic renderer draws (Options > Pixels, -pixels=): 200, 400, or 0 for the
-	 *  window's own resolution; always 0 in the modern renderer. */
+	 *  window's own resolution; always 0 in the modern renderer, and 480 in '98 unless -pixels= says. */
 	int32 ClassicPixelRows() const;
 	/** The modern renderer's quality (Options > Quality, -quality=): 0 LOW, 1 MEDIUM, 2 HIGH; -1 in
 	 *  the classic renderer. */
@@ -421,7 +424,10 @@ public:
 	bool IsPaletteExact() const;
 	void StartNewGame(const FString& MapName, int32 InSkill);
 
+	/** Modern or classic; either way '98 is off afterwards. */
 	void SetModern(bool b);
+	/** '98 on (leaving modern first, which rebuilds the map) or back to classic. */
+	void SetDoom98(bool b);
 	/** False where the modern renderer can't run (the web: no Lumen); the game stays classic there. */
 	static bool CanUseModern();
 
@@ -454,6 +460,8 @@ private:
 	void RestoreAntiAliasing();
 	bool bClassicAntiAliasing = false;
 	void RestoreScreenPercentage();
+	/** '98's post-process material on or off in the level's post-process volume. */
+	void ApplyDoom98();
 	bool bOwnsScreenPercentage = false;
 	void RestoreModernQuality();
 	bool bOwnsQuality = false;
@@ -535,6 +543,7 @@ private:
 	TArray<TWeakObjectPtr<ADoomThing>> EffectPool;
 	int32 Skill = 3;
 	bool bModern = false;
+	bool bDoom98 = false;
 	bool bSmartAI = false;
 	TUniquePtr<FDoomMap> PendingEdited;
 	struct FItemRespawn { int32 Type; FVector Feet; float Angle; int32 Tic; };

@@ -12,7 +12,13 @@ The idea comes from Arvy's fan concept *DOOM '98*
 in this repository; see [docs/Doom98.md](docs/Doom98.md) for the direction, the plan and the
 milestones. Not affiliated with id Software or Bethesda.
 
-Status: **M0**, the repository. Everything below describes the DoomUE base it starts from.
+Status: **M1**, the '98 renderer switch: `-r98` or Options > Renderer draws the classic renderer's
+surfaces with bilinear textures and smooth light at 640x480 in 16-bit dithered colour. The remodelled
+geometry, baked light, view models and the new front end are still to come.
+
+![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png)
+
+Everything below describes the DoomUE base it starts from.
 
 ## The DoomUE base
 
@@ -69,7 +75,7 @@ with `-iwad=` / `-file=`.
 | Settings | `UDeveloperSettings` (Project Settings → Game → Doom) |
 | Authored assets | **None checked in.** The editor module (`DoomUEEditor`) generates the materials, the parameter collection, a default texture and the Niagara effects in code (`UMaterialEditingLibrary`, reflection on Niagara's lightweight emitters) on first editor launch, or `-run=DoomContent` |
 
-### Two renderers
+### Three renderers
 
 * **Classic** (default): unlit, with Doom's palette-space lighting: sector light, fake contrast,
   distance diminishing, full-bright frames, gun flash, and the invulnerability / light-amp colormaps.
@@ -84,6 +90,13 @@ with `-iwad=` / `-file=`.
   There are dynamic shadow-casting point lights on projectiles, explosions, the muzzle flash and
   light-emitting decorations, plus volumetric `ExponentialHeightFog`, a sun, a real-time-captured
   `SkyLight` and bloom.
+
+* **'98** (`-r98`, or the third choice of Options > Renderer): the start of the 1998 look
+  ([docs/Doom98.md](docs/Doom98.md)). It draws the classic renderer's surfaces with bilinear
+  textures (blended by hand in the materials, weighted by alpha so masked textures get no dark
+  fringe), smooth colours instead of the palette's bands, 640x480 scaled up, and a post-process
+  material that holds the picture in 16-bit colour (5-6-5) with a 4x4 ordered dither. The weapon and
+  the HUD are still the WAD's pixels.
 
 ## Build and run
 
@@ -158,7 +171,7 @@ without saved tiles are baked when they load.
 | `-deh=patch.deh[,...]` | DeHackEd / BEX patches after the WADs' own `DEHACKED` lumps |
 | `-warp=E1M1` / `-warp=MAP07` / `-warp=7` | start on a map (otherwise the title screen) |
 | `-skill=1..5` | |
-| `-modern` / `-classic` | renderer |
+| `-modern` / `-classic` / `-r98` | renderer |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
@@ -849,14 +862,22 @@ The modern sky (`fix/modern-sky`): the sky is unlit, and the modern view's expos
 doubled it, so Freedoom's pale SKY1 burned out to white (E1M3). `M_DoomSky` now halves its colour
 in modern, and the clouds and hills show as in classic.
 
+The '98 renderer switch (`feature/r98-renderer`, M1): `UDoomWorld::IsDoom98` is a state of the
+classic pipeline, not a third material set, so switching between classic and '98 needs no map
+rebuild (from modern it rebuilds once, as modern to classic does). The classic world, sky and sprite
+materials gained a `Bilinear98` Custom node driven by the `Bilinear` global: a texture's filter
+can't change while it lives, so the node blends the four texels by hand at the mip the nearest
+sampler would use. `M_Doom98Post` is the 16-bit dither, weighted into the level's post-process
+volume. `DoomUE.Render.E1M1Doom98` compares the picture with its approved image.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **M1, the '98 renderer switch**: Options and `-r98`, the post-process look (16-bit dithering,
-   overbright, 640x480), bilinear WAD textures, an E1M1 screenshot test.
-2. **M2, texture roles and the detailing pass**: door frames, step trims, panels and pillars from
+1. **M2, texture roles and the detailing pass**: door frames, step trims, panels and pillars from
    E1M1's lines and sectors.
-3. **M3, baked light**: lightmaps on the tiles, coloured role lights, a light grid for things.
-4. **M4, view models**; **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
+2. **M3, baked light**: lightmaps on the tiles, coloured role lights, overbright, a light grid for things.
+3. **M4, view models**; **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
+4. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) hasn't been compiled
+   for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
 
 Not done yet in the DoomUE base (roughly in priority order):
 

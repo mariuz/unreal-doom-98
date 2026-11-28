@@ -56,7 +56,7 @@ Pascal port, mariuz/castle-doom, is the reference for map geometry (E1M1: 682 su
 Tools/run_tests.bat DoomUE
 ```
 
-* **Tests:** 51 automation tests (see [docs/Testing.md](docs/Testing.md)): 18 for maps, patches, collision,
+* **Tests:** 52 automation tests (see [docs/Testing.md](docs/Testing.md)): 19 for maps, patches, collision,
   the game, the editor and the screenshots, 29 `DoomUE.PlayTest.<step>` and 4 `DoomUE.Input` key-press
   tests, all passing at the time of writing.
   * Run them before merging.
@@ -175,6 +175,11 @@ Tools/run_tests.bat DoomUE
   both kinds: `-rebaketiles=all` (imported levels, tracked in git) and `-baketiles=all` (WAD tile
   sets, git-ignored and local; the game prefers them for maps played from the WAD). A stale local
   set is how the Nanite check first found 0 Nanite tiles.
+* **'98 is a state of the classic pipeline** (`UDoomWorld::IsDoom98`, never together with
+  `IsModern`): `SetModern` always leaves it, `SetDoom98` enters it. A texture's filter is fixed when
+  its resource is made (`FStreamableTextureResource` caches it), so '98's bilinear look is the
+  `Bilinear98` Custom node in the classic materials, switched by the `Bilinear` global; don't try
+  to flip `UTexture::Filter` at runtime. A new classic material that samples `Tex` goes through it.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -257,6 +262,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M1, the renderer switch (`-r98`, `Bilinear98`, `M_Doom98Post`, `DoomUE.Render.E1M1Doom98`);
   * the modern sky: `M_DoomSky` halves its colour in modern to cancel the view's +1 exposure bias
     (E1M3's pale sky burned out to white);
   * the 5.9 follow-ups: `-perftest` on 5.9 against 5.8 (the same, measured in turns on a GTX 950)

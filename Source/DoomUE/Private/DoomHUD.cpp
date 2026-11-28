@@ -212,7 +212,7 @@ void ADoomHUD::DrawWeapon(ADoomPlayer* P)
 	const float SXp = 1 + P->GetView().BobX;
 	const float SYp = P->GetView().WeaponY + P->GetView().BobY - 16.f;
 	const FDoomSpriteFrame F = W->GetGraphics()->SpriteFrame(P->GetView().WeaponSprite, P->GetView().WeaponFrame, 0);
-	const bool bExact = !W->IsModern() && GetDefault<UDoomSettings>()->bPaletteExact && Tint.A >= 1.f;
+	const bool bExact = !W->IsModern() && !W->IsDoom98() && GetDefault<UDoomSettings>()->bPaletteExact && Tint.A >= 1.f;
 	if (F.Picture && bExact)
 	{
 		// Doom lights the weapon with spritelights[MAXLIGHTSCALE-1] of the player's sector
