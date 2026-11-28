@@ -29,6 +29,7 @@ namespace Doom98LightImpl
 		{ TEXT("LITERED"), FLinearColor(1.0f, 0.2f, 0.15f), 176.f },
 		{ TEXT("LITE"), FLinearColor(1.0f, 0.92f, 0.75f), 192.f },
 		{ TEXT("TEKLITE"), FLinearColor(0.9f, 0.95f, 1.0f), 192.f },
+		{ TEXT("AQLITE"), FLinearColor(0.9f, 0.95f, 1.0f), 176.f }, // Freedoom's own
 		{ TEXT("COMP"), FLinearColor(0.3f, 0.6f, 0.9f), 128.f, 0.6f },
 		{ TEXT("FIREBLU"), FLinearColor(0.9f, 0.2f, 0.35f), 160.f },
 		{ TEXT("FIRE"), FLinearColor(1.0f, 0.45f, 0.1f), 176.f },

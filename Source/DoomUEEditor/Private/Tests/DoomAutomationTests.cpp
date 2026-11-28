@@ -31,6 +31,7 @@
 #include "Doom98ViewModel.h"
 #include "Doom98FrontEnd.h"
 #include "Doom98MonsterModel.h"
+#include "Doom98Detail.h"
 #include "EngineUtils.h"
 #include "DoomAssets.h"
 #include "DoomTestCommon.h"
@@ -482,7 +483,13 @@ namespace DoomTest
 				DoomTest::Doom()->SetDoom98(true);
 				Test->TestTrue(TEXT("'98 is on"), DoomTest::Doom()->IsDoom98());
 				Test->TestFalse(TEXT("'98 has smooth colours"), DoomTest::Doom()->IsPaletteExact());
-				Test->TestEqual(TEXT("'98 draws 480 rows"), DoomTest::Doom()->ClassicPixelRows(), 480);
+				Test->TestEqual(TEXT("'98 draws the window's own pixels (480 rows only when kept retro)"), DoomTest::Doom()->ClassicPixelRows(),
+					DoomTest::Doom()->IsDoom98Retro() ? 480 : 0);
+				Test->TestEqual(TEXT("tech walls are built panels"), Doom98::SurfaceRole(TEXT("STARTAN3"), false), 1);
+				Test->TestEqual(TEXT("switches keep the WAD's picture"), Doom98::SurfaceRole(TEXT("SW1BRN1"), false), 0);
+				Test->TestEqual(TEXT("light textures keep theirs"), Doom98::SurfaceRole(TEXT("LITE3"), false), 0);
+				Test->TestEqual(TEXT("plain floors are plates"), Doom98::SurfaceRole(TEXT("FLOOR4_8"), true), 5);
+				Test->TestEqual(TEXT("nukage stays nukage"), Doom98::SurfaceRole(TEXT("NUKAGE1"), true), 0);
 				// the detailing pass: E1M1 gets every kind of piece, in a mesh that doesn't collide
 				const ADoomLevel* Level = DoomTest::Doom()->GetLevel();
 				if (Test->TestNotNull(TEXT("level"), Level))
@@ -569,7 +576,7 @@ namespace DoomTest
 				}
 				return true;
 			}));
-			PixelRows = 480;
+			PixelRows = 0; // '98 draws the window's own pixels since M8 (480 rows only when kept retro)
 		}
 		if (bModern)
 		{

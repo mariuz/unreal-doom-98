@@ -96,14 +96,20 @@ namespace DoomPresentationDetail
 	}
 }
 
+bool UDoomWorld::IsDoom98Retro() const
+{
+	static const bool bSwitch = FParse::Param(FCommandLine::Get(), TEXT("retro98"));
+	return bDoom98 && (bSwitch || GetDefault<UDoomSettings>()->bDoom98Retro);
+}
+
 int32 UDoomWorld::ClassicPixelRows() const
 {
 	if (bModern)
 	{
 		return 0;
 	}
-	// '98 is 640x480, whatever Options > Pixels holds for classic
-	int32 Rows = bDoom98 ? 480 : GetDefault<UDoomSettings>()->ClassicPixelRows;
+	// '98 draws every pixel of the window, or 640x480 when it is kept retro; Options > Pixels is classic's
+	int32 Rows = bDoom98 ? (IsDoom98Retro() ? 480 : 0) : GetDefault<UDoomSettings>()->ClassicPixelRows;
 	FParse::Value(FCommandLine::Get(), TEXT("-pixels="), Rows);
 	return Rows > 0 ? FMath::Clamp(Rows, 50, 2160) : 0;
 }
@@ -328,7 +334,7 @@ void UDoomWorld::SetupEnvironment()
 		// '98's 16-bit picture: always in the volume, weighted in when '98 is on (ApplyDoom98)
 		if (UMaterialInterface* Post = DoomAssets::Doom98PostMaterial())
 		{
-			PP.WeightedBlendables.Array.Add(FWeightedBlendable(bDoom98 ? 1.f : 0.f, Post));
+			PP.WeightedBlendables.Array.Add(FWeightedBlendable(IsDoom98Retro() ? 1.f : 0.f, Post));
 		}
 		return;
 	}
@@ -377,7 +383,7 @@ void UDoomWorld::ApplyDoom98()
 {
 	if (PostProcess && PostProcess->Settings.WeightedBlendables.Array.Num() > 0)
 	{
-		PostProcess->Settings.WeightedBlendables.Array[0].Weight = bDoom98 ? 1.f : 0.f;
+		PostProcess->Settings.WeightedBlendables.Array[0].Weight = IsDoom98Retro() ? 1.f : 0.f;
 	}
 	if (Level)
 	{

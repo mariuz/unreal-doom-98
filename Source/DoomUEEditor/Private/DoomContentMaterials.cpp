@@ -130,6 +130,78 @@ else if (doomLevel >= 0.0)
 }
 )");
 
+	// '98's built surfaces (docs/Doom98.md), after Light98HLSL: a wall or flat whose texture has a
+	// role (the MID's Role98: 1 tech, 2 steel, 3 masonry, 4 padded, 5 floor or ceiling) is drawn as
+	// panels made here from the pixel's place in the map, not with the WAD's texture: seams, bevels
+	// lit from above, bolts, the padding's rounded inset. It replaces c, the colour Doom's light
+	// then shades. Detail fades where a panel is only a few pixels wide.
+	const TCHAR* Surface98HLSL = TEXT(R"(
+if (L98 > 0.5 && Role98 > 0.5)
+{
+	float3 sg = cross(ddx(WP), ddy(WP));
+	float sgl = length(sg);
+	float3 sn = sgl > 1e-8 ? sg / sgl : float3(0.0, 0.0, 1.0);
+	if (dot(sn, Parameters.CameraVector) < 0.0) sn = -sn;
+	float3 mp = WP / Scale;
+	bool level = abs(sn.z) > 0.7;
+	float2 st = mp.xy;
+	if (!level)
+	{
+		float2 along = normalize(float2(-sn.y, sn.x) + float2(1e-5, 0.0));
+		st = float2(dot(mp.xy, along), mp.z);
+	}
+	float2 cell = float2(64.0, 128.0);
+	float3 base = float3(0.19, 0.205, 0.22);
+	float bolts = 1.0, padded = 0.0, bevel = 0.22;
+	if (Role98 > 4.5)
+	{
+		cell = float2(64.0, 64.0); bolts = 0.0;
+		base = sn.z > 0.0 ? float3(0.1, 0.1, 0.105) : float3(0.15, 0.16, 0.17);
+		bevel = 0.1;
+	}
+	else if (Role98 > 3.5) { cell = float2(64.0, 64.0); base = float3(0.27, 0.155, 0.045); bolts = 0.0; padded = 1.0; }
+	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.17, 0.165, 0.155); bolts = 0.0; bevel = 0.12; }
+	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.21, 0.125, 0.04); }
+	float2 q = st / cell;
+	if (Role98 > 2.5 && Role98 < 3.5) q.x += 0.5 * fmod(abs(floor(q.y)), 2.0);
+	float2 id = floor(q);
+	float2 f = q - id;
+	float2 edge = min(f, 1.0 - f) * cell;
+	float near = min(edge.x, edge.y);
+	float fade = saturate(2.2 - 0.3 * length(fwidth(st)));
+	float tone = frac(sin(dot(id, float2(127.1, 311.7))) * 43758.5453);
+	float3 col = base * (0.92 + 0.16 * tone);
+	// the bevel: light on a panel's top and left edges, shade on its bottom and right
+	float lit = (1.0 - smoothstep(0.0, 4.0, (1.0 - f.y) * cell.y)) - (1.0 - smoothstep(0.0, 4.0, f.y * cell.y))
+		+ 0.4 * ((1.0 - smoothstep(0.0, 4.0, f.x * cell.x)) - (1.0 - smoothstep(0.0, 4.0, (1.0 - f.x) * cell.x)));
+	col *= 1.0 + bevel * lit * fade;
+	// the seam between panels
+	col *= lerp(1.0, lerp(0.3, 1.0, smoothstep(1.0, 2.0, near)), fade);
+	if (bolts > 0.5)
+	{
+		float2 corner = abs(f - 0.5) * cell - (cell * 0.5 - 7.0);
+		float bolt = length(corner);
+		col *= lerp(1.0, lerp(0.5, 1.0, smoothstep(1.3, 2.1, bolt)), fade);
+		col += base * 0.35 * (1.0 - smoothstep(0.0, 1.0, bolt)) * fade;
+	}
+	if (padded > 0.5)
+	{
+		float2 pd = abs(f - 0.5) * cell - (cell * 0.5 - 12.0);
+		float sd = length(max(pd, 0.0)) + min(max(pd.x, pd.y), 0.0) - 5.0;
+		col *= lerp(1.0, sd < 0.0 ? 1.1 : 0.82, fade);
+		col *= lerp(1.0, lerp(0.55, 1.0, smoothstep(0.6, 1.6, abs(sd))), fade);
+		col *= 1.0 + 0.12 * fade * saturate(-sd / 10.0) * (f.y - 0.5);
+	}
+	if (Role98 > 4.5 && sn.z > 0.0)
+	{
+		// a floor: a yellow line along every fourth row of plates
+		float row = fmod(abs(id.y), 4.0);
+		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.5, 0.33, 0.02), 0.75 * fade);
+	}
+	c = col;
+}
+)");
+
 	template <typename T>
 	T* Expr(UMaterial* M, int32 X, int32 Y)
 	{
@@ -421,17 +493,18 @@ else if (doomLevel >= 0.0)
 		else
 		{
 			Code = FString(TEXT("float3 c = TexRGBA.rgb;\nfloat Fake = UV1.y;\nfloat Offset98 = 1.0;\nfloat Light = LightRGB.r * 255.0 + Fake;\n"))
-				+ Light98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
+				+ Light98HLSL + Surface98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
 		}
 		UMaterialExpressionCustom* Shade = bModern
 			? Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
 			: Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"),
-					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV") });
+					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98") });
 		if (!bModern)
 		{
 			WireLight98(M, MPC, Shade, LinearDefaultTex, -800, 900);
+			Wire(Scalar(M, -800, 1500, TEXT("Role98"), 0.f), TEXT(""), Shade, TEXT("Role98"));
 		}
 		UMaterialExpressionCustom* Texel = bModern ? nullptr : Bilinear98(M, MPC, Scroll, Tex, ColorDefault, -580, -250);
 		if (Texel)

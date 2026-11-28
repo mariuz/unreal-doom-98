@@ -27,6 +27,40 @@ So from M6 on, a model is a rigged mesh with animation assets, made in Blender b
 (480 rows, 16-bit colour, flat vertex colours) are a starting look, not a rule. Doom's rules still
 run the game.
 
+## The modern look (M8)
+
+The owner's next call: make the assets like the concept's screenshots and the maps modern. What
+those screenshots show, taken as direction (their art itself is not used): clean grey wall panels,
+tan riveted steel, padded panels, hazard-striped lintels, plated floors with painted lines, a
+green-and-steel shotgun in a bare hand, and a green HUD laid over the view with the marine's face in
+a corner. What M8 did with that:
+
+* **Built surfaces instead of the WAD's textures** (`Surface98HLSL` in `DoomContentMaterials.cpp`,
+  `Doom98::SurfaceRole`). A wall or flat whose texture has a role is drawn in '98 as panels the
+  material makes from the pixel's place in the map: grey bolted panels for tech walls, tan riveted
+  steel for supports and trims, concrete blocks for masonry, padded panels for wood, plates with a
+  painted yellow line for floors and lighter ones for ceilings; each with seams, bevels lit from
+  above and a little variation from panel to panel. Doom's light and the light sheet shade them as
+  before. Switches, doors, computers, lights, liquids, the sky and every name the table doesn't
+  know keep the WAD's own picture, so the map still reads as Doom's map and PWAD textures are left
+  alone. The role is a number on each material instance (`Role98`), so classic and '98 still switch
+  without rebuilding anything.
+* **The role table knows Freedoom's own names** (`MC*`, `BASE*`, `AQMETL*`, `AQCONC*`, `AQTRIM*`,
+  the `AQF*` flats...) as well as vanilla's: Freedoom's E1M1 uses mostly those, and the detailing
+  pass now finds 285 baseboards and 140 cornices there instead of 84 and 52.
+* **No 1998 limits by default.** '98 draws the window's own resolution in full colour;
+  `bDoom98Retro` or `-retro98` brings back M1's 480 rows and 16-bit dither.
+* **The HUD is an overlay** (`Doom98::DrawStatusBar`): no bar; the portrait bottom left in a green
+  bracket, HEALTH and ARMOR as green counters beside it (leading zeros faint), AMMO bottom right
+  with a gauge of what is left, the arms, ammo counts and keys in small print.
+* **The weapons** are green and bright steel now, held in bare hands with a wristband
+  (`make_models.py`).
+
+Not done from those screenshots: signs over doors, hazard stripes on lintels, the holographic
+panels, railings and struts as geometry, textures on the models (they are flat colours), and real
+lights with lit materials (the surfaces are still the classic pipeline's unlit ones, shaded by the
+light sheet).
+
 ## What stays and what changes
 
 Doom's rules stay: the 35 Hz simulation, the maps as Doom data, the monsters, weapons and specials,
@@ -36,7 +70,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | | Classic | Modern | **'98** |
 |---|---|---|---|
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
-| Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
+| Textures | the WAD's, palette-exact | the WAD's, lit | built panels by a texture's role; the WAD's own for the rest, bilinear |
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | rigged view models with animations (pistol and shotgun so far) |
 | Monsters | sprites | sprites | skeletal models with animations (the zombieman so far), sprites for the rest |
@@ -265,7 +299,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    driven by the monster's state.
 8. **M7, the weapons as rigged models** (done for the pistol and the shotgun): view models with
    Idle and Fire animations from Blender, started by Doom's own shots.
-9. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+9. **M8, the modern look** (done): built panel surfaces by texture role, no retro limits by
+   default, the overlay HUD, green weapons in bare hands.
+10. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

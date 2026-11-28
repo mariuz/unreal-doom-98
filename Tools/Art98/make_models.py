@@ -37,6 +37,10 @@ STRAP = (0.08, 0.07, 0.06)
 GLOVE = (0.16, 0.11, 0.07)
 SLEEVE = (0.17, 0.21, 0.14)
 BORE = (0.01, 0.01, 0.01)
+GREEN = (0.36, 0.46, 0.10)
+GREEN_DARK = (0.20, 0.27, 0.06)
+STEEL_BRIGHT = (0.50, 0.52, 0.55)
+ARM = (0.50, 0.31, 0.20)
 FLAME = (1.0, 0.72, 0.25)
 FLAME_CORE = (1.0, 0.96, 0.75)
 
@@ -405,14 +409,18 @@ def at(origin, offset):
 
 
 def hand(grip, elbow, bone, fingers_side=1):
-    """A gloved fist around a grip at `grip`, its sleeve running to `elbow` out of view."""
-    box(grip, (0.05, 0.055, 0.075), GLOVE, bone)
+    """A bare fist around a grip at `grip`, a band on the wrist, the forearm running to `elbow` out of view."""
+    box(grip, (0.05, 0.055, 0.075), ARM, bone)
     for i in range(4):   # knuckles, down the front of the grip
-        box(at(grip, (0, -0.033, 0.026 - i * 0.018)), (0.052, 0.022, 0.016), GLOVE, bone)
-    box(at(grip, (fingers_side * 0.03, -0.012, 0.03)), (0.016, 0.05, 0.02), GLOVE, bone)   # thumb
+        box(at(grip, (0, -0.033, 0.026 - i * 0.018)), (0.052, 0.022, 0.016), ARM, bone)
+    box(at(grip, (fingers_side * 0.03, -0.012, 0.03)), (0.016, 0.05, 0.02), ARM, bone)   # thumb
     wrist = at(grip, (0, 0.02, -0.04))
-    limb(wrist, [wrist[i] + (elbow[i] - wrist[i]) * 0.3 for i in range(3)], 0.03, 0.036, GLOVE, bone, sides=8)
-    limb([wrist[i] + (elbow[i] - wrist[i]) * 0.28 for i in range(3)], elbow, 0.04, 0.05, SLEEVE, bone, sides=8)
+
+    def along(t):
+        return [wrist[i] + (elbow[i] - wrist[i]) * t for i in range(3)]
+    limb(wrist, along(0.12), 0.03, 0.034, ARM, bone, sides=8)
+    limb(along(0.1), along(0.2), 0.037, 0.039, STRAP, bone, sides=8, smooth=False)     # the wristband
+    limb(along(0.18), elbow, 0.036, 0.052, ARM, bone, sides=8)
 
 
 PG = (-0.085, -0.33, -0.075)     # the pistol's frame, from the eye
@@ -425,16 +433,16 @@ PISTOL_BONES = {
 
 
 def pistol_mesh():
-    box(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), STEEL, 'gun')                       # frame
-    box(at(PG, (0, -0.092, -0.004)), (0.02, 0.03, 0.012), STEEL, 'gun')                      # dust cover
+    box(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), GREEN, 'gun')                       # frame
+    box(at(PG, (0, -0.092, -0.004)), (0.02, 0.03, 0.012), GREEN_DARK, 'gun')                      # dust cover
     limb(at(PG, (0, -0.1, 0.03)), at(PG, (0, -0.118, 0.03)), 0.008, 0.008, BORE, 'gun', sides=8)   # muzzle
-    box(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), STRAP, 'gun', rot=(-0.24, 0, 0))   # grip
+    box(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))   # grip
     box(at(PG, (0, 0.0, -0.034)), (0.006, 0.06, 0.005), STEEL, 'gun')                        # trigger guard
     box(at(PG, (0, -0.03, -0.018)), (0.006, 0.005, 0.034), STEEL, 'gun')
     box(at(PG, (0, 0.004, -0.018)), (0.005, 0.008, 0.022), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))   # trigger
     box(at(PG, (0, 0.075, 0.03)), (0.01, 0.014, 0.018), STEEL, 'gun')                        # hammer
     # the slide: flat-topped, with grooves at the back and both sights
-    box(at(PG, (0, -0.02, 0.03)), (0.029, 0.185, 0.03), STEEL_LIGHT, 'slide', taper=0.82)
+    box(at(PG, (0, -0.02, 0.03)), (0.029, 0.185, 0.03), STEEL_BRIGHT, 'slide', taper=0.82)
     for i in range(5):
         box(at(PG, (0, 0.035 + i * 0.008, 0.028)), (0.0305, 0.004, 0.022), STEEL, 'slide')
     box(at(PG, (0, -0.045, 0.036)), (0.0305, 0.05, 0.012), STEEL, 'slide')                   # ejection port
@@ -472,9 +480,11 @@ SHOTGUN_BONES = {
 
 
 def shotgun_mesh():
-    box(at(SG, (0, 0, 0)), (0.031, 0.17, 0.05), STEEL_LIGHT, 'gun', taper=0.8)             # receiver
+    for i in range(6):   # the receiver's ribs
+        box(at(SG, (0, -0.06 + i * 0.024, 0.027)), (0.027, 0.012, 0.006), GREEN_DARK, 'gun')
+    box(at(SG, (0, 0, 0)), (0.031, 0.17, 0.05), GREEN, 'gun', taper=0.8)             # receiver
     box(at(SG, (-0.0155, -0.01, 0.006)), (0.002, 0.07, 0.018), BORE, 'gun')                  # ejection port
-    limb(at(SG, (0, -0.085, 0.014)), at(SG, (0, -0.265, 0.014)), 0.0115, 0.011, STEEL, 'gun', sides=10)    # barrel
+    limb(at(SG, (0, -0.085, 0.014)), at(SG, (0, -0.265, 0.014)), 0.0115, 0.011, STEEL_BRIGHT, 'gun', sides=10)    # barrel
     limb(at(SG, (0, -0.262, 0.014)), at(SG, (0, -0.268, 0.014)), 0.008, 0.008, BORE, 'gun', sides=10)
     limb(at(SG, (0, -0.085, -0.014)), at(SG, (0, -0.245, -0.014)), 0.0105, 0.0105, STEEL, 'gun', sides=10)  # magazine tube
     box(at(SG, (0, -0.25, 0.0)), (0.012, 0.012, 0.036), STEEL, 'gun')                        # barrel band
@@ -482,12 +492,12 @@ def shotgun_mesh():
     box(at(SG, (0, 0.03, -0.034)), (0.006, 0.07, 0.005), STEEL, 'gun')                       # trigger guard
     box(at(SG, (0, 0.035, -0.022)), (0.005, 0.008, 0.02), STEEL, 'gun', rot=(0.3, 0, 0))
     # the stock: a wrist behind the receiver, then the butt dropping back past the eye
-    limb(at(SG, (0, 0.08, -0.004)), at(SG, (0, 0.15, -0.03)), 0.021, 0.019, WOOD, 'gun', sides=8)
-    box(at(SG, (0, 0.25, -0.055)), (0.032, 0.2, 0.075), WOOD, 'gun', rot=(0.2, 0, 0))
+    limb(at(SG, (0, 0.08, -0.004)), at(SG, (0, 0.15, -0.03)), 0.021, 0.019, GREEN_DARK, 'gun', sides=8)
+    box(at(SG, (0, 0.25, -0.055)), (0.032, 0.2, 0.075), GREEN, 'gun', rot=(0.2, 0, 0))
     # the pump: a ribbed wooden sleeve on the tube
-    limb(at(SG, (0, -0.1, -0.016)), at(SG, (0, -0.215, -0.016)), 0.021, 0.021, WOOD, 'pump', sides=10)
+    limb(at(SG, (0, -0.1, -0.016)), at(SG, (0, -0.215, -0.016)), 0.021, 0.021, GREEN, 'pump', sides=10)
     for i in range(5):
-        limb(at(SG, (0, -0.112 - i * 0.021, -0.016)), at(SG, (0, -0.12 - i * 0.021, -0.016)), 0.0235, 0.0235, (0.16, 0.085, 0.04), 'pump', sides=10, smooth=False)
+        limb(at(SG, (0, -0.112 - i * 0.021, -0.016)), at(SG, (0, -0.12 - i * 0.021, -0.016)), 0.0235, 0.0235, GREEN_DARK, 'pump', sides=10, smooth=False)
     hand(at(SG, (0, 0.105, -0.045)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)              # the right hand on the wrist
     hand(at(SG, (0, -0.16, -0.05)), (0.24, -0.02, -0.4), 'pump', fingers_side=-1)            # the left hand under the pump
     flash(at(SG, (0, -0.275, 0.014)), 0.085, 'flash')

@@ -1,4 +1,5 @@
 #include "Doom98Detail.h"
+#include "Doom98Light.h"
 #include "DoomUE.h"
 #include "DoomMap.h"
 #include "DoomGraphics.h"
@@ -169,15 +170,17 @@ EDoom98Role Doom98::RoleOf(FName WallTexture)
 		return EDoom98Role::None;
 	}
 	if (StartsWithAny(N, { TEXT("STARTAN"), TEXT("STARG"), TEXT("STARBR"), TEXT("BROWN"), TEXT("TEKWALL"), TEXT("TEKGREN"), TEXT("TEKBRON"), TEXT("GRAY"),
-		TEXT("ICKWALL"), TEXT("SLADWALL"), TEXT("BRONZE"), TEXT("SPACEW"), TEXT("SILVER"), TEXT("PIPEWAL") }))
+		TEXT("ICKWALL"), TEXT("SLADWALL"), TEXT("BRONZE"), TEXT("SPACEW"), TEXT("SILVER"), TEXT("PIPEWAL"),
+		TEXT("MC"), TEXT("BASE"), TEXT("AQSECT"), TEXT("AQTILE"), TEXT("AQPANL"), TEXT("AQMETL") })) // the last row: Freedoom's own names
 	{
 		return EDoom98Role::Tech;
 	}
-	if (StartsWithAny(N, { TEXT("METAL"), TEXT("SUPPORT"), TEXT("SHAWN"), TEXT("PIPE") }))
+	if (StartsWithAny(N, { TEXT("METAL"), TEXT("SUPPORT"), TEXT("SHAWN"), TEXT("PIPE"), TEXT("AQTRIM"), TEXT("AQSUPP"), TEXT("AQRUST") }))
 	{
 		return EDoom98Role::Metal;
 	}
-	if (StartsWithAny(N, { TEXT("BRICK"), TEXT("BIGBRIK"), TEXT("STONE"), TEXT("BSTONE"), TEXT("CEMENT"), TEXT("GSTONE"), TEXT("MARBLE"), TEXT("MARBGRAY") }))
+	if (StartsWithAny(N, { TEXT("BRICK"), TEXT("BIGBRIK"), TEXT("STONE"), TEXT("BSTONE"), TEXT("CEMENT"), TEXT("GSTONE"), TEXT("MARBLE"), TEXT("MARBGRAY"),
+		TEXT("AQCONC"), TEXT("A-CONC"), TEXT("ASHWALL"), TEXT("ZIMMER") }))
 	{
 		return EDoom98Role::Masonry;
 	}
@@ -186,6 +189,27 @@ EDoom98Role Doom98::RoleOf(FName WallTexture)
 		return EDoom98Role::Wood;
 	}
 	return EDoom98Role::None;
+}
+
+int32 Doom98::SurfaceRole(FName Texture, bool bFlat)
+{
+	using namespace Doom98DetailImpl;
+	FLinearColor Glow;
+	float Radius = 0;
+	if (PictureLight(Texture, bFlat, Glow, Radius))
+	{
+		return 0; // a light keeps its own picture
+	}
+	const FString N = Texture.ToString().ToUpper();
+	if (bFlat)
+	{
+		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF") }) ? 5 : 0;
+	}
+	if (StartsWithAny(N, { TEXT("DOORSTOP"), TEXT("DOORTRAK") }))
+	{
+		return (int32)EDoom98Role::Metal;
+	}
+	return (int32)RoleOf(Texture);
 }
 
 Doom98::FDetailStats Doom98::GenerateDetail(const FDoomMap& Map, FDoomGraphics& Gfx, const TSet<int32>& Movable, const TArray<FVector2f>& Heights,
