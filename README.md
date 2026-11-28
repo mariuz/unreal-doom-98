@@ -986,6 +986,16 @@ surfaces (94% of wall uses and 99% of flat uses over Freedoom's maps), `DoomUE.G
 takes Options > Renderer to '98 LIT and back, and the scripted play-through passes with `-r98` on
 E1M1, E1M2, E1M3, MAP01 and MAP02 and with `-modern -look98` on E1M1.
 
+M13 (`feature/r98-modern-6`): the last of the WAD's pictures are built surfaces too. A switch is a
+steel plate with a light bar, green waiting and red thrown; a key-coloured door frame a strip of
+that key's light; an exit sign lit chevrons; a teleporter pad running rings of light; fire flows;
+faces are flesh-tinted rock. Only the sky is still the WAD's, and an unknown texture name is a tech
+wall or a plated floor.
+
+| A switch, waiting | A door that wants the blue key |
+|---|---|
+| ![A built switch](docs/screenshot-e1m1-98-switch.png) | ![A blue key frame](docs/screenshot-e1m1-98-keydoor.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

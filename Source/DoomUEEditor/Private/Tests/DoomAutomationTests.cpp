@@ -486,10 +486,14 @@ namespace DoomTest
 				Test->TestEqual(TEXT("'98 draws the window's own pixels (480 rows only when kept retro)"), DoomTest::Doom()->ClassicPixelRows(),
 					DoomTest::Doom()->IsDoom98Retro() ? 480 : 0);
 				Test->TestEqual(TEXT("tech walls are built panels"), Doom98::SurfaceRoleOf(TEXT("STARTAN3"), false), 1);
-				Test->TestEqual(TEXT("switches keep the WAD's picture"), Doom98::SurfaceRoleOf(TEXT("SW1BRN1"), false), 0);
+				Test->TestEqual(TEXT("switches are built switches"), Doom98::SurfaceRoleOf(TEXT("SW1BRN1"), false), 11);
+				Test->TestTrue(TEXT("a waiting switch is green, a thrown one red"), Doom98::SurfaceTintOf(TEXT("SW1BRN1"), false).G > 0.5f && Doom98::SurfaceTintOf(TEXT("SW2BRN1"), false).R > 0.5f);
+				Test->TestEqual(TEXT("the sky stays the WAD's"), Doom98::SurfaceRoleOf(TEXT("F_SKY1"), true), 0);
+				Test->TestEqual(TEXT("a name no table knows is a tech wall"), Doom98::SurfaceRoleOf(TEXT("MYPWADTX"), false), 1);
 				Test->TestEqual(TEXT("light textures are light panels"), Doom98::SurfaceRoleOf(TEXT("LITE3"), false), 10);
 				Test->TestEqual(TEXT("computers are consoles"), Doom98::SurfaceRoleOf(TEXT("COMPTALL"), false), 9);
-				Test->TestEqual(TEXT("key-coloured door frames keep the WAD's picture"), Doom98::SurfaceRoleOf(TEXT("DOORBLU"), false), 0);
+				Test->TestEqual(TEXT("key-coloured door frames are strips of the key's light"), Doom98::SurfaceRoleOf(TEXT("DOORBLU"), false), 12);
+				Test->TestTrue(TEXT("the blue key's frame is blue"), Doom98::SurfaceTintOf(TEXT("DOORBLU"), false).B > 0.5f);
 				Test->TestEqual(TEXT("plain floors are plates"), Doom98::SurfaceRoleOf(TEXT("FLOOR4_8"), true), 5);
 				Test->TestEqual(TEXT("nukage is a liquid"), Doom98::SurfaceRoleOf(TEXT("NUKAGE1"), true), 8);
 				// the detailing pass: E1M1 gets every kind of piece, in a mesh that doesn't collide

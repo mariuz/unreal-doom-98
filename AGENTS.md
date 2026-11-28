@@ -81,10 +81,10 @@ Tools/run_tests.bat DoomUE
       5 ms timer fires only every other frame above 200 fps, and `walk` measured half the speed.
     * `-savetest` doesn't quit by itself; kill only your own test process, never the owner's editor.
   * The engine may live elsewhere: `UE_ENGINE=F:\EpicGames\UE_5.9\Engine` for `run_tests.bat` (5.8, for comparing, in `F:\EpicGames\UE_5.8`).
-  * `E1M1Modern` compares Lumen lighting: on a GTX 950 with UE 5.8.2 it fails (brighter, 13.8%)
-    with the same picture, with or without any changes, so compare against a run without yours. Not
-    a settling problem (600 frames change nothing); suspected engine patch (approved on 5.8.1) or GPU.
-    On 5.9.0 it fails the same way (13.7% brighter, the same picture).
+  * `E1M1Modern` compares Lumen lighting. Its reference was approved again on 2026-11-28 from this
+    machine (a GTX 950, UE 5.9) at the owner's word: until then it had failed here by 13.7% (brighter,
+    the same picture, with or without any changes) against the image approved on 5.8.1. On another
+    GPU it may now fail the other way; look at the picture before approving again.
   * Make steps wait for conditions, not fixed times: background work such as distance-field builds
     can slow the editor a lot.
 * **Screenshots** land in `Saved/Screenshots/WindowsEditor/`.
@@ -223,8 +223,9 @@ Tools/run_tests.bat DoomUE
   `SetVisibility`, which is the sprite code's own. Animations freeze while `bClockStopped`, or the
   screenshot tests stop being exact.
 * **'98 draws surfaces by role, not by texture** (`Surface98HLSL`, `Doom98::SurfaceRoleOf`, the MIDs'
-  `Role98`): anything the player must recognise (switches, doors, lights, liquids, sky) and every
-  unknown name must stay role 0. The tables hold vanilla's names and Freedoom's own (`AQ*`, `MC*`,
+  `Role98`): since M13 only the sky is role 0 (the owner's call), so what the player must
+  recognise has to say it in the built surface: a switch's bar is green for `SW1*` and red for
+  `SW2*`, a key frame glows in its key's colour (`SurfaceTintOf`). Don't give those a plain role. The tables hold vanilla's names and Freedoom's own (`AQ*`, `MC*`,
   `BASE*`): check a map's names before judging the look (E1M1's were nearly all Freedoom's).
   `Surface98HLSL` comes after `Light98HLSL` and before `DoomLevelHLSL`, and replaces `c`. The
   vertex colour's red is Doom's light kind; its green marks hazard-striped faces (`FTrim::bHazard`). '98 is no
@@ -323,6 +324,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M13, switches, key frames, exit signs, teleporter pads, fire and faces built (only the sky is the WAD's); `E1M1Modern` re-approved on this GPU;
   * '98 M12, hell's and outdoor surfaces (rock tints), `DoomUE.Game.Doom98LitMenu`, `-playtest` in '98 on five maps and in '98 LIT;
   * '98 M11, liquids, consoles and light panels as built surfaces (`Tint98`, `glow98`), '98 LIT in Options > Renderer;
   * '98 M10, the whole look in the lit mode (`IsLook98`), door, crate and rock surfaces, FXAA, `-playtest -r98`;

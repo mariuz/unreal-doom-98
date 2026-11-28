@@ -19,6 +19,12 @@ FLATS = ('FLOOR', 'FLAT', 'CEIL', 'MFLR', 'CONS', 'DEM1', 'STEP', 'AQF', 'SFLR',
 
 
 def role(name, flat):
+    # M13: only the sky keeps the WAD's picture; every other name has a role (an unknown one is a
+    # tech wall or a plated floor)
+    return 0 if name in ('', '-') or name.startswith('F_SKY') or (not flat and name.startswith('SKY')) else 1
+
+
+def role_before_m13(name, flat):
     if name.startswith(('NUKAGE', 'FWATER', 'SWATER', 'BLOOD', 'LAVA', 'SLIME0', 'SFALL', 'BFALL', 'WFALL')) and not name.startswith('SLIME09'):
         return 8
     if name.startswith('COMP'):

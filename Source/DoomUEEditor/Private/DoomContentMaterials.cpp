@@ -224,7 +224,44 @@ if (L98 > 0.5 && Role98 > 0.5)
 	if (Role98 > 7.5)
 	{
 		float t98 = Tic / 35.0;
-		if (Role98 > 9.5)
+		float2 tf = frac(TUV);
+		if (Role98 > 13.5)
+		{
+			// a teleporter pad: rings of light running out from the middle of each plate
+			float2 pf = frac(st / 64.0) - 0.5;
+			float pr = length(pf);
+			float rings = saturate(1.0 - abs(frac(pr * 6.0 - t98 * 0.6) - 0.5) * 6.0) * step(pr, 0.47);
+			col = float3(0.03, 0.03, 0.035) * lerp(0.6, 1.0, smoothstep(0.47, 0.5, pr));
+			glow98 = Tint98 * rings * 0.9;
+		}
+		else if (Role98 > 12.5)
+		{
+			// an exit sign: lit chevrons pointing along it
+			float chevron = step(frac(tf.x * 3.0 - abs(tf.y - 0.5) * 1.2), 0.38) * step(0.14, tf.y) * step(tf.y, 0.86);
+			col = float3(0.03, 0.03, 0.035);
+			glow98 = Tint98 * chevron * 0.9;
+		}
+		else if (Role98 > 11.5)
+		{
+			// a key-coloured door frame: a strip of that key's light, breathing
+			float band = smoothstep(0.5, 0.18, abs(tf.x - 0.5));
+			col = lerp(float3(0.04, 0.04, 0.05), Tint98 * 0.5, band);
+			glow98 = Tint98 * band * (0.5 + 0.2 * sin(t98 * 3.0));
+		}
+		else if (Role98 > 10.5)
+		{
+			// a switch: a steel plate with a dark box, a lamp in Tint98 (green waiting, red thrown) and a lever slot
+			// (bands across the whole plate: a switch's wall can be narrower than its texture)
+			float plate = step(abs(tf.y - 0.5), 0.2);
+			float lamp = step(abs(abs(tf.y - 0.5) - 0.155), 0.03); // a bar along the plate's top and bottom: one shows however the texture is pegged
+			float slot = step(abs(tf.y - 0.6), 0.02) * step(abs(frac(tf.x * 4.0) - 0.5), 0.3);
+			col = float3(0.2, 0.21, 0.23) * (0.9 + 0.2 * tone);
+			col = lerp(col, float3(0.03, 0.03, 0.035), plate);
+			col = lerp(col, float3(0.25, 0.26, 0.28), slot);
+			col = lerp(col, Tint98, lamp);
+			glow98 = Tint98 * lamp * 1.2;
+		}
+		else if (Role98 > 9.5)
 		{
 			// a light panel: a grey frame around strips of light
 			float2 lp = frac(st / float2(32.0, 16.0));
@@ -574,7 +611,8 @@ if (L98 > 0.5 && Role98 > 0.5)
 		if (bModern)
 		{
 			LitBase = Custom(M, -580, -480, TEXT("Surface98Lit"), FString(TEXT("float3 c = TexRGB;\n")) + Surface98HLSL + TEXT("return c + glow98;"), CMOT_Float3,
-				{ TEXT("TexRGB"), TEXT("WP"), TEXT("L98"), TEXT("Role98"), TEXT("Scale"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic") });
+				{ TEXT("TexRGB"), TEXT("WP"), TEXT("L98"), TEXT("Role98"), TEXT("Scale"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic"), TEXT("TUV") });
+			WireIndex(Scroll, 0, LitBase, TEXT("TUV"));
 			{
 				UMaterialExpressionVectorParameter* Tint = Expr<UMaterialExpressionVectorParameter>(M, -800, -360);
 				Tint->ParameterName = TEXT("Tint98");
@@ -594,9 +632,10 @@ if (L98 > 0.5 && Role98 > 0.5)
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
 			: Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"),
-					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic") });
+					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV"), TEXT("Role98"), TEXT("Mark"), TEXT("Tint98"), TEXT("Tic"), TEXT("TUV") });
 		if (!bModern)
 		{
+			WireIndex(Scroll, 0, Shade, TEXT("TUV")); // the texture's own tiling: a switch sits where the WAD's does
 			UMaterialExpressionVectorParameter* Tint = Expr<UMaterialExpressionVectorParameter>(M, -800, 1600);
 			Tint->ParameterName = TEXT("Tint98");
 			Tint->DefaultValue = FLinearColor::White;
