@@ -27,7 +27,10 @@ public:
 	UDoom98MonsterModel();
 
 	/** Whether a model is listed for a thing's name (FDoomThingDef::Name). */
-	static bool HasModel(const FString& ThingName);
+	static bool HasModel(const FString& ThingName) { return !ModelFor(ThingName).IsEmpty(); }
+	/** The model's name (its folder under /Game/Doom/Models) for a thing's name; empty when it has
+	 *  none. A spectre is the demon's model, drawn dark. */
+	static FString ModelFor(const FString& ThingName);
 	/** Gives a monster its model if there is one for its kind and the assets are there. Null otherwise. */
 	static UDoom98MonsterModel* Attach(ADoomMonster& Monster);
 
@@ -53,4 +56,6 @@ private:
 	EMonsterState Followed = EMonsterState::Idle;
 	FName Playing;
 	FLinearColor LastLight = FLinearColor(-1, -1, -1, 1);
+	/** A spectre: the model as a dark shape. */
+	bool bShadow = false;
 };

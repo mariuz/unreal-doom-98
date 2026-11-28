@@ -996,6 +996,16 @@ wall or a plated floor.
 |---|---|
 | ![A built switch](docs/screenshot-e1m1-98-switch.png) | ![A blue key frame](docs/screenshot-e1m1-98-keydoor.png) |
 
+M14 (`feature/r98-models-2`): the sky in '98 is made from Unreal Engine's sky content (its cloud
+and star textures over a gradient, in the WAD sky's mood: day, dusk or a red night); the marine's
+face is one sculpted, smooth head with eyes, lids and lips; and every monster has a rigged model
+with five animations and a baked texture, from three generators in `make_models.py` (humanoids,
+floaters, walkers).
+
+| The bestiary, in Blender | Imps, a shotgun guy and a zombieman on E1M1 |
+|---|---|
+| ![The monsters' models](docs/screenshot-98-bestiary.png) | ![Monsters on E1M1](docs/screenshot-e1m1-98-monsters.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1013,9 +1023,9 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest** (the direction since M6: full models and Unreal's animation, no need for
-   the classic look): the other monsters; blending and animation blueprints; walk speed matched to
-   the ground; ragdolls; lit materials and real lights for the models.
+6. **Models, the rest**: blending and animation blueprints; walk speed matched to the ground;
+   ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
+   the pickups (sprites still); lit materials for the models.
 7. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
 8. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,

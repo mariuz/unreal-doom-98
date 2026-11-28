@@ -407,6 +407,12 @@ UMaterialInterface* ADoomLevel::MaterialForKey(FName Key)
 			MID->SetTextureParameterValue(TEXT("Colormap"), Gfx->ColormapTexture());
 			MID->SetScalarParameterValue(TEXT("SkyHeight"), Pic->Height);
 		}
+		{
+			// '98 draws Unreal's sky in the WAD sky's mood: SKY1 (RSKY1) day, 2 dusk, 3 and on a red night
+			const FString SkyName = TexName.ToString();
+			const int32 Number = SkyName.IsEmpty() ? 1 : FMath::Max(SkyName[SkyName.Len() - 1] - '0', 1);
+			MID->SetScalarParameterValue(TEXT("Sky98Mood"), (float)FMath::Clamp(Number - 1, 0, 2));
+		}
 	}
 	else
 	{

@@ -748,7 +748,64 @@ if (L98 > 0.5 && Role98 > 0.5)
 		WireIndex(Out, 0, Final, TEXT("Lit"));
 		WireIndex(Exact, 0, Final, TEXT("Classic"));
 		Wire(Modern, TEXT(""), Final, TEXT("Modern"));
-		UMaterialEditingLibrary::ConnectMaterialProperty(Final, TEXT(""), MP_EmissiveColor);
+
+		// '98's look (the classic pipeline's '98, or the modern renderer with Look98): Unreal Engine's
+		// own sky instead of the WAD's picture. A gradient from the horizon to the zenith with the
+		// engine's cloud texture (/Engine/EngineSky/T_Sky_Clouds_M, the one BP_Sky_Sphere pans) laid on a
+		// plane overhead in two drifting layers, and its stars at night. Sky98Mood, from the WAD sky's
+		// number, keeps an episode's mood: 0 day, 1 dusk, 2 a red night. Doom's sky surfaces still draw
+		// it, so the sky still hides what Doom's maps count on it hiding.
+		UTexture* CloudTex = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineSky/T_Sky_Clouds_M.T_Sky_Clouds_M"));
+		UTexture* StarTex = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineSky/T_Sky_Stars.T_Sky_Stars"));
+		UMaterialExpressionCollectionParameter* Tic = Global(M, MPC, 300, 900, TEXT("Tic"));
+		auto SkyUV = [&](int32 Y, const TCHAR* Code)
+		{
+			UMaterialExpressionCustom* U = Custom(M, 300, Y, TEXT("Sky98UV"), Code, CMOT_Float2, { TEXT("Tic") });
+			Wire(Tic, TEXT(""), U, TEXT("Tic"));
+			return U;
+		};
+		UMaterialExpressionCustom* UVA = SkyUV(1000, TEXT("float3 d = -Parameters.CameraVector;\nreturn d.xy / max(d.z + 0.12, 0.04) * 0.22 + float2(Tic * 0.00035, Tic * 0.00012);"));
+		UMaterialExpressionCustom* UVB = SkyUV(1150, TEXT("float3 d = -Parameters.CameraVector;\nreturn d.yx / max(d.z + 0.12, 0.04) * 0.5 + float2(-Tic * 0.0002, Tic * 0.0005);"));
+		UMaterialExpressionCustom* UVS = SkyUV(1300, TEXT("float3 d = -Parameters.CameraVector;\nreturn d.xy / max(d.z + 0.3, 0.05) * 1.5;"));
+		UMaterialExpressionTextureSampleParameter2D* CloudA = TexParam(M, 550, 1000, TEXT("Sky98CloudsA"), CloudTex ? CloudTex : ColorDefault, SAMPLERTYPE_Color);
+		CloudA->Coordinates.Connect(0, UVA);
+		UMaterialExpressionTextureSampleParameter2D* CloudB = TexParam(M, 550, 1150, TEXT("Sky98CloudsB"), CloudTex ? CloudTex : ColorDefault, SAMPLERTYPE_Color);
+		CloudB->Coordinates.Connect(0, UVB);
+		UMaterialExpressionTextureSampleParameter2D* Stars = TexParam(M, 550, 1300, TEXT("Sky98Stars"), StarTex ? StarTex : ColorDefault, SAMPLERTYPE_Color);
+		Stars->Coordinates.Connect(0, UVS);
+		if (CloudTex)
+		{
+			CloudA->SamplerType = CloudB->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(CloudTex);
+		}
+		if (StarTex)
+		{
+			Stars->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(StarTex);
+		}
+		UMaterialExpressionCustom* Sky98 = Custom(M, 850, 400, TEXT("Sky98"), TEXT(R"(
+if (max(Bilinear, Look98) < 0.5) return Wad;
+float3 d = -Parameters.CameraVector;
+float el = saturate(d.z);
+float dusk = saturate(Mood), night = saturate(Mood - 1.0);
+float3 horizon = lerp(lerp(float3(0.5, 0.68, 0.9), float3(0.95, 0.42, 0.16), dusk), float3(0.55, 0.07, 0.02), night);
+float3 zenith = lerp(lerp(float3(0.05, 0.16, 0.45), float3(0.08, 0.07, 0.24), dusk), float3(0.06, 0.005, 0.01), night);
+float3 sky = lerp(horizon, zenith, pow(el, 0.45));
+sky += StarsRGB.r * 0.8 * night * el;
+float cover = saturate((CloudsA.r * 0.65 + CloudsB.r * 0.5) * 1.5 - 0.42) * saturate(el * 5.0);
+float3 cloud = lerp(lerp(float3(0.95, 0.96, 1.0), float3(1.0, 0.6, 0.35), dusk), float3(0.5, 0.1, 0.05), night);
+sky = lerp(sky, cloud * (0.6 + 0.4 * CloudsA.r), cover * 0.85);
+if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(sky), 1.0 / 2.2), float3(0.299, 0.587, 0.114)); return pow(saturate(g), 2.2).xxx; }
+return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
+			{ TEXT("Wad"), TEXT("CloudsA"), TEXT("CloudsB"), TEXT("StarsRGB"), TEXT("Bilinear"), TEXT("Look98"), TEXT("Mood"), TEXT("Fixed"), TEXT("Modern") });
+		WireIndex(Final, 0, Sky98, TEXT("Wad"));
+		Wire(CloudA, TEXT("RGB"), Sky98, TEXT("CloudsA"));
+		Wire(CloudB, TEXT("RGB"), Sky98, TEXT("CloudsB"));
+		Wire(Stars, TEXT("RGB"), Sky98, TEXT("StarsRGB"));
+		Wire(Global(M, MPC, 550, 1450, TEXT("Bilinear")), TEXT(""), Sky98, TEXT("Bilinear"));
+		Wire(Global(M, MPC, 550, 1530, TEXT("Look98")), TEXT(""), Sky98, TEXT("Look98"));
+		Wire(Scalar(M, 550, 1610, TEXT("Sky98Mood"), 0.f), TEXT(""), Sky98, TEXT("Mood"));
+		Wire(Fixed, TEXT(""), Sky98, TEXT("Fixed"));
+		Wire(Modern, TEXT(""), Sky98, TEXT("Modern"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Sky98, TEXT(""), MP_EmissiveColor);
 		return M;
 	}
 

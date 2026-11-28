@@ -40,9 +40,17 @@ UDoom98MonsterModel::UDoom98MonsterModel()
 	VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
 
-bool UDoom98MonsterModel::HasModel(const FString& ThingName)
+FString UDoom98MonsterModel::ModelFor(const FString& ThingName)
 {
-	return ThingName.Equals(TEXT("Zombieman"));
+	// Tools/Art98/make_models.py's BESTIARY, and the zombieman. Commander Keen and the boss brain stay sprites.
+	static const TSet<FString> Models = { TEXT("Zombieman"), TEXT("ShotgunGuy"), TEXT("Chaingunner"), TEXT("WolfensteinSS"), TEXT("Imp"), TEXT("Demon"),
+		TEXT("LostSoul"), TEXT("Cacodemon"), TEXT("BaronOfHell"), TEXT("HellKnight"), TEXT("Cyberdemon"), TEXT("SpiderMastermind"), TEXT("Arachnotron"),
+		TEXT("PainElemental"), TEXT("Revenant"), TEXT("Mancubus"), TEXT("ArchVile") };
+	if (ThingName.Equals(TEXT("Spectre")))
+	{
+		return TEXT("Demon");
+	}
+	return Models.Contains(ThingName) ? ThingName : FString();
 }
 
 UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
@@ -53,20 +61,21 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	{
 		return Existing;
 	}
-	if (!Def || !HasModel(Def->Name))
+	const FString ModelName = Def ? ModelFor(Def->Name) : FString();
+	if (ModelName.IsEmpty())
 	{
 		return nullptr;
 	}
 	static TSet<FString> Missing; // looked for once: a build without the models keeps the sprites
-	if (Missing.Contains(Def->Name))
+	if (Missing.Contains(ModelName))
 	{
 		return nullptr;
 	}
-	USkeletalMesh* Mesh = LoadModelAsset<USkeletalMesh>(Def->Name, Def->Name);
+	USkeletalMesh* Mesh = LoadModelAsset<USkeletalMesh>(ModelName, ModelName);
 	UMaterialInterface* Material = DoomAssets::Doom98SkinMaterial();
 	if (!Mesh || !Material)
 	{
-		Missing.Add(Def->Name);
+		Missing.Add(ModelName);
 		UE_LOG(LogDoomRender, Warning, TEXT("'98 model: no %s for %s (run Tools/Art98/make_models.py, then -run=DoomContent -models98): sprites instead"),
 			Mesh ? TEXT("material") : TEXT("mesh"), *Def->Name);
 		return nullptr;
@@ -76,7 +85,7 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	Model->SetSkeletalMesh(Mesh);
 	for (const TCHAR* Action : ActionNames)
 	{
-		if (UAnimSequence* Sequence = LoadModelAsset<UAnimSequence>(Def->Name, Def->Name + TEXT("Armature_") + Action))
+		if (UAnimSequence* Sequence = LoadModelAsset<UAnimSequence>(ModelName, ModelName + TEXT("Armature_") + Action))
 		{
 			Model->Actions.Add(FName(Action), Sequence);
 		}
@@ -89,7 +98,8 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	Model->SetRelativeRotation(FRotator(0, YawOffset, 0));
 	Model->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Model->Skin = UMaterialInstanceDynamic::Create(Material, Model);
-	if (UTexture2D* Baked = LoadModelAsset<UTexture2D>(Def->Name, TEXT("T_") + Def->Name))
+	Model->bShadow = (Def->Flags & EThingFlag::Shadow) != 0;
+	if (UTexture2D* Baked = LoadModelAsset<UTexture2D>(ModelName, TEXT("T_") + ModelName))
 	{
 		Model->Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
 		Model->Skin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
@@ -186,6 +196,10 @@ void UDoom98MonsterModel::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			}
 			const float Lin = FMath::Pow(FMath::Clamp(Base + 0.08f, 0.06f, 1.f), 2.2f);
 			Light = FLinearColor(Lin + Glow.R, Lin + Glow.G, Lin + Glow.B, 1.f);
+		}
+		if (bShadow)
+		{
+			Light = Light * 0.07f; // a spectre: a shape darker than the room
 		}
 		if (Skin && !Light.Equals(LastLight, 0.004f))
 		{

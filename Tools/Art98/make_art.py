@@ -1,5 +1,5 @@
-# The '98 front end's art, made with Blender (docs/Doom98.md): a low-poly marine's head, modelled
-# here from primitives, rendered once per face state of Doom's status bar and packed into an atlas,
+# The '98 front end's art, made with Blender (docs/Doom98.md): a marine's head, sculpted here in
+# code (one smooth surface pushed into a skull, jaw, brows, nose and cheeks, with eyes, lids and lips), rendered once per face state of Doom's status bar and packed into an atlas,
 # plus one halftoned picture of him for the menu. Original work for this project: no imported
 # meshes, textures or references.
 #
@@ -98,89 +98,171 @@ def lerp(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
+def skin_material(color, wet=False):
+    """Skin, lips or blood: soft, with a little light passing under the surface."""
+    key = ('skin', tuple(round(c, 3) for c in color), wet)
+    if key in _materials:
+        return _materials[key]
+    mat = bpy.data.materials.new('s%d' % len(_materials))
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value = (color[0], color[1], color[2], 1.0)
+    bsdf.inputs['Roughness'].default_value = 0.25 if wet else 0.55
+    for name, value in (('Subsurface Weight', 0.25), ('Subsurface Scale', 0.06)):
+        if name in bsdf.inputs:
+            bsdf.inputs[name].default_value = value
+    if 'Subsurface Radius' in bsdf.inputs:
+        bsdf.inputs['Subsurface Radius'].default_value = (1.0, 0.35, 0.2)
+    _materials[key] = mat
+    return mat
+
+
+def smooth(obj, mat, parent, levels=0):
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    if levels:
+        mod = obj.modifiers.new('subd', 'SUBSURF')
+        mod.levels = mod.render_levels = levels
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def blob(loc, scale, mat, parent, rot=(0, 0, 0), segments=24, rings=14):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, radius=1.0, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.scale = scale
+    return smooth(obj, mat, parent)
+
+
+def sculpt_head(mat, parent, grow=1.0):
+    """The head as one surface: a sphere pushed into a skull, a jaw, brows, sockets, a nose, cheeks
+    and a chin. x is across the face, -y its front, z up; about 1 unit from chin to crown."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=44, radius=1.0, location=(0, 0, 0.05))
+    obj = bpy.context.active_object
+    mesh = obj.data
+    co = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get('co', co)
+    co = co.reshape(-1, 3)
+    x, y, z = co[:, 0].copy(), co[:, 1].copy(), co[:, 2].copy()
+
+    def bump(v, centre, width):
+        return np.exp(-((v - centre) / width) ** 2)
+    front = np.clip(-y * 1.6, 0.0, 1.0)                      # 1 on the face, 0 behind the ears
+    low = np.clip(-z, 0.0, 1.0)
+    # the skull: narrower than deep, the back fuller, the crown a little flat
+    sx = 0.78 * (1.0 - 0.2 * low ** 1.6)                    # the jaw narrows to the chin, not far
+    sy = np.where(y > 0, 0.95, 0.84)
+    sz = np.where(z > 0, 0.88, 0.98)
+    px, py, pz = x * sx, y * sy, z * sz
+    py -= 0.05 * low * front                                 # the jaw comes forward a little
+    # brow ridge, eye sockets, cheekbones
+    py -= 0.045 * bump(z, 0.3, 0.07) * front * bump(np.abs(x), 0.28, 0.3)
+    socket = bump(np.abs(x), 0.3, 0.13) * bump(z, 0.15, 0.09) * front
+    py += 0.075 * socket
+    py -= 0.035 * bump(np.abs(x), 0.44, 0.14) * bump(z, -0.05, 0.12) * front
+    # the nose: a bridge from between the brows, widening to the tip
+    ridge = bump(x, 0.0, 0.075 + 0.05 * np.clip((0.2 - z) / 0.4, 0, 1)) * front
+    length = np.clip((0.24 - z) / 0.36, 0.0, 1.0) * (z > -0.16)
+    py -= (0.05 + 0.2 * length ** 1.5) * ridge * (z < 0.3)
+    py -= 0.05 * bump(np.abs(x), 0.09, 0.05) * bump(z, -0.13, 0.05) * front      # nostrils' wings
+    # the mouth's mound, the dip under the lip, the chin
+    py -= 0.035 * bump(x, 0.0, 0.26) * bump(z, -0.42, 0.1) * front
+    py += 0.02 * bump(x, 0.0, 0.2) * bump(z, -0.58, 0.05) * front
+    py -= 0.07 * bump(x, 0.0, 0.26) * bump(z, -0.78, 0.12) * front
+    px *= 1.0 + 0.06 * bump(z, -0.6, 0.18) * front                           # the jaw's corners
+    # temples in, the neck's root at the back
+    px *= 1.0 - 0.05 * bump(z, 0.35, 0.2) * bump(y, -0.2, 0.3)
+    px *= 1.0 - 0.07 * np.clip((z - 0.25) / 0.6, 0.0, 1.0)                    # a skull narrower at the crown than at the cheeks
+    co[:, 0], co[:, 1], co[:, 2] = px * grow, py * grow, pz * grow
+    mesh.vertices.foreach_set('co', co.reshape(-1))
+    mesh.update()
+    return smooth(obj, mat, parent)
+
+
 def build_marine(kind, bracket, side):
     """The marine facing -Y (towards the camera). Returns the head's pivot."""
     hurt = bracket / 4.0
-    skin = lerp(SKIN, SKIN_PALE, hurt * (1.0 if kind != 'dead' else 1.3))
+    tone = lerp(SKIN, SKIN_PALE, hurt * (1.0 if kind != 'dead' else 1.4))
+    skin = skin_material(tone)
+    lip = skin_material(lerp(tone, (0.5, 0.16, 0.14), 0.45))
+    hair_mat = material(HAIR)
     bpy.ops.object.empty_add(location=(0, 0, 0))
     head = bpy.context.active_object
 
-    # the body stays put: neck, collar, shoulders
-    tube((0, 0.05, -1.15), 0.42, 0.7, lerp(skin, DARK, 0.15), None)
-    tube((0, 0.05, -1.62), 0.86, 0.42, ARMOR, None, sides=10)
-    box((0, 0.1, -2.1), (2.6, 1.1, 0.8), ARMOR, None)
-    box((0, -0.42, -1.95), (0.9, 0.2, 0.5), ARMOR_DARK, None)
+    # the body stays put: neck, the armour's collar and shoulders, rounded off
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.43, depth=0.8, location=(0, 0.1, -1.05))
+    smooth(bpy.context.active_object, skin_material(lerp(tone, DARK, 0.12)), None)
+    for loc, size, color in (((0, 0.1, -2.05), (2.7, 1.15, 0.9), ARMOR), ((0, 0.05, -1.58), (1.5, 1.2, 0.34), ARMOR_DARK), ((0, -0.44, -1.9), (0.9, 0.22, 0.5), ARMOR_DARK)):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
+        part = bpy.context.active_object
+        part.scale = size
+        bevel = part.modifiers.new('bevel', 'BEVEL')
+        bevel.width = 0.09
+        bevel.segments = 3
+        smooth(part, material(color), None)
 
-    # the head
-    ball((0, 0, 0.05), (0.78, 0.86, 0.98), skin, head)
-    box((0, -0.12, -0.6), (1.06, 1.1, 0.62), skin, head)                 # jaw
-    box((0, -0.62, -0.84), (0.6, 0.3, 0.22), skin, head)                  # chin
-    box((0, -0.86, -0.12), (0.2, 0.3, 0.42), lerp(skin, DARK, 0.08), head, rot=(math.radians(-18), 0, 0))  # nose
-    for sx in (-1, 1):
-        ball((sx * 0.8, 0.05, -0.05), (0.1, 0.16, 0.24), lerp(skin, DARK, 0.1), head, subdivisions=1)     # ears
-    # hair: a flat top, the skull's cap pushed out
-    hair = ball((0, 0.03, 0.09), (0.82, 0.9, 1.0), HAIR, head)
+    sculpt_head(skin, head)
+    # hair: the same skull, a little larger, kept above the hairline
+    scalp = sculpt_head(hair_mat, head, grow=1.035)
     bm = bmesh.new()
-    bm.from_mesh(hair.data)
-    doomed = [v for v in bm.verts if not (v.co.z > 0.42 or (v.co.y > 0.25 and v.co.z > -0.25))]
-    bmesh.ops.delete(bm, geom=doomed, context='VERTS')
-    for v in bm.verts:
-        if v.co.z > 0.8:
-            v.co.z = 0.86        # the flat top
-    bm.to_mesh(hair.data)
+    bm.from_mesh(scalp.data)
+    gone = [v for v in bm.verts if v.co.z < 0.36 + 0.75 * max(-v.co.y, 0.0) ** 2 - 0.6 * max(v.co.y, 0.0)]
+    bmesh.ops.delete(bm, geom=gone, context='VERTS')
+    bm.to_mesh(scalp.data)
     bm.free()
+    for sx in (-1, 1):
+        ear = blob((sx * 0.76, 0.08, -0.02), (0.07, 0.14, 0.2), skin_material(lerp(tone, (0.6, 0.2, 0.15), 0.12)), head, rot=(0, 0, sx * 0.25))
 
-    # eyes
+    # eyes: balls in the sockets, iris and pupil turned where he looks, lids that close with the mood
     look = side if kind == 'look' else 0
     closed = kind == 'dead'
-    wide = kind == 'ouch'
+    lid_drop = {'ouch': -0.035, 'kill': 0.03, 'grin': 0.035, 'dead': 0.12}.get(kind, 0.0) + 0.012 * bracket
     for sx in (-1, 1):
-        if closed:
-            box((sx * 0.3, -0.8, 0.12), (0.26, 0.05, 0.035), DARK, head)
-        else:
-            h = 0.12 if wide else 0.085 if kind in ('kill', 'grin') else 0.1
-            ball((sx * 0.3, -0.74, 0.14), (0.17, 0.08, h), WHITE, head, subdivisions=2)
+        centre = Vector((sx * 0.3, -0.655, 0.15))
+        if not closed:
+            blob(centre, (0.135, 0.105, 0.1), material(WHITE), head)
+            gaze = Vector((-look * 0.04, -0.09, 0.0))
             if kind == 'god':
-                ball((sx * 0.3, -0.8, 0.14), (0.12, 0.06, 0.09), GOLD, head, subdivisions=1, emission=3.0)
+                blob(centre + gaze, (0.06, 0.03, 0.06), material(GOLD, emission=5.0), head, segments=16, rings=10)
             else:
-                ball((sx * 0.3 - look * 0.07, -0.8, 0.14), (0.075, 0.05, 0.075), IRIS, head, subdivisions=1)
-                ball((sx * 0.3 - look * 0.075, -0.84, 0.14), (0.035, 0.03, 0.035), DARK, head, subdivisions=1)
-        # brows: level, raised for ouch, pulled down in the middle when angry
-        tilt = {'kill': 24, 'grin': 18, 'ouch': -14, 'turn': 8, 'god': 10}.get(kind, 0) + bracket * 2
-        lift = 0.07 if wide else 0.0
-        box((sx * 0.3, -0.8, 0.33 + lift), (0.3, 0.1, 0.07), HAIR, head, rot=(0, math.radians(sx * tilt), 0))
+                blob(centre + gaze, (0.072, 0.025, 0.072), material(IRIS), head, segments=16, rings=10)
+                blob(centre + gaze + Vector((0, -0.014, 0)), (0.036, 0.018, 0.036), material(DARK), head, segments=12, rings=8)
+        # the upper lid and the lower: caps of skin over the ball
+        blob(centre + Vector((0, -0.004, 0.13 - lid_drop)), (0.15, 0.115, 0.045 if not closed else 0.13), skin, head)
+        blob(centre + Vector((0, -0.002, -0.128 + (0.02 if kind in ('kill', 'grin') else 0.0))), (0.145, 0.105, 0.035), skin, head)
+        # brows: level, lifted for ouch, pulled down in the middle when angry
+        tilt = {'kill': 22, 'grin': 16, 'ouch': -14, 'turn': 7, 'god': 9}.get(kind, 0) + bracket * 2
+        lift = 0.06 if kind == 'ouch' else 0.0
+        blob((sx * 0.3, -0.76, 0.375 + lift), (0.2, 0.055, 0.045), hair_mat, head, rot=(0.25, math.radians(sx * tilt), sx * 0.12), segments=16, rings=8)
 
-    # mouth
-    if kind == 'ouch':
-        box((0, -0.8, -0.52), (0.26, 0.1, 0.26), DARK, head)
-        box((0, -0.82, -0.42), (0.2, 0.08, 0.05), WHITE, head)
-    elif kind == 'grin':
-        box((0, -0.8, -0.5), (0.5, 0.1, 0.16), DARK, head)
-        box((0, -0.83, -0.5), (0.44, 0.08, 0.1), WHITE, head)
-        for sx in (-1, 1):
-            box((sx * 0.28, -0.8, -0.44), (0.1, 0.1, 0.05), DARK, head, rot=(0, math.radians(sx * -30), 0))
-    elif kind == 'kill':
-        box((0, -0.8, -0.52), (0.42, 0.1, 0.17), DARK, head)
-        box((0, -0.83, -0.52), (0.36, 0.08, 0.11), WHITE, head)
-        box((0, -0.85, -0.52), (0.38, 0.06, 0.02), DARK, head)
-    elif kind == 'dead':
-        box((0.03, -0.8, -0.54), (0.24, 0.1, 0.1), DARK, head, rot=(0, math.radians(8), 0))
-    else:
-        box((0, -0.8, -0.52), (0.32, 0.1, 0.045 + 0.01 * bracket), DARK, head)
-        if bracket >= 2:
-            for sx in (-1, 1):   # a grimace as he gets hurt
-                box((sx * 0.19, -0.8, -0.545), (0.08, 0.1, 0.04), DARK, head, rot=(0, math.radians(sx * 28), 0))
+    # mouth: lips that part, with the dark of the mouth and teeth behind them
+    opening = {'ouch': 0.13, 'grin': 0.05, 'kill': 0.06, 'dead': 0.05}.get(kind, 0.0)
+    width = {'ouch': 0.15, 'grin': 0.3, 'kill': 0.26}.get(kind, 0.24)
+    corner = {'grin': 0.03, 'kill': -0.01}.get(kind, -0.006 * bracket)
+    mouth_y, mouth_z = -0.83, -0.44
+    if opening > 0:
+        blob((0, mouth_y + 0.05, mouth_z - opening * 0.5), (width * 0.92, 0.07, opening * 0.7 + 0.01), material(DARK), head, segments=16, rings=8)
+        if kind in ('grin', 'kill', 'ouch'):
+            blob((0, mouth_y + 0.03, mouth_z - 0.012), (width * 0.82, 0.04, 0.03), material(WHITE), head, segments=16, rings=8)
+            if kind == 'kill':
+                blob((0, mouth_y + 0.03, mouth_z - opening + 0.012), (width * 0.8, 0.04, 0.03), material(WHITE), head, segments=16, rings=8)
+    for half, z_off, thick in ((1, 0.014, 0.034), (-1, -opening - 0.026, 0.042)):
+        lip_obj = blob((0, mouth_y, mouth_z + z_off), (width, 0.055, thick), lip, head, segments=20, rings=10)
+        # the corners turn up or down with the mood
+        for v in lip_obj.data.vertices:
+            v.co.z += corner * abs(v.co.x) ** 2 * 4.0 / max(thick, 0.01) * 0.3
 
-    # blood: more with every bracket (the same places each time, so the faces animate cleanly)
-    wounds = [((-0.34, -0.78, -0.2), (0.11, 0.04, 0.2)), ((0.26, -0.8, 0.52), (0.2, 0.04, 0.09)),
-              ((0.42, -0.7, -0.38), (0.12, 0.05, 0.22)), ((-0.1, -0.9, -0.3), (0.07, 0.04, 0.16)),
-              ((-0.4, -0.72, 0.5), (0.14, 0.05, 0.2)), ((0.12, -0.82, -0.7), (0.16, 0.04, 0.12)),
-              ((0.5, -0.62, 0.1), (0.08, 0.06, 0.26)), ((-0.2, -0.84, 0.3), (0.06, 0.04, 0.22))]
-    count = {0: 0, 1: 2, 2: 4, 3: 6, 4: 8}[bracket]
-    for loc, scale in wounds[:count]:
-        ball(loc, scale, BLOOD, head, subdivisions=1)
+    # blood: more with every bracket, in the same places, wet
+    wounds = [((-0.36, -0.7, -0.22), (0.07, 0.03, 0.17)), ((0.24, -0.71, 0.5), (0.17, 0.03, 0.06)),
+              ((0.4, -0.66, -0.36), (0.08, 0.035, 0.2)), ((-0.07, -0.94, -0.2), (0.045, 0.03, 0.12)),
+              ((-0.38, -0.62, 0.48), (0.1, 0.035, 0.16)), ((0.1, -0.82, -0.7), (0.13, 0.03, 0.09)),
+              ((0.52, -0.5, 0.08), (0.05, 0.05, 0.22)), ((-0.2, -0.76, 0.36), (0.04, 0.03, 0.18))]
+    blood = skin_material(BLOOD, wet=True)
+    for loc, scale in wounds[:{0: 0, 1: 2, 2: 4, 3: 6, 4: 8}[bracket]]:
+        blob(loc, scale, blood, head, segments=12, rings=8)
 
-    # where he looks
     yaw = {'look': side * 9, 'turn': side * 34}.get(kind, 0)
     pitch = {'ouch': -6, 'kill': 5, 'grin': 4, 'dead': 14}.get(kind, 0)
     roll = 12 if kind == 'dead' else 0
@@ -216,11 +298,12 @@ def setup_scene(width, height, eye, target, ortho_scale):
     direction = Vector(target) - Vector(eye)
     cam.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
     scene.camera = cam
-    for name, energy, rot, color in (('key', 2.3, (50, 0, -35), (1.0, 0.96, 0.9)), ('fill', 0.7, (70, 0, 60), (0.7, 0.8, 1.0)),
+    for name, energy, rot, color in (('key', 2.6, (55, 0, -32), (1.0, 0.95, 0.88)), ('fill', 0.9, (70, 0, 55), (0.7, 0.8, 1.0)),
                                      ('rim', 1.0, (-50, 0, 160), (1.0, 0.9, 0.8))):
         light_data = bpy.data.lights.new(name, 'SUN')
         light_data.energy = energy
         light_data.color = color
+        light_data.angle = math.radians(12)   # a wide sun: soft-edged shadows on a face
         light = bpy.data.objects.new(name, light_data)
         scene.collection.objects.link(light)
         light.rotation_euler = Euler(tuple(math.radians(a) for a in rot), 'XYZ')
