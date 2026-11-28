@@ -209,6 +209,9 @@ without saved tiles are baked when they load.
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
+| `-atlasface` | '98's corner face from the atlas of still pictures instead of the live head |
+| `-autoface=<lump>[,<health>]` | that face in '98's status bar whatever the game says (`STFOUCH2,50`), for pictures of each |
+| `-autokill=<seconds>` | with `-autotest`: every monster dies that long before the picture |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
 | `-modern -look98` | '98 LIT (also Options > Renderer): '98's whole look in the modern renderer, the built panels as lit materials under Lumen, with the detail, models and HUD |
@@ -1006,6 +1009,16 @@ floaters, walkers).
 |---|---|
 | ![The monsters' models](docs/screenshot-98-bestiary.png) | ![Monsters on E1M1](docs/screenshot-e1m1-98-monsters.png) |
 
+M15 (`feature/r98-m15`): the corner face is a live head now, a rigged mesh posed every tic from
+Doom's face state (it looks about, turns to where it was hit, winces, grins, blinks, dies) and
+drawn through a scene capture; blood is an effect drawn on its skin, cuts, thin trickles and
+spatter that gather as health falls; the monsters' textures are darker and grittier; and a corpse
+lies for a moment, burns to embers, sinks into the floor and is gone.
+
+| The live face: healthy, hurt, ouch, rampage, nearly dead, god mode | A corpse burning away |
+|---|---|
+| ![The live face](docs/screenshot-98-faces.png) | ![A corpse burning away](docs/screenshot-98-burn.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1023,7 +1036,8 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: blending and animation blueprints; walk speed matched to the ground;
+6. **Models, the rest**: a better head for the corner face (hair, ears and brows are still simple
+   shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.
 7. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the

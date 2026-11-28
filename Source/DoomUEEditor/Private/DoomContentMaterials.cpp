@@ -19,6 +19,9 @@
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionVertexNormalWS.h"
+#include "Materials/MaterialExpressionCameraVectorWS.h"
+#include "Materials/MaterialExpressionPreSkinnedPosition.h"
+#include "Materials/MaterialExpressionVertexInterpolator.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialExpressionComponentMask.h"
@@ -1008,6 +1011,97 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 		return M;
 	}
 
+	/**
+	 * The live corner face (Doom98FaceRig.h): the head's vertex colours, shaded here by which way the
+	 * skin faces a lamp beside the camera (there are no lights where the head is kept), with a little
+	 * light through the skin at the shadow's edge and the readout's green along its outline.
+	 *
+	 * Blood is drawn, not modelled: over the skin (vertex alpha 1), in the head's own space before
+	 * the bones move it, spatter at three sizes and a few thin trickles, each with the damage at
+	 * which it arrives. "Blood" (0 to 1) is how much there is now.
+	 */
+	UMaterial* BuildDoom98Face()
+	{
+		UMaterial* M = NewMaterial(TEXT("M_Doom98Face"));
+		M->SetShadingModel(MSM_Unlit);
+		M->SetUsageByFlag(MATUSAGE_SkeletalMesh, true);
+		M->BlendMode = BLEND_Opaque;
+		UMaterialExpressionVertexColor* VC = Expr<UMaterialExpressionVertexColor>(M, -700, 0);
+		UMaterialExpressionVertexInterpolator* Rest = Expr<UMaterialExpressionVertexInterpolator>(M, -500, 350);
+		Rest->Input.Connect(0, Expr<UMaterialExpressionPreSkinnedPosition>(M, -700, 350));
+		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Face"), TEXT(R"(
+float3 n = normalize(N);
+float3 v = normalize(V);
+float3 base = pow(VC.rgb, 2.2);
+float2 q = (P / max(Unit, 0.0001)).xz; // across and up the head, in the art script's units
+float b = 0.0;
+if (VCA > 0.5 && Blood > 0.002)
+{
+	// six wounds: where (across, up), the damage each arrives at, how far its spatter reaches
+	const float4 hit[6] = { float4(-0.33, 0.47, 0.1, 0.2), float4(0.4, -0.1, 0.28, 0.24), float4(0.05, -0.2, 0.44, 0.14),
+		float4(0.2, -0.47, 0.56, 0.16), float4(0.5, 0.35, 0.7, 0.22), float4(-0.05, 0.62, 0.84, 0.24) };
+	const float run[6] = { 0.8, 0.55, 0.3, 0.45, 0.75, 0.7 };
+	float near = 0.0; // how much spatter belongs here now
+	for (int k = 0; k < 6; ++k)
+	{
+		float age = saturate((Blood - hit[k].z) / 0.22); // 0 when it lands, 1 once it has bled a while
+		if (age <= 0.0) { continue; }
+		float2 d = q - hit[k].xy;
+		near = max(near, exp(-dot(d, d) / (hit[k].w * hit[k].w)) * (0.45 + 0.55 * age));
+		// the cut itself: a short ragged gash, not a patch
+		float turn = k * 1.9 + 0.4;
+		float2 along = float2(cos(turn), sin(turn));
+		float2 g = float2(dot(d, along), dot(d, float2(-along.y, along.x)));
+		float edge = 0.011 + 0.004 * sin(g.x * 90.0 + k);
+		b = max(b, smoothstep(edge, edge * 0.4, abs(g.y)) * smoothstep(0.05, 0.035, abs(g.x)));
+		// a thin line running down from it, further the longer it has bled, a bead at its end
+		float top = hit[k].y, bottom = top - run[k] * age * age;
+		float x = hit[k].x + 0.014 * sin(q.y * 14.0 + k * 2.1) + 0.006 * sin(q.y * 37.0 + k);
+		float w = 0.009 + 0.004 * sin(q.y * 31.0 + k);
+		b = max(b, smoothstep(w, w * 0.4, abs(q.x - x)) * step(bottom, q.y) * step(q.y, top));
+		float xb = hit[k].x + 0.014 * sin(bottom * 14.0 + k * 2.1) + 0.006 * sin(bottom * 37.0 + k);
+		b = max(b, smoothstep(0.02, 0.011, length(q - float2(xb, bottom))) * step(0.05, age));
+	}
+	// spatter about the wounds, at three sizes: thick by a cut, a stray speck far from one
+	for (int i = 0; i < 3; ++i)
+	{
+		float s = i == 0 ? 0.1 : i == 1 ? 0.055 : 0.028;
+		float2 id = floor(q / s) + i * 17.0;
+		float2 f = frac(q / s);
+		float h1 = frac(sin(dot(id, float2(12.9898, 78.233))) * 43758.5453);
+		float h2 = frac(sin(dot(id, float2(39.346, 11.135))) * 24634.6345);
+		float h3 = frac(sin(dot(id, float2(73.156, 52.235))) * 13758.5453);
+		if (h3 < near * (i == 0 ? 0.3 : 0.6) + 0.02 * Blood)
+		{
+			float r = 0.07 + 0.2 * h1 * h1;
+			float2 o = (f - (0.3 + 0.4 * float2(h1, h2))) * float2(1.0 + 0.8 * h2, 1.0); // some drawn out as they flew
+			b = max(b, smoothstep(r, r * 0.5, length(o)));
+		}
+	}
+}
+base = lerp(base, float3(0.2, 0.005, 0.004), b * 0.92);
+float3 lamp = normalize(v * 0.6 + float3(0.0, 0.0, 0.75) + cross(float3(0.0, 0.0, 1.0), v) * 0.5);
+float nl = dot(n, lamp);
+float wrap = saturate(nl * 0.6 + 0.4);
+float3 c = base * (0.14 + 1.0 * wrap * wrap);
+c += base * float3(0.55, 0.09, 0.05) * saturate(1.0 - abs(nl * 1.8 - 0.1)) * 0.35 * VCA; // light through the skin
+float rim = pow(1.0 - saturate(dot(n, v)), 3.0);
+c += float3(0.09, 0.2, 0.025) * rim * 0.7;
+c += pow(saturate(dot(n, normalize(lamp + v))), 40.0) * (0.04 + 0.45 * b); // wet blood shines
+c = lerp(c, dot(c, float3(0.3, 0.59, 0.11)) * float3(2.4, 1.8, 0.45), God * 0.8);
+return c;)"), CMOT_Float3, { TEXT("VC"), TEXT("VCA"), TEXT("N"), TEXT("V"), TEXT("P"), TEXT("Unit"), TEXT("Blood"), TEXT("God") });
+		WireIndex(VC, 0, Out, TEXT("VC"));
+		WireIndex(VC, 4, Out, TEXT("VCA"));
+		WireIndex(Expr<UMaterialExpressionVertexNormalWS>(M, -700, 200), 0, Out, TEXT("N"));
+		WireIndex(Expr<UMaterialExpressionCameraVectorWS>(M, -700, 280), 0, Out, TEXT("V"));
+		WireIndex(Rest, 0, Out, TEXT("P"));
+		Wire(Scalar(M, -700, 500, TEXT("Unit"), 100.f), TEXT(""), Out, TEXT("Unit"));
+		Wire(Scalar(M, -700, 600, TEXT("Blood"), 0.f), TEXT(""), Out, TEXT("Blood"));
+		Wire(Scalar(M, -700, 700, TEXT("God"), 0.f), TEXT(""), Out, TEXT("God"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
+		return M;
+	}
+
 	/** '98's signs over doors: a strip of the sign atlas, glowing, cut out by its alpha. */
 	UMaterial* BuildDoom98Sign(UTexture* ColorDefault)
 	{
@@ -1151,6 +1245,7 @@ bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
 		BuildDoom98Post(),
 		BuildDoom98Model(MPC),
 		BuildDoom98Model(MPC, true),
+		BuildDoom98Face(),
 		BuildDoom98Sign(ColorDefault),
 		BuildDoom98Holo(MPC),
 	};

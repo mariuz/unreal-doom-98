@@ -31,6 +31,7 @@
 #include "Doom98ViewModel.h"
 #include "Doom98FrontEnd.h"
 #include "Doom98MonsterModel.h"
+#include "Doom98FaceRig.h"
 #include "Doom98Detail.h"
 #include "EngineUtils.h"
 #include "DoomAssets.h"
@@ -578,6 +579,21 @@ namespace DoomTest
 				}
 				Test->AddInfo(FString::Printf(TEXT("'98 monster models: %d of %d monsters with a model listed"), Modelled, Listed));
 				Test->TestEqual(TEXT("every listed monster has its mesh and five animations"), Modelled, Listed);
+				{
+					// the corner face is a live head: its rig is there, and Doom's face lumps pose it
+					const ADoom98FaceRig* Rig = ADoom98FaceRig::Get(*DoomTest::Doom());
+					Test->TestNotNull(TEXT("the live face's rig"), Rig);
+					Test->TestTrue(TEXT("its nine bones"), Rig && Rig->NumBones() >= 9);
+					Test->TestTrue(TEXT("a healthy marine has no blood on him"), Rig && Rig->GetBlood() < 0.01f);
+					const auto Pose = [](const TCHAR* Lump) { return ADoom98FaceRig::PoseFor(Lump); };
+					Test->TestTrue(TEXT("ouch drops the jaw and lifts the brows"), Pose(TEXT("STFOUCH0")).Jaw > 0.9f && Pose(TEXT("STFOUCH0")).Brow > 0.9f);
+					Test->TestTrue(TEXT("turned right and turned left are opposite"), Pose(TEXT("STFTR00")).HeadYaw > 0.f && Pose(TEXT("STFTL00")).HeadYaw == -Pose(TEXT("STFTR00")).HeadYaw);
+					Test->TestTrue(TEXT("Doom's three looks: right, ahead, left"),
+						Pose(TEXT("STFST00")).EyeYaw > 0.f && Pose(TEXT("STFST01")).EyeYaw == 0.f && Pose(TEXT("STFST02")).EyeYaw < 0.f);
+					Test->TestTrue(TEXT("the dead face's eyes are shut"), Pose(TEXT("STFDEAD0")).Lids == 1.f);
+					Test->TestTrue(TEXT("a worse bracket hangs the head lower"), Pose(TEXT("STFST41")).HeadPitch > Pose(TEXT("STFST01")).HeadPitch);
+					Test->TestTrue(TEXT("a corpse lies a while before it burns away"), UDoom98MonsterModel::CorpseLieSeconds > 1.f && UDoom98MonsterModel::CorpseBurnSeconds > 0.5f);
+				}
 				{
 					Test->AddInfo(FString::Printf(TEXT("'98 view model: %s, %s"), *Model->BuiltFor(), Model->IsRigged() ? TEXT("rigged") : TEXT("built in code")));
 					Test->TestEqual(TEXT("the pistol's model"), Model->BuiltFor(), FString(TEXT("PISG")));

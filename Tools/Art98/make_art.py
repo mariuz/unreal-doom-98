@@ -136,9 +136,17 @@ def blob(loc, scale, mat, parent, rot=(0, 0, 0), segments=24, rings=14):
     return smooth(obj, mat, parent)
 
 
-def sculpt_head(mat, parent, grow=1.0):
+MOUTH_RING = 29                                   # the sphere's ring of edges the live head's mouth opens along
+MOUTH_LINE = math.cos(math.pi * MOUTH_RING / 44)   # its height on the unit sphere
+MOUTH_Z = MOUTH_LINE * 0.98 + 0.05                 # and on the head
+
+
+def sculpt_head(mat, parent, grow=1.0, real=False):
     """The head as one surface: a sphere pushed into a skull, a jaw, brows, sockets, a nose, cheeks
-    and a chin. x is across the face, -y its front, z up; about 1 unit from chin to crown."""
+    and a chin. x is across the face, -y its front, z up; about 1 unit from chin to crown.
+    real: the live head (make_face_rig), which has no lips or chin laid on it: a narrower jaw,
+    hollower cheeks, deeper sockets and lips of its own about MOUTH_LINE. Its vertices' places on
+    the unit sphere are left in sculpt_head.unit for painting it."""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=44, radius=1.0, location=(0, 0, 0.05))
     obj = bpy.context.active_object
     mesh = obj.data
@@ -175,6 +183,23 @@ def sculpt_head(mat, parent, grow=1.0):
     # temples in, the neck's root at the back
     px *= 1.0 - 0.05 * bump(z, 0.35, 0.2) * bump(y, -0.2, 0.3)
     px *= 1.0 - 0.07 * np.clip((z - 0.25) / 0.6, 0.0, 1.0)                    # a skull narrower at the crown than at the cheeks
+    if real:
+        py += 0.05 * ridge * np.clip((-0.16 - z) / 0.08, 0.0, 1.0)               # the nose's ridge ends at the nose
+        px *= 1.0 - 0.09 * np.clip((-z - 0.25) / 0.7, 0.0, 1.0) ** 1.3           # the jaw runs in to the chin
+        # and is square across the front, not a prow: its corners pushed out
+        corners = (2.0 * x * y) ** 2 / np.maximum((x * x + y * y) ** 2, 1e-6)
+        square = 1.0 + 0.2 * np.clip((-z - 0.1) / 0.5, 0.0, 1.0) * front * corners
+        px *= square
+        py *= square
+        py += 0.03 * bump(np.abs(x), 0.45, 0.13) * bump(z, -0.38, 0.15) * front  # cheeks hollow under the bone
+        py += 0.03 * socket
+        py -= 0.025 * bump(z, 0.31, 0.06) * front * bump(np.abs(x), 0.25, 0.3)   # a heavier brow
+        py -= 0.032 * bump(x, 0.0, 0.2) * bump(z, MOUTH_LINE + 0.05, 0.035) * front    # the upper lip
+        py -= 0.03 * bump(x, 0.0, 0.17) * bump(z, MOUTH_LINE - 0.055, 0.04) * front    # the lower, fuller and shorter
+        py += 0.03 * bump(x, 0.0, 0.25) * bump(z, MOUTH_LINE, 0.014) * front           # the line between them
+        py += 0.012 * bump(np.abs(x), 0.21, 0.04) * bump(z, -0.32, 0.12) * front       # the folds from nose to mouth
+        py += 0.01 * bump(x, 0.0, 0.03) * bump(z, MOUTH_LINE + 0.11, 0.05) * front     # the groove under the nose
+        sculpt_head.unit = np.stack([x, y, z], axis=1)
     co[:, 0], co[:, 1], co[:, 2] = px * grow, py * grow, pz * grow
     mesh.vertices.foreach_set('co', co.reshape(-1))
     mesh.update()
@@ -420,11 +445,207 @@ def make_signs():
     write_image(os.path.join(OUT, 'signs98.png'), atlas)
 
 
+# The corner face as a live head (Doom98FaceRig.h): the same sculpted head, in parts bound to a few
+# bones, so the game can turn it, move its eyes, blink it, raise its brows and drop its jaw every
+# frame instead of choosing among still pictures. No wounds: blood is the game's own effect over it.
+FACE_BONES = {
+    'root': ((0, 0.1, -2.2), (0, 0.1, -1.6), None),
+    'head': ((0, 0.1, -0.95), (0, 0.1, 0.0), 'root'),
+    'jaw': ((0, -0.15, -0.3), (0, -0.8, -0.5), 'head'),
+    'eye_l': ((0.3, -0.655, 0.15), (0.3, -0.95, 0.15), 'head'),
+    'eye_r': ((-0.3, -0.655, 0.15), (-0.3, -0.95, 0.15), 'head'),
+    'lid_l': ((0.3, -0.66, 0.265), (0.3, -0.95, 0.265), 'head'),
+    'lid_r': ((-0.3, -0.66, 0.265), (-0.3, -0.95, 0.265), 'head'),
+    'brow_l': ((0.3, -0.76, 0.375), (0.3, -1.0, 0.375), 'head'),
+    'brow_r': ((-0.3, -0.76, 0.375), (-0.3, -1.0, 0.375), 'head'),
+}
+
+
+def live_head(mat):
+    """The live head's skin: sculpted, painted by where each vertex is on the face, cut along the
+    mouth, and hung on the head and jaw bones so that the jaw's drop opens the lips."""
+    obj = sculpt_head(mat, None, real=True)
+    unit = sculpt_head.unit
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.data.materials.clear()
+    x, y, z = unit[:, 0], unit[:, 1], unit[:, 2]
+
+    def bump(v, centre, width):
+        return np.exp(-((v - centre) / width) ** 2)
+    front = np.clip(-y * 1.6, 0.0, 1.0)
+    colour = np.tile(np.array(SKIN, dtype=np.float32), (len(x), 1))
+
+    def tint(to, amount):
+        colour[:] = colour + (np.array(to, dtype=np.float32) - colour) * np.clip(amount, 0.0, 1.0)[:, None]
+    tint((0.45, 0.22, 0.17), 0.45 * bump(np.abs(x), 0.3, 0.14) * bump(z, 0.15, 0.1) * front)                   # the sockets' shade
+    tint((0.78, 0.3, 0.22), 0.22 * bump(np.abs(x), 0.45, 0.16) * bump(z, -0.1, 0.16) * front)                  # blood in the cheeks
+    tint((0.78, 0.3, 0.22), 0.2 * bump(x, 0.0, 0.1) * bump(z, -0.12, 0.08) * front)                            # and the nose's end
+    tint((0.3, 0.25, 0.24), 0.42 * np.clip((-z - 0.22) / 0.25, 0.0, 1.0) * np.clip(-y * 1.2 + 0.25, 0.0, 1.0)  # a day's beard
+         * (1.0 - bump(x, 0.0, 0.2) * bump(z, MOUTH_LINE, 0.07)))
+    lip = bump(x, 0.0, 0.21) * np.maximum(bump(z, MOUTH_LINE + 0.04, 0.035), bump(z, MOUTH_LINE - 0.05, 0.04)) * front
+    tint((0.5, 0.15, 0.13), 0.75 * lip)
+    tint((0.12, 0.03, 0.03), 0.7 * bump(x, 0.0, 0.22) * bump(z, MOUTH_LINE, 0.008) * front)                    # the line of the mouth
+    tint((0.3, 0.16, 0.12), 0.5 * np.clip((-z - 0.8) / 0.15, 0.0, 1.0))                                        # under the jaw
+    seen = np.clip(colour, 0.0, 1.0) ** (1.0 / 2.2)
+    attr = obj.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    for loop in obj.data.loops:
+        c = seen[loop.vertex_index]
+        attr.data[loop.index].color_srgb = (c[0], c[1], c[2], 1.0)
+
+    # the cut: the mouth ring's edges across the front, so the lower lip can leave the upper
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    on_line = {v.index for v in bm.verts if abs(z[v.index] - MOUTH_LINE) < 1e-3 and y[v.index] < 0 and abs(x[v.index]) < 0.3}
+    cut = [e for e in bm.edges if e.verts[0].index in on_line and e.verts[1].index in on_line]
+    bmesh.ops.split_edges(bm, edges=cut)
+    bm.verts.ensure_lookup_table()
+    head_w, jaw_w = [], []
+    for v in bm.verts:
+        faces_z = [f.calc_center_median().z for f in v.link_faces]
+        below = (sum(faces_z) / max(len(faces_z), 1)) < MOUTH_Z - 1e-4 if abs(v.co.z - MOUTH_Z) < 2e-3 else v.co.z < MOUTH_Z
+        weight = 0.0
+        if below:
+            weight = min(max(0.4 + (MOUTH_Z - v.co.z) / 0.12, 0.0), 1.0) * min(max((0.1 - v.co.y) / 0.5, 0.0), 1.0)
+            if abs(v.co.z - MOUTH_Z) < 2e-3 and abs(v.co.x) < 0.17:
+                weight = max(weight, 0.9)        # the lower lip itself
+        jaw_w.append((v.index, weight))
+        head_w.append((v.index, 1.0 - weight))
+    bm.to_mesh(obj.data)
+    bm.free()
+    for bone, weights in (('head', head_w), ('jaw', jaw_w)):
+        group = obj.vertex_groups.new(name=bone)
+        for index, weight in weights:
+            if weight > 0.0:
+                group.add([index], weight, 'REPLACE')
+    return obj
+
+
+def make_face_rig():
+    clear_scene()
+    pieces = []
+
+    def part(obj, color, bone, skin=False):
+        """Bakes the object, paints it one colour (as it should look) and binds it to one bone.
+        skin: the game may draw blood on it (vertex alpha 1)."""
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.select_all(action='DESELECT')
+        obj.select_set(True)
+        if obj.modifiers:
+            bpy.ops.object.convert(target='MESH')
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        obj.data.materials.clear()
+        seen = tuple(max(c, 0.0) ** (1.0 / 2.2) for c in color)
+        attr = obj.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for item in attr.data:
+            item.color_srgb = (seen[0], seen[1], seen[2], 1.0 if skin else 0.0)
+        group = obj.vertex_groups.new(name=bone)
+        group.add([v.index for v in obj.data.vertices], 1.0, 'REPLACE')
+        pieces.append(obj)
+        return obj
+    dummy = material((1, 1, 1))
+    pieces.append(live_head(dummy))
+    scalp = sculpt_head(dummy, None, grow=1.035)
+    bm = bmesh.new()
+    bm.from_mesh(scalp.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < 0.36 + 0.75 * max(-v.co.y, 0.0) ** 2 - 0.6 * max(v.co.y, 0.0)], context='VERTS')
+    bm.to_mesh(scalp.data)
+    bm.free()
+    part(scalp, HAIR, 'head')
+    for sx in (-1, 1):
+        part(blob((sx * 0.76, 0.08, -0.02), (0.07, 0.14, 0.2), dummy, None, rot=(0, 0, sx * 0.25)), lerp(SKIN, (0.6, 0.2, 0.15), 0.12), 'head', skin=True)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.47, depth=0.8, location=(0, 0.12, -0.95))
+    part(smooth(bpy.context.active_object, dummy, None), lerp(SKIN, DARK, 0.2), 'root', skin=True)
+    # the armour sits higher than in the stills: a collar close under the jaw
+    for loc, size, color in (((0, 0.1, -1.83), (2.7, 1.15, 0.9), ARMOR), ((0, 0.05, -1.36), (1.5, 1.2, 0.34), ARMOR_DARK), ((0, -0.44, -1.68), (0.9, 0.22, 0.5), ARMOR_DARK)):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
+        piece = bpy.context.active_object
+        piece.scale = size
+        bevel = piece.modifiers.new('bevel', 'BEVEL')
+        bevel.width = 0.09
+        bevel.segments = 3
+        part(smooth(piece, dummy, None), color, 'root')
+    for name, sx in (('l', 1), ('r', -1)):
+        centre = Vector((sx * 0.3, -0.655, 0.15))
+        part(blob(centre, (0.135, 0.105, 0.1), dummy, None), WHITE, 'eye_' + name)
+        part(blob(centre + Vector((0, -0.09, 0)), (0.072, 0.025, 0.072), dummy, None, segments=16, rings=10), IRIS, 'eye_' + name)
+        part(blob(centre + Vector((0, -0.104, 0)), (0.036, 0.018, 0.036), dummy, None, segments=12, rings=8), DARK, 'eye_' + name)
+        part(blob(centre + Vector((0, -0.004, 0.115)), (0.15, 0.115, 0.055), dummy, None), lerp(SKIN, (0.45, 0.24, 0.18), 0.25), 'lid_' + name, skin=True)
+        part(blob(centre + Vector((0, -0.002, -0.128)), (0.145, 0.105, 0.035), dummy, None), SKIN, 'head', skin=True)
+        part(blob((sx * 0.3, -0.76, 0.375), (0.2, 0.055, 0.045), dummy, None, rot=(0.25, 0, sx * 0.12), segments=16, rings=8), HAIR, 'brow_' + name)
+    mouth_y, mouth_z, width = -0.8, MOUTH_Z, 0.2
+    part(blob((0, mouth_y + 0.2, mouth_z - 0.05), (width * 0.9, 0.07, 0.09), dummy, None, segments=16, rings=8), DARK, 'head')        # the mouth's dark
+    part(blob((0, mouth_y + 0.14, mouth_z - 0.02), (width * 0.8, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'head')   # upper teeth
+    part(blob((0, mouth_y + 0.14, mouth_z - 0.05), (width * 0.76, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'jaw')    # lower teeth
+
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in pieces:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.join()
+    body = bpy.context.active_object
+    body.name = body.data.name = 'FaceRig'
+    data = bpy.data.armatures.new('Armature')
+    arm = bpy.data.objects.new('Armature', data)
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for name, (head_at, tail_at, parent) in FACE_BONES.items():
+        bone = data.edit_bones.new(name)
+        bone.head, bone.tail = head_at, tail_at
+        if parent:
+            bone.parent = data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    body.parent = arm
+    body.modifiers.new('Armature', 'ARMATURE').object = arm
+    # one action, so the importer makes the skeleton's animation: the game poses the bones itself
+    arm.animation_data_create()
+    action = bpy.data.actions.new('Idle')
+    arm.animation_data.action = action
+    for frame in (1, 30):
+        for pbone in arm.pose.bones:
+            pbone.rotation_mode = 'QUATERNION'
+            pbone.keyframe_insert('rotation_quaternion', frame=frame)
+    scene = bpy.context.scene
+    scene.render.fps = 30
+    scene.frame_start, scene.frame_end = 1, 30
+    bpy.ops.object.select_all(action='DESELECT')
+    arm.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    models = os.path.join(OUT, 'Models')
+    os.makedirs(models, exist_ok=True)
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(models, 'FaceRig.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'},
+        add_leaf_bones=False, use_armature_deform_only=False, primary_bone_axis='Y', secondary_bone_axis='X',
+        mesh_smooth_type='OFF', colors_type='SRGB', use_mesh_modifiers=True,
+        bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=True,
+        bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0)
+    if '--preview' in sys.argv:
+        # a look at it without the game: the vertex colours under a studio light
+        setup_scene(576, 696, (0, -8, -0.21), (0, 0, -0.21), 2.35)
+        scene.render.engine = 'BLENDER_WORKBENCH'
+        scene.display.shading.light = 'STUDIO'
+        scene.display.shading.color_type = 'VERTEX'
+        render(os.path.normpath(os.path.join(HERE, '..', '..', 'Saved', 'facerig.png')))
+        scene.camera.location = (-5, -6, -0.21)
+        scene.camera.rotation_euler = (Vector((0, 0, -0.21)) - Vector((-5, -6, -0.21))).to_track_quat('-Z', 'Y').to_euler()
+        render(os.path.normpath(os.path.join(HERE, '..', '..', 'Saved', 'facerig2.png')))
+    print('art98: wrote FaceRig.fbx: %d triangles, %d bones' % (sum(len(p.vertices) - 2 for p in body.data.polygons), len(arm.data.bones)))
+
+
 os.makedirs(TMP, exist_ok=True)
-if '--signs-only' not in sys.argv:
-    make_faces()
-    make_hero()
-make_signs()
+if '--rig-only' in sys.argv:
+    make_face_rig()
+else:
+    if '--signs-only' not in sys.argv:
+        make_faces()
+        make_hero()
+        make_face_rig()
+    make_signs()
 for name in os.listdir(TMP):
     os.remove(os.path.join(TMP, name))
 os.rmdir(TMP)

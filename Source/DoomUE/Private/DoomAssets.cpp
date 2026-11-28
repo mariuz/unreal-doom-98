@@ -88,6 +88,13 @@ namespace
 	}
 }
 
+UMaterialInterface* DoomAssets::Doom98FaceMaterial()
+{
+	static TWeakObjectPtr<UMaterialInterface> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98FacePath, Cache, bTried);
+}
+
 UTexture2D* DoomAssets::Doom98Faces()
 {
 	static TWeakObjectPtr<UTexture2D> Cache;

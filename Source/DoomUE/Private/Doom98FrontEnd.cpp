@@ -10,6 +10,8 @@
 #include "DoomInfo.h"
 #include "DoomAssets.h"
 #include "DoomSettings.h"
+#include "Doom98FaceRig.h"
+#include "Misc/CommandLine.h"
 #include "DoomUE.h"
 #include "Engine/Texture2D.h"
 #include "Engine/Font.h"
@@ -432,9 +434,34 @@ void Doom98::DrawStatusBar(ADoomHUD& HUD, const FHudFrame& Frame, ADoomPlayer& P
 		{
 			Block(X - 2.5f, Y - 11.f + i * 2.f, 7.f - (i % 2) * 2.5f, 1.f, Faint);
 		}
-		const int32 Cell = FMath::Clamp(FaceCell(FaceLump), 0, NumFaces - 1);
-		const float CU = 1.f / FaceColumns, CV = 1.f / FaceRows;
-		HUD.DrawTexture(Faces, FX(X), FY(Y), W * SX, H * SY, (Cell % FaceColumns) * CU, (Cell / FaceColumns) * CV, CU, CV, FLinearColor::White, BLEND_Translucent);
+		// -autoface=<lump>[,<health>]: that face whatever the game says, for pictures of each
+		static const FString Forced = []() { FString Value; FParse::Value(FCommandLine::Get(), TEXT("-autoface="), Value, false); return Value; }();
+		FString Lump = FaceLump;
+		int32 FaceHealth = Inv.Health;
+		if (!Forced.IsEmpty())
+		{
+			FString HealthText;
+			if (Forced.Split(TEXT(","), &Lump, &HealthText))
+			{
+				FaceHealth = FCString::Atoi(*HealthText);
+			}
+			else
+			{
+				Lump = Forced;
+			}
+		}
+		// the head itself, posed and captured (Doom98FaceRig.h); the atlas of stills without it
+		ADoom98FaceRig* Rig = ADoom98FaceRig::Get(World);
+		if (UTexture* Live = Rig ? Rig->Portrait(World, Lump, FaceHealth) : nullptr)
+		{
+			HUD.DrawTexture(Live, FX(X), FY(Y), W * SX, H * SY, 0.f, 0.f, 1.f, 1.f, FLinearColor::White, BLEND_Opaque);
+		}
+		else
+		{
+			const int32 Cell = FMath::Clamp(FaceCell(Lump), 0, NumFaces - 1);
+			const float CU = 1.f / FaceColumns, CV = 1.f / FaceRows;
+			HUD.DrawTexture(Faces, FX(X), FY(Y), W * SX, H * SY, (Cell % FaceColumns) * CU, (Cell / FaceColumns) * CV, CU, CV, FLinearColor::White, BLEND_Translucent);
+		}
 	}
 
 	// health and armour beside it: a label over a counter

@@ -58,4 +58,18 @@ private:
 	FLinearColor LastLight = FLinearColor(-1, -1, -1, 1);
 	/** A spectre: the model as a dark shape. */
 	bool bShadow = false;
+
+	// A corpse doesn't lie there in '98: after a moment it burns to embers and sinks into the floor,
+	// and the model is gone. Only the picture: the monster itself stays a corpse in the game (an
+	// arch-vile can still raise it, a save still holds it), and the model comes back if it is raised.
+	float DeadSeconds = 0.f;
+	float RestZ = 0.f;
+	bool bGone = false;
+
+public:
+	/** Whether the corpse's model has burned away. */
+	bool IsCorpseGone() const { return bGone; }
+	/** Seconds a corpse lies before it starts to burn, and the burn's length. */
+	static constexpr float CorpseLieSeconds = 2.5f;
+	static constexpr float CorpseBurnSeconds = 1.8f;
 };

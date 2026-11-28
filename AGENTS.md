@@ -250,6 +250,13 @@ Tools/run_tests.bat DoomUE
   no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
   `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
   hide things behind them.
+* **'98's corner face is `ADoom98FaceRig`** (a poseable mesh under the map, a scene capture, a render
+  target the status bar draws). Keep it counted in Doom's tics (`UDoomWorld::GetTic`), never in
+  seconds or random numbers: the '98 screenshot is compared. Its mesh is seen by the capture alone
+  (`bVisibleInSceneCaptureOnly`). Blood belongs in `M_Doom98Face` (`BuildDoom98Face`), not on the
+  model. A corpse's model burns away in `UDoom98MonsterModel::TickComponent`; the monster itself
+  stays Doom's corpse, so don't destroy the actor there. In an exported class write one
+  `static constexpr` per statement (MSVC's C2487 otherwise).
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -332,6 +339,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M15, the live corner face (`ADoom98FaceRig`, `M_Doom98Face`), blood as an effect, grim monster textures, corpses that burn away;
   * '98 M14, the engine's sky, the sculpted face, models for all seventeen monsters (`BESTIARY`, `ModelFor`);
   * '98 M13, switches, key frames, exit signs, teleporter pads, fire and faces built (only the sky is the WAD's); `E1M1Modern` re-approved on this GPU;
   * '98 M12, hell's and outdoor surfaces (rock tints), `DoomUE.Game.Doom98LitMenu`, `-playtest` in '98 on five maps and in '98 LIT;
