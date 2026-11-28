@@ -200,6 +200,14 @@ Tools/run_tests.bat DoomUE
   (`Seen`, converted to linear); the meshes stay within 48 units of the camera (the player's
   radius) or they poke into walls; set both `Light` MIDs through `Update` only. The parts are
   created at runtime (`NewPart`), attached to the component on the camera.
+* **'98's front end draws `FDoomMenu` and Doom's face rules, it doesn't replace them**
+  (`Doom98FrontEnd.h`): `DrawMenu98` must keep every row where `FDoomScreenPainter::MenuRowBox`
+  says it is (the mouse and the key tests use those boxes). A painter that draws the menu
+  implements `Type` / `TypeWidth` (canvas and Slate differ: a Slate font size is in points). The
+  portraits' order is `Tools/Art98/make_art.py`'s `FACES` and `Doom98::FaceCell`: change both
+  together. The art is generated: edit the Blender script, run it, then `-run=DoomContent -art98`;
+  don't edit the PNGs or the texture assets. Blender is at
+  `C:\Program Files\Blender Foundation\Blender 5.1\blender.exe` on this machine.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -282,6 +290,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M5, the front end (`DrawMenu98`, `Doom98::DrawStatusBar`, Blender art in `Tools/Art98`, `-art98`, `-classicui`, `-automenu`);
   * '98 M4, view models for the pistol and shotgun (`UDoom98ViewModel`, `M_Doom98Model`, `-nomodels`, `-autoweapon`);
   * '98 M3, the baked light sheet (`Doom98::BakeLight`, `Light98HLSL`, `-nolightmap`, `-dumplight98`);
   * '98 M2, the detailing pass (`Doom98::GenerateDetail`, texture roles, `-autopos`);

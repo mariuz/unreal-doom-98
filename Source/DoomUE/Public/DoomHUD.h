@@ -70,6 +70,8 @@ private:
 	/** Co-op / deathmatch intermission: a row per player (kills, items, secrets, frags). */
 	void DrawNetgameStats(const TArray<class ADoomPlayerState*>& Players, bool bDeathmatch, float T);
 	void DrawFace(ADoomPlayer* P);
+	/** The status bar's face lump for the player's state (STFST00, STFOUCH2, STFDEAD0...). */
+	FString FaceName(ADoomPlayer* P);
 	void DrawTint(ADoomPlayer* P);
 	void DrawAutomap(ADoomPlayer* P);
 	void DrawIntermission();

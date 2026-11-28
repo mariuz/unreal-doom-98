@@ -801,6 +801,12 @@ void ADoomGameMode::StartPlay()
 		float Yaw = 0, Pitch = 0;
 		const bool bYaw = FParse::Value(FCommandLine::Get(), TEXT("-autoyaw="), Yaw);
 		const bool bPitch = FParse::Value(FCommandLine::Get(), TEXT("-autopitch="), Pitch);
+		if (FParse::Param(FCommandLine::Get(), TEXT("automenu")))
+		{
+			// -automenu: the main menu up for the picture (over the map with -warp, the title without)
+			FTimerHandle Menu;
+			GetWorldTimerManager().SetTimer(Menu, [W]() { W->Menu.Open(*W, EMenuPage::Main); }, FMath::Min(1.5f, Delay * 0.5f), false);
+		}
 		int32 AutoWeapon = 0;
 		if (FParse::Value(FCommandLine::Get(), TEXT("-autoweapon="), AutoWeapon) && AutoWeapon >= 0 && AutoWeapon < (int32)EDoomWeapon::Count)
 		{

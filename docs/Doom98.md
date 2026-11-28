@@ -31,7 +31,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | low-poly 3D view models (pistol and shotgun so far) |
 | Monsters | sprites | sprites | sprites first, low-poly meshes later |
-| Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu and HUD |
+| Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a rendered portrait |
 
 ## The pieces
 
@@ -160,12 +160,36 @@ are drawn by the canvas from the WAD's pixels and stay sharp until M4 and M5 rep
 
 ### 5. The front end
 
-* A **corporate-grunge menu**: a CommonUI screen (the menu already runs on `UDoomMenuScreen`) with
-  a halftone, overprinted backdrop generated from the WAD's own palette and textures, a typewriter
-  font, and the menu entries as text rather than `M_*` patches. Original art only.
-* A **HUD** in the same style, with a high-resolution face portrait made for this project (the face
-  states stay Doom's: health, damage direction, grin, ouch).
-* The classic menu and status bar stay available.
+Done in M5 (`Doom98FrontEnd.h`). In '98 the menu and the status bar change with the renderer.
+
+* **The art is made with Blender**, by script: `Tools/Art98/make_art.py` models a low-poly marine's
+  head from primitives, renders it once for each of the 42 faces Doom's status bar shows (five
+  health brackets of looking ahead, right and left, turned right and left, ouch, grin, rampage; god
+  mode; dead) and packs them into `Art/Doom98/faces98.png`, 144 x 174 a face, six times Doom's. It
+  also renders him three-quarters on and turns that into a one-ink halftone, `hero98.png`.
+  `-run=DoomContent -art98` imports both as textures. Nothing is imported from anywhere else.
+
+  ```
+  "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --background --python Tools/Art98/make_art.py
+  UnrealEditor-Cmd DoomUE.uproject -run=DoomContent -art98
+  ```
+* **The menu** (`FDoomScreenPainter::DrawMenu98`): a printed-looking backdrop made at run time from
+  the loaded WAD's own `FIREBLU1` texture and palette (a red ink through a 45-degree dot screen, a
+  cream ink out of register on a coarser one, rules, a barcode, a register mark, scratches), the
+  marine's halftone on the first page, and every entry typed in the engine's monospaced font
+  (`DroidSansMono`) instead of the WAD's `M_*` graphics. The chosen row is a cream label with a red
+  tab. `FDoomMenu` is still the menu: the same pages and rows in the same places, so the keys, the
+  mouse and the CommonUI screen work as before. The help pages stay the WAD's pictures.
+* **The status bar** (`Doom98::DrawStatusBar`): a dark strip in the classic bar's place with typed
+  ammo, health and armour, the keys as coloured blocks, the arms, every ammo count, and the
+  portrait in a frame that stands a little above the strip (the player's colour in a network
+  game). The face shown is the one Doom's rules pick (`ADoomHUD::FaceName`); `Doom98::FaceCell`
+  finds its picture.
+* **Doom's own menu and status bar stay**: in classic and modern always, in '98 with `-classicui`
+  or `bDoom98FrontEnd` off in the settings, and whenever the art assets are missing.
+
+Still Doom's in '98: the title picture, the intermission, the finale, the automap, the messages
+and the Read This! pages.
 
 ### 6. Grounded places
 
@@ -186,7 +210,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
    from lamps, light textures and liquids with shadows, overbright, the same sheet for things.
 5. **M4, view models** (done for the pistol and the shotgun): meshes made in code, posed by
    Doom's weapon frames.
-6. **M5, the front end**: the grunge menu and the portrait HUD.
+6. **M5, the front end** (done): the grunge menu and the portrait HUD, the portrait rendered with
+   Blender.
 7. **M6, low-poly monsters**: the zombieman and imp first.
 
 ## Keeping up with DoomUE

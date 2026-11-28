@@ -481,6 +481,11 @@ private:
 	TArray<TObjectPtr<AActor>> EnvironmentActors;
 	UPROPERTY()
 	TObjectPtr<APostProcessVolume> PostProcess;
+public:
+	/** '98's menu backdrop, printed from the loaded WADs (Doom98::Backdrop makes it on first use). */
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> Backdrop98;
+private:
 	UPROPERTY()
 	TObjectPtr<class UAudioComponent> MusicComponent;
 	UPROPERTY()

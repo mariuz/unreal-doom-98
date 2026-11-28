@@ -14,6 +14,9 @@
 #include "Engine/Texture2D.h"
 #include "DoomScreenPainter.h"
 #include "DoomLevel.h"
+#include "Doom98FrontEnd.h"
+#include "DoomAssets.h"
+#include "Engine/Font.h"
 #include "DoomPlayerController.h"
 
 #define LOCTEXT_NAMESPACE "DoomHUD"
@@ -37,6 +40,22 @@ protected:
 	virtual void Fill(float X, float Y, float W, float H, FLinearColor C) override
 	{
 		HUD->DrawRect(C, X, Y, W, H);
+	}
+	virtual void Type(const FString& Text, float X, float Y, float Height, FLinearColor C) override
+	{
+		if (UFont* Font = DoomAssets::Doom98Font())
+		{
+			HUD->AHUD::DrawText(Text, C, X, Y, Font, Height / FMath::Max(Font->GetMaxCharHeight(), 1.f), false);
+		}
+	}
+	virtual float TypeWidth(const FString& Text, float Height) const override
+	{
+		float W = 0, H = 0;
+		if (UFont* Font = DoomAssets::Doom98Font())
+		{
+			HUD->GetTextSize(Text, W, H, Font, Height / FMath::Max(Font->GetMaxCharHeight(), 1.f));
+		}
+		return W;
 	}
 
 private:
@@ -288,6 +307,11 @@ void ADoomHUD::DrawTint(ADoomPlayer* P)
 
 void ADoomHUD::DrawFace(ADoomPlayer* P)
 {
+	DrawPatchByName(FaceName(P), 143, 168, true);
+}
+
+FString ADoomHUD::FaceName(ADoomPlayer* P)
+{
 	UDoomWorld* W = DW();
 	FString Face;
 	const int32 Bracket = FMath::Clamp((100 - FMath::Max(P->Inv().Health, 0)) * 5 / 101, 0, 4);
@@ -331,7 +355,7 @@ void ADoomHUD::DrawFace(ADoomPlayer* P)
 		}
 		Face = FString::Printf(TEXT("STFST%d%d"), Bracket, FaceIndex);
 	}
-	DrawPatchByName(Face, 143, 168, true);
+	return Face;
 }
 
 void ADoomHUD::DrawNetgameStats(const TArray<ADoomPlayerState*>& Players, bool bDeathmatch, float T)
@@ -390,6 +414,12 @@ void ADoomHUD::DrawNetgameStats(const TArray<ADoomPlayerState*>& Players, bool b
 void ADoomHUD::DrawStatusBar(ADoomPlayer* P)
 {
 	UDoomWorld* W = DW();
+	if (Doom98::FrontEndOn(W))
+	{
+		// '98: typed numbers and the rendered portrait (Doom98FrontEnd.h), the same face states
+		Doom98::DrawStatusBar(*this, { OX, OY, SX, SY, Canvas->ClipX }, *P, *W, FaceName(P));
+		return;
+	}
 	// widescreen: fill the sides of the bar
 	DrawRect(FLinearColor(0.06f, 0.06f, 0.06f, 1.f), 0, OY + 168 * SY, Canvas->ClipX, 32 * SY);
 	DrawPatchByName(TEXT("STBAR"), 0, 168, false);

@@ -81,6 +81,7 @@ bool UDoomWorld::InitWads(const FDoomWadSetup* Setup)
 	// the level, things and sprites point into the old graphics: a loaded map cannot outlive them
 	UnloadMap();
 	check(!Map.IsValid() && !Level && !PendingLoad.IsValid() && Things.Num() == 0);
+	Backdrop98 = nullptr; // printed from the old WADs' FIREBLU and palette
 	if (Wad.IsValid())
 	{
 		SetState(EDoomGameState::Title);

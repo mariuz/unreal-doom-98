@@ -3,6 +3,7 @@
 #include "DoomWorld.h"
 #include "DoomGraphics.h"
 #include "DoomMenu.h"
+#include "Doom98FrontEnd.h"
 #include "DoomUE.h"
 #include "Engine/Texture2D.h"
 
@@ -112,6 +113,11 @@ void FDoomScreenPainter::DrawMenu(double Seconds)
 {
 	UDoomWorld* W = World;
 	FDoomMenu& M = W->Menu;
+	if (Doom98::FrontEndOn(W) && M.GetPage() != EMenuPage::ReadThis)
+	{
+		DrawMenu98(Seconds); // the help pages stay the WAD's pictures
+		return;
+	}
 	// over the game, or over the title picture on sub-pages (their titles share its logo's spot)
 	if (W->GetMap() || M.GetPage() != EMenuPage::Main)
 	{

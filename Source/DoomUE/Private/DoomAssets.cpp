@@ -5,6 +5,8 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "NiagaraSystem.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Engine/Font.h"
 #include "StaticMeshAttributes.h"
 #include "UObject/Package.h"
 
@@ -54,6 +56,52 @@ UMaterialInterface* DoomAssets::Doom98PostMaterial()
 UMaterialInterface* DoomAssets::Doom98ModelMaterial()
 {
 	return LoadOrWarn<UMaterialInterface>(Doom98ModelPath);
+}
+
+namespace
+{
+	/** An optional asset, asked for every frame: looked for on disk once, found in memory after. */
+	template <typename T>
+	T* LoadOnce(const TCHAR* Path, TWeakObjectPtr<T>& Cache, bool& bTried)
+	{
+		if (T* Found = Cache.Get())
+		{
+			return Found;
+		}
+		if (bTried && !FindObject<T>(nullptr, Path))
+		{
+			return nullptr;
+		}
+		bTried = true;
+		T* Obj = LoadObject<T>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (Obj)
+		{
+			Obj->AddToRoot(); // asked for by drawing code that keeps no reference
+		}
+		Cache = Obj;
+		return Obj;
+	}
+}
+
+UTexture2D* DoomAssets::Doom98Faces()
+{
+	static TWeakObjectPtr<UTexture2D> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98FacesPath, Cache, bTried);
+}
+
+UTexture2D* DoomAssets::Doom98Hero()
+{
+	static TWeakObjectPtr<UTexture2D> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98HeroPath, Cache, bTried);
+}
+
+UFont* DoomAssets::Doom98Font()
+{
+	static TWeakObjectPtr<UFont> Cache;
+	static bool bTried = false;
+	return LoadOnce(Doom98FontPath, Cache, bTried);
 }
 
 UStaticMesh* DoomAssets::SpriteQuad()
