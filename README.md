@@ -18,7 +18,9 @@ baseboards, cornices, pilasters, door frames and step nosings generated from the
 baked light sheet gives each map smoothed sector light and coloured light from its lamps, light
 panels and liquids (M3), the pistol and the shotgun are low-poly models in the view (M4), and the
 menu and the status bar are '98's own: a printed-looking typed menu and a portrait of the marine
-rendered with Blender (M5).
+rendered with Blender (M5). The zombieman is a skeletal model, rigged and animated in Blender (M6),
+the first step of a new direction: full models and Unreal's animation instead of sprites, without
+holding to the classic look.
 
 | E1M1's start in '98 | A door with its generated frame |
 |---|---|
@@ -27,6 +29,8 @@ rendered with Blender (M5).
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
 | **The shotgun as a view model** | **The '98 menu** |
 | ![The shotgun's view model](docs/screenshot-e1m1-98-shotgun.png) | ![The '98 menu](docs/screenshot-98-menu.png) |
+| **The zombieman as a skeletal model** | |
+| ![The zombieman's model](docs/screenshot-e1m1-98-zombieman.png) | |
 
 Everything below describes the DoomUE base it starts from.
 
@@ -190,7 +194,7 @@ without saved tiles are baked when they load.
 | `-warp=E1M1` / `-warp=MAP07` / `-warp=7` | start on a map (otherwise the title screen) |
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
-| `-nomodels` | '98 with the weapon psprites instead of the view models |
+| `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-automenu` opens the main menu for the picture |
@@ -922,6 +926,13 @@ typed in a monospaced font over `Doom98::Backdrop`, a texture printed at run tim
 `FIREBLU1` and palette; `Doom98::DrawStatusBar` is the strip with typed numbers and the portrait.
 Both painters (the HUD's canvas and the CommonUI screen's Slate) learned to type.
 
+Monster models (`feature/r98-monsters`, M6): `Tools/Art98/make_models.py` models, rigs and animates
+the zombieman in Blender (636 triangles, 13 bones; Idle, Walk, Attack, Pain, Death) and exports an
+FBX; `-run=DoomContent -models98` imports it as a skeletal mesh with five animation sequences.
+`UDoom98MonsterModel`, a skeletal mesh component on the monster, plays the sequence for the
+monster's state and hides the sprite; `M_Doom98Skin` shades and lights it. Doom's monster code
+doesn't know about it.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
@@ -937,7 +948,10 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 4. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-5. **M6, monsters as models**.
+5. **Models, the rest** (the direction since M6: full models and Unreal's animation, no need for
+   the classic look): the other monsters; the weapons as rigged models with animation assets
+   instead of M4's boxes; blending and animation blueprints; walk speed matched to the ground;
+   ragdolls; lit materials and real lights for the models.
 6. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
 7. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,

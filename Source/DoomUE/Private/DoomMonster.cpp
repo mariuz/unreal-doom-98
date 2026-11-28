@@ -1,4 +1,5 @@
 #include "DoomMonster.h"
+#include "Doom98MonsterModel.h"
 #include "DoomMonsterPrivate.h"
 #include "Engine/World.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -163,6 +164,7 @@ void ADoomMonster::InitMonster(UDoomWorld* InWorld, const FDoomThingDef* InDef, 
 	Sprite->SetFuzz((Def->Flags & EThingFlag::Shadow) != 0);
 	Sprite->PlaySequence(Def->Idle, Def->IdleTics, true, (Def->Flags & EThingFlag::FullBright) != 0);
 	Sprite->SetSector(DoomWorld->SectorAt(GetActorLocation()));
+	UDoom98MonsterModel::Attach(*this); // '98: a skeletal model for the kinds that have one
 	LastPos = StepStart = DoomPos();
 	ReactionTime = DoomWorld->GetSkill() >= 5 ? 0 : 8;
 	if (HasAuthority() && DoomWorld->IsSmartAI())

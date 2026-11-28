@@ -748,6 +748,11 @@ int32 UDoomContentCommandlet::Main(const FString& Params)
 	{
 		return DoomContent::BuildArt98() ? 0 : 1;
 	}
+	// -models98: '98's rigged, animated models, made with Blender, as skeletal meshes
+	if (Params.Contains(TEXT("-models98")))
+	{
+		return DoomContent::BuildModels98() ? 0 : 1;
+	}
 	// -gamedata [-force]: the editable game tables, from the built-in ones
 	if (Params.Contains(TEXT("-gamedata")))
 	{

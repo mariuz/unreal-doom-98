@@ -208,6 +208,16 @@ Tools/run_tests.bat DoomUE
   together. The art is generated: edit the Blender script, run it, then `-run=DoomContent -art98`;
   don't edit the PNGs or the texture assets. Blender is at
   `C:\Program Files\Blender Foundation\Blender 5.1\blender.exe` on this machine.
+* **Models are made in Blender by script and imported, and the game code only watches state**
+  (the owner's direction since M6: skeletal meshes and animation, full models, the classic look not
+  required). `Tools/Art98/make_models.py` writes the FBX, `-run=DoomContent -models98` imports it
+  (Interchange works in the commandlet); never edit the imported assets by hand. A new monster
+  model needs its name in `UDoom98MonsterModel::HasModel` and actions named Idle, Walk, Attack,
+  Pain, Death (the importer names the sequences `<Name>Armature_<Action>`). Blender's front (-Y)
+  arrives as the mesh's -X (`YawOffset`); the FBX keeps vertex colours as display values
+  (`M_Doom98Skin` takes them to linear). The model hides the sprite with `SetHiddenInGame`, not
+  `SetVisibility`, which is the sprite code's own. Animations freeze while `bClockStopped`, or the
+  screenshot tests stop being exact.
 * **New Options rows** go into `EOptionsRow` and `FDoomMenu::Rows` in the same order; the page
   scrolls (10 visible rows), so key tests reach a row with `PressToRow`, not a fixed count.
 * **The menu is a CommonUI screen** (`DoomMenuWidgets.h`): `FDoomMenu` is still its logic, and the
@@ -290,6 +300,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M6, the zombieman as a skeletal model (`UDoom98MonsterModel`, `make_models.py`, `-models98`, `M_Doom98Skin`);
   * '98 M5, the front end (`DrawMenu98`, `Doom98::DrawStatusBar`, Blender art in `Tools/Art98`, `-art98`, `-classicui`, `-automenu`);
   * '98 M4, view models for the pistol and shotgun (`UDoom98ViewModel`, `M_Doom98Model`, `-nomodels`, `-autoweapon`);
   * '98 M3, the baked light sheet (`Doom98::BakeLight`, `Light98HLSL`, `-nolightmap`, `-dumplight98`);

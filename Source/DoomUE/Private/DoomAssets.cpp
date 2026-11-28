@@ -58,6 +58,11 @@ UMaterialInterface* DoomAssets::Doom98ModelMaterial()
 	return LoadOrWarn<UMaterialInterface>(Doom98ModelPath);
 }
 
+UMaterialInterface* DoomAssets::Doom98SkinMaterial()
+{
+	return LoadOrWarn<UMaterialInterface>(Doom98SkinPath);
+}
+
 namespace
 {
 	/** An optional asset, asked for every frame: looked for on disk once, found in memory after. */
