@@ -43,7 +43,10 @@ namespace Doom98
 	 * How '98 draws a surface (the classic world material's Role98): 0 with the WAD's own picture
 	 * (switches, doors, computers, lights, liquids, sky, anything unknown), 1 to 4 the wall roles as
 	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates, 6 a door as ribbed
-	 * steel, 7 rock, 8 a liquid, 9 a console of screens, 10 a light panel.
+	 * steel, 7 rock, 8 a liquid (and fire), 9 a console of screens, 10 a light panel, 11 a switch (a
+	 * lamp green while it waits, red once thrown), 12 a key-coloured door frame, 13 an exit sign,
+	 * 14 a teleporter pad. Since M13 only the sky is 0: a name no table knows is a tech wall or a
+	 * plated floor.
 	 */
 	DOOMUE_API int32 SurfaceRoleOf(FName Texture, bool bFlat);
 	/** The colour of a liquid (role 8) or of a light panel's light (role 10); white for the rest. */

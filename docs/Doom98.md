@@ -92,10 +92,15 @@ And M9 finished that list:
 * **Hell and the outdoors** (M12): hot and red rock, hell's flesh and grass are rock in their own
   tint (role 7 times `Tint98`); nukage-stained steel, grates and bars are steel (grates keep their
   holes); vines and asphalt are masonry.
-* **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role. Over
-  Freedoom's 68 maps it is 94% of the wall uses and 99% of the flat uses. What keeps the WAD's
-  picture is only what has to be recognised as itself: switches, key-coloured door frames, exit
-  signs, teleporter pads, the sky, fire, and the faces on hell's walls.
+* **Everything but the sky** (M13, the owner's call): what tells the player something is built
+  too, and keeps saying it in colour. A switch is a steel plate with a light bar, green while it
+  waits and red once thrown (role 11: Doom swaps `SW1*` for `SW2*`, and the colour follows the
+  name). A key-coloured door frame is a strip of that key's light (role 12). An exit sign is lit
+  chevrons (13), a teleporter pad rings of light running outward (14), fire flows like a liquid
+  in its own colour, and hell's faces are rock in a flesh tint. A name no table knows is a tech
+  wall or a plated floor, so a PWAD's own textures are replaced as well.
+* **Every map**: `Tools/Art98/role_coverage.py` reports how much of each map has a role: over
+  Freedoom's 68 maps, every wall and flat use except the sky's.
 * **A renderer of its own in the menu**: Options > Renderer goes CLASSIC, MODERN, '98, '98 LIT;
   '98 LIT is the modern renderer with the whole look (the same as `-modern -look98`).
 * **Played by the script**, after the last of these surfaces went in: `-playtest` (the scripted
@@ -113,7 +118,7 @@ And M9 finished that list:
 On E1M1 the detail is now 285 baseboards, 194 cornices, 42 struts, 29 door frames, 223 step
 nosings, 6 holographic panels, 2 signs and 30 railings in 10,690 triangles.
 
-Still to judge by a person at the keys: how it feels to play.
+The owner looked at the result on 2026-11-28 and accepted it as the look asked for.
 
 ## What stays and what changes
 
@@ -363,7 +368,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 12. **M11** (done): liquids, consoles and light panels as built surfaces; '98 LIT in the menu.
 13. **M12** (done): hell's and the outdoors' surfaces, the '98 LIT menu test, the play-through on
     five maps and in the lit mode.
-14. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+14. **M13** (done): switches, key frames, exit signs, teleporter pads, fire and faces built; only
+    the sky is the WAD's.
+15. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

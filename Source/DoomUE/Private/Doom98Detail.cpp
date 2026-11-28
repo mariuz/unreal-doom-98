@@ -239,6 +239,17 @@ FLinearColor Doom98::SurfaceTintOf(FName Texture, bool bFlat)
 	if (StartsWithAny(N, { TEXT("BLOOD"), TEXT("BFALL") })) return FLinearColor(0.4f, 0.02f, 0.015f);
 	if (StartsWithAny(N, { TEXT("LAVA") })) return FLinearColor(0.85f, 0.25f, 0.03f);
 	if (StartsWithAny(N, { TEXT("SLIME") })) return FLinearColor(0.16f, 0.15f, 0.05f);
+	if (StartsWithAny(N, { TEXT("FIRE") })) return FLinearColor(1.0f, 0.3f, 0.04f);
+	// what tells the player something keeps its colour: a switch waiting or thrown, the key a door
+	// wants, the way out, a teleporter
+	if (StartsWithAny(N, { TEXT("SW1") })) return FLinearColor(0.12f, 0.9f, 0.18f);
+	if (StartsWithAny(N, { TEXT("SW2") })) return FLinearColor(0.95f, 0.1f, 0.06f);
+	if (StartsWithAny(N, { TEXT("DOORBLU") })) return FLinearColor(0.1f, 0.3f, 1.0f);
+	if (StartsWithAny(N, { TEXT("DOORRED") })) return FLinearColor(1.0f, 0.08f, 0.05f);
+	if (StartsWithAny(N, { TEXT("DOORYEL") })) return FLinearColor(1.0f, 0.75f, 0.05f);
+	if (StartsWithAny(N, { TEXT("EXITSIGN"), TEXT("EXITSTON") })) return FLinearColor(1.0f, 0.12f, 0.06f);
+	if (StartsWithAny(N, { TEXT("GATE") })) return FLinearColor(1.0f, 0.1f, 0.05f);
+	if (StartsWithAny(N, { TEXT("MARBFAC"), TEXT("SP_FACE"), TEXT("SKINFACE"), TEXT("DBRAIN"), TEXT("A-MUD") })) return FLinearColor(1.9f, 1.2f, 1.1f);
 	// rock's kinds (role 7), as a tint of its brown: hot and red rock, flesh, grass
 	if (StartsWithAny(N, { TEXT("SP_HOT"), TEXT("CRACKLE"), TEXT("REDWALL"), TEXT("ROCKRED") })) return FLinearColor(2.6f, 0.55f, 0.3f);
 	if (StartsWithAny(N, { TEXT("SKIN"), TEXT("SKSNAKE"), TEXT("SKSPINE"), TEXT("SKULWALL"), TEXT("SLOPPY") })) return FLinearColor(2.3f, 0.95f, 0.85f);
@@ -257,7 +268,40 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 {
 	using namespace Doom98DetailImpl;
 	const FString N = Texture.ToString().ToUpper();
-	// what glows or flows has a surface of its own: liquids, consoles, light panels (fire stays the WAD's)
+	if (N.IsEmpty() || N == TEXT("-") || N.StartsWith(TEXT("F_SKY")) || (!bFlat && N.StartsWith(TEXT("SKY"))))
+	{
+		return 0; // the sky is the WAD's
+	}
+	// M13: what tells the player something is built too, in its own colour (SurfaceTintOf)
+	if (!bFlat && StartsWithAny(N, { TEXT("SW1"), TEXT("SW2") }))
+	{
+		return 11;
+	}
+	if (!bFlat && StartsWithAny(N, { TEXT("DOORBLU"), TEXT("DOORRED"), TEXT("DOORYEL") }))
+	{
+		return 12;
+	}
+	if (!bFlat && StartsWithAny(N, { TEXT("EXITSIGN"), TEXT("EXITSTON") }))
+	{
+		return 13;
+	}
+	if (bFlat && N.StartsWith(TEXT("GATE")))
+	{
+		return 14;
+	}
+	if (StartsWithAny(N, { TEXT("FIRE") }))
+	{
+		return 8; // fire flows like a liquid, in its own colour
+	}
+	if (!bFlat && StartsWithAny(N, { TEXT("MARBFAC"), TEXT("SP_FACE"), TEXT("SKINFACE"), TEXT("DBRAIN"), TEXT("A-MUD") }))
+	{
+		return 7;
+	}
+	if (!bFlat && N.StartsWith(TEXT("PLANET")))
+	{
+		return 9;
+	}
+	// what glows or flows has a surface of its own: liquids, consoles, light panels
 	// (of the SLIME flats only 01 to 08 are slime; the rest are metal and rock floors)
 	if (StartsWithAny(N, { TEXT("NUKAGE"), TEXT("FWATER"), TEXT("SWATER"), TEXT("BLOOD"), TEXT("LAVA"), TEXT("SLIME0"), TEXT("SFALL"), TEXT("BFALL"), TEXT("WFALL") })
 		&& !StartsWithAny(N, { TEXT("SLIME09") }))
@@ -274,12 +318,7 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	{
 		return 10;
 	}
-	FLinearColor Glow;
-	float Radius = 0;
-	if (PictureLight(Texture, bFlat, Glow, Radius))
-	{
-		return 0; // any other light (fire) keeps its own picture
-	}
+
 	if (bFlat)
 	{
 		if (StartsWithAny(N, { TEXT("RROCK"), TEXT("GRNROCK"), TEXT("ROCK"), TEXT("GRASS") }))
@@ -294,7 +333,7 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 		{
 			return (int32)EDoom98Role::Wood; // a crate's lid: padded, like its sides
 		}
-		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR"), TEXT("SLIME") }) ? 5 : 0;
+		return StartsWithAny(N, { TEXT("FLOOR"), TEXT("FLAT"), TEXT("CEIL"), TEXT("MFLR"), TEXT("CONS"), TEXT("DEM1"), TEXT("STEP"), TEXT("AQF"), TEXT("SFLR"), TEXT("SLIME") }) ? 5 : 5; // any other flat: plates
 	}
 	// steel the detailing pass leaves alone: door edges, step risers, lift sides, girders
 	if (StartsWithAny(N, { TEXT("DOORSTOP"), TEXT("DOORTRAK"), TEXT("STEP"), TEXT("PLAT"), TEXT("EGSUPRT") }))
@@ -334,6 +373,19 @@ int32 Doom98::SurfaceRoleOf(FName Texture, bool bFlat)
 	{
 		return (int32)EDoom98Role::Tech;
 	}
+	if (StartsWithAny(N, { TEXT("AQPIPE"), TEXT("BRNSMAL"), TEXT("A-RAIL") }))
+	{
+		return (int32)EDoom98Role::Metal;
+	}
+	if (StartsWithAny(N, { TEXT("A-BRBK"), TEXT("A-BRBRK") }))
+	{
+		return (int32)EDoom98Role::Masonry;
+	}
+	if (const EDoom98Role Known = RoleOf(Texture); Known != EDoom98Role::None)
+	{
+		return (int32)Known;
+	}
+	return (int32)EDoom98Role::Tech; // any other wall: tech panels (the detailing pass still leaves it alone)
 	return (int32)RoleOf(Texture);
 }
 
