@@ -12,14 +12,17 @@ The idea comes from Arvy's fan concept *DOOM '98*
 in this repository; see [docs/Doom98.md](docs/Doom98.md) for the direction, the plan and the
 milestones. Not affiliated with id Software or Bethesda.
 
-Status: **M2**. `-r98` or Options > Renderer draws the classic renderer's surfaces with bilinear
-textures and smooth light at 640x480 in 16-bit dithered colour (M1), and a detailing pass adds
-baseboards, cornices, pilasters, door frames and step nosings generated from the map (M2). Baked
-light, view models and the new front end are still to come.
+Status: **M3**. `-r98` or Options > Renderer draws the classic renderer's surfaces with bilinear
+textures and smooth light at 640x480 in 16-bit dithered colour (M1), a detailing pass adds
+baseboards, cornices, pilasters, door frames and step nosings generated from the map (M2), and a
+baked light sheet gives each map smoothed sector light and coloured light from its lamps, light
+panels and liquids (M3). View models and the new front end are still to come.
 
 | E1M1's start in '98 | A door with its generated frame |
 |---|---|
 | ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![A door frame](docs/screenshot-e1m1-98-door.png) |
+| **A lamp and light panels warm a room** | **Nukage lights the yard green** |
+| ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
 
 Everything below describes the DoomUE base it starts from.
 
@@ -101,6 +104,8 @@ with `-iwad=` / `-file=`.
   material that holds the picture in 16-bit colour (5-6-5) with a 4x4 ordered dither. A detailing
   pass (`Doom98Detail.h`) generates baseboards, cornices, pilasters, door frames and step nosings
   from the map's lines and sectors, by what each wall's texture is, in a mesh that never collides.
+  A light sheet baked per map (`Doom98Light.h`) smooths the sector light across sector borders and
+  adds coloured light, with shadows, from lamps, torches, light textures, nukage and lava.
   The weapon and the HUD are still the WAD's pixels.
 
 ## Build and run
@@ -177,6 +182,7 @@ without saved tiles are baked when they load.
 | `-warp=E1M1` / `-warp=MAP07` / `-warp=7` | start on a map (otherwise the title screen) |
 | `-skill=1..5` | |
 | `-modern` / `-classic` / `-r98` | renderer |
+| `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north) |
 | `-nomips` | debug: no texture mip chain |
 | `-nomusic` | silence the music |
@@ -883,17 +889,29 @@ E1M1 gets 391 pieces in 3,916 triangles. `DoomUE.Render.E1M1Doom98` checks that 
 `-autopos=x,y -autoangle=deg` places the `-autotest` camera, and `-LogCmds="LogDoomRender Verbose"`
 lists where the door frames and pilasters are.
 
+Baked light (`feature/r98-light`, M3): `Doom98::BakeLight` makes one top-down light sheet per map,
+16 units a texel: the base light is the sector light spread across sector borders but not through
+walls, and the colour comes from lights at lamps and torches, along light and computer textures and
+over nukage, lava and water, each with line-of-sight shadows. The classic world and sprite materials
+sample it at a pixel's map position when the `Light98` global is on, add what a sector's light has
+changed by since the map began (so Doom's light specials still work), and skip Doom's light steps
+so the gradients stay smooth. E1M1 bakes 1,724 lights in 15 ms the first time '98 is shown.
+`DoomUE.Render.E1M1Doom98` checks that the sheet is baked and has base and coloured light.
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).
-2. **M3, baked light**: lightmaps on the tiles, coloured role lights, overbright, a light grid for things.
+2. **Light, the rest**: heights in the bake (light now ignores steps and ledges), light through
+   doors once they open, dynamic lights for projectiles and explosions, shadows from the detail,
+   the table of lights in the game data asset, and the lamps' and liquids' strengths tuned by eye
+   in play.
 3. **M4, view models**; **M5, the grunge menu and portrait HUD**; **M6, low-poly monsters**.
 4. **A hand play in '98**: the pieces don't collide, so look for trims that read as solid where the
    player walks through them, and for walls where the role table guesses wrong.
-5. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) hasn't been compiled
-   for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
+5. **'98 on the web**: the `Bilinear98` node (`GetDimensions`, `SampleLevel`) and the light sheet (a half-float texture,
+   `ddx` of the world position) haven't been compiled for the Wasm platform yet; run `Tools/package_web.bat` before a web release.
 
 Not done yet in the DoomUE base (roughly in priority order):
 

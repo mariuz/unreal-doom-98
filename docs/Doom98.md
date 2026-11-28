@@ -28,7 +28,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 |---|---|---|---|
 | Geometry | Doom's walls and flats | the same, baked to Nanite tiles | Doom's walls plus generated detail: trims, frames, pillars, bevels |
 | Textures | the WAD's, palette-exact | the WAD's, lit | role textures at 128-256 px, bilinear, a 16-bit colour look |
-| Light | sector light, colormaps | Lumen GI from sector light | baked lightmaps, coloured lights, overbright 2x |
+| Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | low-poly 3D view models |
 | Monsters | sprites | sprites | sprites first, low-poly meshes later |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu and HUD |
@@ -58,7 +58,7 @@ applies.
   doors, rock, flesh and every name the table doesn't know, so a PWAD's own textures are left
   alone). Each role lists trim textures by vanilla name (`METAL`, `SUPPORT2`, `DOORSTOP`,
   `SHAWN2`...); the first one the loaded WADs have is used, and a piece with none is skipped. The
-  table is code for now; it moves to the game data asset when M3 adds lights to the roles.
+  table is code for now, like M3's table of lights; both belong in the game data asset.
 * **One mesh that never collides**: `ADoomLevel::SetDetail98` builds it the first time '98 is shown
   and hides it in classic. The game plays on Doom's walls alone: trims are at most 3 units deep, and
   a player can stand with a shoulder inside one.
@@ -75,14 +75,42 @@ and baking the detail into tiles with the rest of the static chunk.
 
 ### 2. Light
 
-* **Baked lightmaps** for the static chunk (GPU Lightmass on the baked tiles), at low resolution
-  with point or bilinear sampling, for the chunky 1998 shading.
-* **Coloured light** from texture roles (computer screens blue, lava and hell red, lamps warm) and
-  from sector light for the base level; flickering sectors keep working through the light texture.
-* **Overbright** (Quake II's 2x lightmap scale) and a fixed exposure, no Lumen and no eye
-  adaptation.
-* Moving sectors and things lit by a light grid sample, like id Tech 2's light lookup under the
-  player's feet.
+Done in M3 (`Doom98Light.h`, `Doom98::BakeLight`), not with GPU Lightmass as first planned: '98 is
+a state of the classic pipeline, whose surfaces are unlit materials on dynamic meshes, so the light
+is baked by the game itself and sampled by those materials.
+
+* **One light sheet per map.** Doom has no room over room, so the lightmap is a single top-down
+  texture over the map, a texel every 16 map units (the spacing of 1998's luxels; coarser for maps
+  wider than 1024 texels), sampled bilinear. E1M1's is 252 x 217.
+* **The base light** (the sheet's alpha) is Doom's sector light, spread about three texels across
+  sector borders but never through a wall or a door shut in the WAD: bright rooms spill light out
+  of their doorways, and the hard edges between sectors become gradients.
+* **Coloured light from fixtures** (the sheet's RGB), with shadows from the map's walls by line of
+  sight: things (floor and techno lamps, candles, torches in their colours, burning barrels), wall
+  textures (`LITE*`, `COMP*`, `FIRE*`, the falls) as a row of lights in front of the wall, and
+  flats (`NUKAGE`, `LAVA`, `FWATER`, `BLOOD`, the light flats `CEIL1_2`, `TLITE6_*`...) as a lattice
+  of lights over the sector. `Doom98::ThingLight` and `Doom98::PictureLight` are the tables, by
+  vanilla's numbers and names; a PWAD's own textures give no light.
+* **Overbright**: the fixtures' light is added on top of Doom's, so a texture near a lamp goes
+  past its own colours, as Quake II's 2x lightmaps did. No Lumen, no exposure.
+* **Doom's light still runs.** The materials (`Light98HLSL` in `DoomContentMaterials.cpp`) take the
+  sheet's base light, add what the sector's light has changed by since the map began (the sector
+  light texture's G channel holds the WAD's value), then apply Doom's fake contrast and light
+  diminishing, without their 16 light levels and 32 colormap rows in '98, so the gradients don't
+  band. Flickers, strobes, glows and light switches work as before.
+* **Things and moving sectors** sample the same sheet at each pixel's map position: a monster
+  walking past a lamp or out of the nukage takes its colour. The weapon on the HUD is tinted by
+  the sheet under the player's feet, id Tech 2's way.
+* A wall samples half a texel in front of itself, so it takes its room's light and not the
+  next room's.
+
+The bake takes 15 ms on E1M1 (1,724 lights: 7 lamps, 113 on walls, 1,604 on flats, most of them the
+nukage and the water) and happens the first time '98 is shown. `-nolightmap` plays '98 with Doom's
+sector light alone, to compare; `-dumplight98` saves the sheet as `Saved/Screenshots/light98_<map>.png`.
+
+What it doesn't do: heights (a lamp in a pit lights the ledge above it, and light crosses any
+two-sided line that was open in the WAD, however high the step), light through a door once it
+opens, dynamic lights from projectiles and explosions, and the detail's own shadows.
 
 ### 3. The 1998 look
 
@@ -138,8 +166,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
 3. **M2, texture roles and the detailing pass** (done): baseboards, cornices, pilasters, door
    frames and step nosings from the map's lines and sectors, on Freedoom's E1M1 and MAP01. Not yet
    looked at on a commercial IWAD.
-4. **M3, baked light**: lightmaps on the baked tiles, coloured role lights, overbright, light grid
-   for things.
+4. **M3, baked light** (done): a light sheet per map with smoothed sector light, coloured lights
+   from lamps, light textures and liquids with shadows, overbright, the same sheet for things.
 5. **M4, view models**: the pistol and shotgun first.
 6. **M5, the front end**: the grunge menu and the portrait HUD.
 7. **M6, low-poly monsters**: the zombieman and imp first.

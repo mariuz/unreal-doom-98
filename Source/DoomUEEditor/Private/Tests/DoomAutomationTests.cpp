@@ -492,6 +492,20 @@ namespace DoomTest
 					Test->TestTrue(TEXT("pilasters"), Pilasters > 0);
 					Test->TestTrue(TEXT("door frames"), Frames > 0);
 					Test->TestTrue(TEXT("step nosings"), Nosings > 0);
+					// the light sheet: baked, with fixtures, and lit where the player starts
+					Test->TestTrue(TEXT("the light sheet is baked"), Level->HasLight98());
+					const Doom98::FLightStats& Lights = Level->GetLight98Stats();
+					Test->AddInfo(FString::Printf(TEXT("'98 light: %d x %d texels, %d lights (%d things, %d on walls, %d on flats)"),
+						Level->GetLight98().Width, Level->GetLight98().Height, Lights.Total(), Lights.ThingLights, Lights.WallLights, Lights.FlatLights));
+					Test->TestTrue(TEXT("fixtures give light"), Lights.Total() > 0);
+					float Brightest = 0.f, Coloured = 0.f;
+					for (const FLinearColor& Texel : Level->GetLight98().Pixels)
+					{
+						Brightest = FMath::Max(Brightest, Texel.A);
+						Coloured = FMath::Max(Coloured, FMath::Max3(Texel.R, Texel.G, Texel.B) - FMath::Min3(Texel.R, Texel.G, Texel.B));
+					}
+					Test->TestTrue(TEXT("the sheet has base light"), Brightest > 0.5f);
+					Test->TestTrue(TEXT("the sheet has coloured light"), Coloured > 0.1f);
 				}
 				return true;
 			}));

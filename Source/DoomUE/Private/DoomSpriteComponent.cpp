@@ -88,6 +88,7 @@ void UDoomSpriteComponent::BindLevel()
 		return;
 	}
 	MID->SetTextureParameterValue(TEXT("SectorLights"), Level->GetSectorLightTexture());
+	MID->SetTextureParameterValue(TEXT("Lightmap98"), Level->GetLight98Texture());
 	MID->SetScalarParameterValue(TEXT("SectorLightRows"), FMath::Max(1, FMath::DivideAndRoundUp(DoomWorld->GetMap()->Sectors.Num(), 256)));
 	bLevelBound = true;
 }

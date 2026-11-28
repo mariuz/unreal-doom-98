@@ -18,6 +18,7 @@
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
+#include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionConstant.h"
 #include "Materials/MaterialExpressionSceneColor.h"
@@ -61,26 +62,56 @@ namespace
 	// Inputs: Light (0..255 incl. fake contrast), Kind (0 wall/sprite, 0.5 plane, 1 full bright),
 	// Depth (view depth, Unreal units), Extra (gun flash), Fixed (fixed colormap or -1), Scale.
 	// Output: the COLORMAP row 0 (bright) .. 31 (dark), or -1 for full bright.
+	// Smooth (a float the code before this declares): 1 leaves out Doom's steps (16 light levels,
+	// 32 rows), for '98's light sheet, whose gradients would band on them.
 	const TCHAR* DoomLevelHLSL = TEXT(R"(
 float doomLevel = -1.0;
 if (Kind < 0.75)
 {
-	float lightnum = clamp(floor(Light / 16.0) + Extra, 0.0, 15.0);
+	bool steps = Smooth < 0.5;
+	float lightnum = clamp((steps ? floor(Light / 16.0) : Light / 16.0) + Extra, 0.0, 15.0);
 	float startmap = (15.0 - lightnum) * 4.0;
 	float dist = max(Depth / Scale, 1.0);
 	if (Kind > 0.25)
 	{
-		float idx = min(floor(dist / 16.0), 127.0);          // zlight: distance
-		doomLevel = startmap - floor(floor(160.0 / (idx + 1.0)) / 2.0);
+		float idx = min(steps ? floor(dist / 16.0) : dist / 16.0, 127.0);          // zlight: distance
+		doomLevel = startmap - (steps ? floor(floor(160.0 / (idx + 1.0)) / 2.0) : 80.0 / (idx + 1.0));
 	}
 	else
 	{
-		float idx = min(floor(2560.0 / dist), 47.0);         // scalelight: projected scale
-		doomLevel = startmap - floor(idx / 2.0);
+		float idx = min(steps ? floor(2560.0 / dist) : 2560.0 / dist, 47.0);         // scalelight: projected scale
+		doomLevel = startmap - (steps ? floor(idx / 2.0) : idx / 2.0);
 	}
 	doomLevel = clamp(doomLevel, 0.0, 31.0);
 }
 if (Fixed >= 0.0 && Fixed < 31.5) doomLevel = Fixed;
+)");
+
+	// '98's light sheet (Doom98Light.h), before DoomLevelHLSL. The code before this declares Light
+	// (the sector's), Fake (fake contrast) and Offset98 (1: sample half a texel in front of the
+	// surface, so a wall takes its room's light and not what is behind it). It declares Smooth and
+	// lm, the fixtures' coloured light that DoomShadeHLSL adds. The sheet's A is the base light as
+	// the map began; the sector light texture's R - G is what the sector has changed by since.
+	const TCHAR* Light98HLSL = TEXT(R"(
+float Smooth = L98;
+float3 lm = float3(0.0, 0.0, 0.0);
+if (L98 > 0.5)
+{
+	float lw, lh;
+	LM.GetDimensions(lw, lh);
+	float2 lmuv = WP.xy * float2(SU, SV) + float2(BU, BV);
+	float3 n = cross(ddx(WP), ddy(WP));
+	float nl = length(n);
+	if (Offset98 > 0.5 && nl > 1e-8)
+	{
+		n /= nl;
+		if (dot(n, Parameters.CameraVector) < 0.0) n = -n;
+		lmuv += n.xy * sign(float2(SU, SV)) * 0.5 / float2(lw, lh);
+	}
+	float4 lms = LM.SampleLevel(LMSampler, lmuv, 0);
+	lm = lms.rgb;
+	Light = lms.a * 255.0 + (LightRGB.r - LightRGB.g) * 255.0 + Fake;
+}
 )");
 
 	// Colour through the chosen colormap row: Doom's rows darken in palette (gamma) space.
@@ -93,7 +124,7 @@ if (Fixed > 31.5)
 }
 else if (doomLevel >= 0.0)
 {
-	outc = c * pow((32.0 - doomLevel) / 32.0, 2.2);
+	outc = c * (pow((32.0 - doomLevel) / 32.0, 2.2) + (Fixed < 0.0 ? lm : float3(0.0, 0.0, 0.0)));
 }
 )");
 
@@ -206,6 +237,23 @@ else if (doomLevel >= 0.0)
 		T->PostEditChange();
 		DoomContent::Save(T);
 		return T;
+	}
+
+	/** The inputs Light98HLSL reads, wired to a Custom node that lists them: the light sheet (the
+	 *  level sets "Lightmap98"), the pixel's world position and the sheet's place (globals). */
+	void WireLight98(UMaterial* M, UMaterialParameterCollection* MPC, UMaterialExpressionCustom* To, UTexture* LinearDefaultTex, int32 X, int32 Y)
+	{
+		UMaterialExpressionTextureObjectParameter* Sheet = Expr<UMaterialExpressionTextureObjectParameter>(M, X, Y);
+		Sheet->ParameterName = TEXT("Lightmap98");
+		Sheet->Texture = LinearDefaultTex;
+		Sheet->SamplerType = SAMPLERTYPE_LinearColor;
+		WireIndex(Sheet, 0, To, TEXT("LM"));
+		WireIndex(Expr<UMaterialExpressionWorldPosition>(M, X, Y + 100), 0, To, TEXT("WP"));
+		Wire(Global(M, MPC, X, Y + 180, TEXT("Light98")), TEXT(""), To, TEXT("L98"));
+		Wire(Global(M, MPC, X, Y + 260, TEXT("Light98SU")), TEXT(""), To, TEXT("SU"));
+		Wire(Global(M, MPC, X, Y + 340, TEXT("Light98SV")), TEXT(""), To, TEXT("SV"));
+		Wire(Global(M, MPC, X, Y + 420, TEXT("Light98BU")), TEXT(""), To, TEXT("BU"));
+		Wire(Global(M, MPC, X, Y + 500, TEXT("Light98BV")), TEXT(""), To, TEXT("BV"));
 	}
 
 	/** Light texture lookup shared by world and sprite materials: returns the sample expression. */
@@ -362,7 +410,7 @@ else if (doomLevel >= 0.0)
 			// Lit: the sector light becomes emissive "ambient" that Lumen spreads; full bright stays bright.
 			Code = TEXT(
 				"float3 c = TexRGBA.rgb;\n"
-				"float Light = LightTex * 255.0 + UV1.y;\n"
+				"float Light = LightRGB.r * 255.0 + UV1.y;\n"
 				"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
 				"if (Kind > 0.75) return c;\n"
 				"float b = saturate((Light + Extra * 16.0) / 255.0);\n"
@@ -370,10 +418,19 @@ else if (doomLevel >= 0.0)
 		}
 		else
 		{
-			Code = FString(TEXT("float3 c = TexRGBA.rgb;\nfloat Light = LightTex * 255.0 + UV1.y;\n")) + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
+			Code = FString(TEXT("float3 c = TexRGBA.rgb;\nfloat Fake = UV1.y;\nfloat Offset98 = 1.0;\nfloat Light = LightRGB.r * 255.0 + Fake;\n"))
+				+ Light98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
 		}
-		UMaterialExpressionCustom* Shade = Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
-			{ TEXT("TexRGBA"), TEXT("LightTex"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") });
+		UMaterialExpressionCustom* Shade = bModern
+			? Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
+				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
+			: Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
+				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"),
+					TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV") });
+		if (!bModern)
+		{
+			WireLight98(M, MPC, Shade, LinearDefaultTex, -800, 900);
+		}
 		UMaterialExpressionCustom* Texel = bModern ? nullptr : Bilinear98(M, MPC, Scroll, Tex, ColorDefault, -580, -250);
 		if (Texel)
 		{
@@ -383,7 +440,7 @@ else if (doomLevel >= 0.0)
 		{
 			Wire(Tex, TEXT("RGBA"), Shade, TEXT("TexRGBA"));
 		}
-		Wire(Light, TEXT("R"), Shade, TEXT("LightTex"));
+		Wire(Light, TEXT("RGB"), Shade, TEXT("LightRGB"));
 		Wire(UV1, TEXT(""), Shade, TEXT("UV1"));
 		WireIndex(VC, 1, Shade, TEXT("Kind")); // vertex colour pins are unnamed: 0 RGB, 1 R
 		Wire(Depth, TEXT(""), Shade, TEXT("Depth"));
@@ -394,7 +451,7 @@ else if (doomLevel >= 0.0)
 		UMaterialExpression* Emissive = Shade;
 		if (!bModern)
 		{
-			UMaterialExpressionCustom* Level = Custom(M, -350, 300, TEXT("DoomLevel"), FString(TEXT("float Light = LightTex * 255.0 + UV1.y;\n")) + DoomLevelHLSL
+			UMaterialExpressionCustom* Level = Custom(M, -350, 300, TEXT("DoomLevel"), FString(TEXT("float Smooth = 0.0;\nfloat Light = LightTex * 255.0 + UV1.y;\n")) + DoomLevelHLSL
 				+ TEXT("if (Fixed > 31.5) doomLevel = 32.0;\nreturn max(doomLevel, 0.0);"),
 				CMOT_Float1, { TEXT("LightTex"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") });
 			Wire(Light, TEXT("R"), Level, TEXT("LightTex"));
@@ -511,8 +568,11 @@ else if (doomLevel >= 0.0)
 
 		const FString Code = FString(TEXT(
 			"float3 c = TexRGBA.rgb;\n"
-			"float Light = LightTex * 255.0;\n"
+			"float Fake = 0.0;\n"
+			"float Offset98 = 0.0;\n"
+			"float Light = LightRGB.r * 255.0;\n"
 			"float Kind = FullBright > 0.5 ? 1.0 : 0.0;\n"))
+			+ Light98HLSL
 			+ DoomLevelHLSL
 			+ TEXT("if (Modern > 0.5 && Kind < 0.75 && Fixed < 0.0) doomLevel = clamp((255.0 - Light) / 8.0 - Extra * 2.0, 0.0, 31.0);\n")
 			+ DoomShadeHLSL
@@ -528,9 +588,11 @@ else if (doomLevel >= 0.0)
 			"}\n"
 			"return float4(outc, mask);");
 		UMaterialExpressionCustom* Shade = Custom(M, -350, 0, TEXT("DoomSprite"), Code, CMOT_Float4,
-			{ TEXT("TexRGBA"), TEXT("LightTex"), TEXT("FullBright"), TEXT("Fuzz"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"), TEXT("Tic"), TEXT("Modern") });
+			{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("FullBright"), TEXT("Fuzz"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale"), TEXT("Tic"), TEXT("Modern"),
+				TEXT("LM"), TEXT("WP"), TEXT("L98"), TEXT("SU"), TEXT("SV"), TEXT("BU"), TEXT("BV") });
 		WireIndex(Bilinear98(M, MPC, MirrorUV, Tex, ColorDefault, -580, -250), 0, Shade, TEXT("TexRGBA"));
-		Wire(Light, TEXT("R"), Shade, TEXT("LightTex"));
+		WireLight98(M, MPC, Shade, LinearDefaultTex, -800, 1100);
+		Wire(Light, TEXT("RGB"), Shade, TEXT("LightRGB"));
 		Wire(Bright, TEXT(""), Shade, TEXT("FullBright"));
 		Wire(Fuzz, TEXT(""), Shade, TEXT("Fuzz"));
 		Wire(Depth, TEXT(""), Shade, TEXT("Depth"));
@@ -549,6 +611,7 @@ else if (doomLevel >= 0.0)
 
 		// the sprite's colormap row (spritelights), then the exact COLORMAP colour
 		UMaterialExpressionCustom* Level = Custom(M, -350, 400, TEXT("SpriteLevel"), FString(TEXT(
+			"float Smooth = 0.0;\n"
 			"float Light = LightTex * 255.0;\n"
 			"float Kind = FullBright > 0.5 ? 1.0 : 0.0;\n"))
 			+ DoomLevelHLSL
@@ -654,6 +717,12 @@ else if (doomLevel >= 0.0)
 		Add(TEXT("Palette"), 0.f);
 		Add(TEXT("PaletteRows"), 34.f);
 		Add(TEXT("Bilinear"), 0.f);
+		// '98's light sheet: on, and where it lies: uv = world xy * (SU, SV) + (BU, BV)
+		Add(TEXT("Light98"), 0.f);
+		Add(TEXT("Light98SU"), 0.f);
+		Add(TEXT("Light98SV"), 0.f);
+		Add(TEXT("Light98BU"), 0.f);
+		Add(TEXT("Light98BV"), 0.f);
 		MPC->PostEditChange();
 		DoomContent::Save(MPC);
 		return MPC;

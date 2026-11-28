@@ -382,6 +382,10 @@ void UDoomWorld::ApplyDoom98()
 	if (Level)
 	{
 		Level->SetDetail98(bDoom98);
+		if (bDoom98)
+		{
+			Level->BakeLight98();
+		}
 	}
 }
 
@@ -548,5 +552,14 @@ void UDoomWorld::UpdateMaterialGlobals(float SubTic)
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("PaletteExact"),
 			(!bDoom98 && GetDefault<UDoomSettings>()->bPaletteExact && !FParse::Param(FCommandLine::Get(), TEXT("smooth"))) ? 1.f : 0.f);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Bilinear"), bDoom98 ? 1.f : 0.f);
+		// '98's light sheet (-nolightmap: '98 with Doom's sector light alone, to compare)
+		static const bool bNoLightmap = FParse::Param(FCommandLine::Get(), TEXT("nolightmap"));
+		const bool bSheet = bDoom98 && !bNoLightmap && Level && Level->HasLight98();
+		const FVector4f Sheet = bSheet ? Level->Light98Transform() : FVector4f(0, 0, 0, 0);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98"), bSheet ? 1.f : 0.f);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98SU"), Sheet.X);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98SV"), Sheet.Y);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98BU"), Sheet.Z);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98BV"), Sheet.W);
 	}
 }
