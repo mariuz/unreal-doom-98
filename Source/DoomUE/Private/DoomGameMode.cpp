@@ -801,6 +801,13 @@ void ADoomGameMode::StartPlay()
 		float Yaw = 0, Pitch = 0;
 		const bool bYaw = FParse::Value(FCommandLine::Get(), TEXT("-autoyaw="), Yaw);
 		const bool bPitch = FParse::Value(FCommandLine::Get(), TEXT("-autopitch="), Pitch);
+		float AutoFire = 0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("-autofire="), AutoFire) && AutoFire > 0)
+		{
+			// -autofire=<seconds>: the trigger held from that long before the picture
+			FTimerHandle Fire;
+			GetWorldTimerManager().SetTimer(Fire, [W]() { if (ADoomPlayer* P = W->GetPlayer()) { P->SetFireHeld(true); } }, FMath::Max(Delay - AutoFire, 0.1f), false);
+		}
 		if (FParse::Param(FCommandLine::Get(), TEXT("automenu")))
 		{
 			// -automenu: the main menu up for the picture (over the map with -warp, the title without)

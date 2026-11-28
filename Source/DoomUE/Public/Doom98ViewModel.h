@@ -1,11 +1,16 @@
 // The '98 renderer's view models (docs/Doom98.md): the weapon as a low-poly mesh in the 3D view
 // instead of Doom's psprite on the HUD.
 //
-// The meshes are made here, in code, from boxes and prisms with flat-shaded vertex colours: no
-// imported art. Doom's weapon code is untouched: the model is posed each frame from what the HUD
-// would have drawn (FDoomPlayerView's weapon sprite, frame, raise height, bob and flash), so the
-// pistol's recoil and the shotgun's pump follow the same tics as the psprite, eased between frames.
-// Weapons without a model, and the weapon of an invisible player, stay psprites.
+// The models are rigged meshes with animation sequences, made in Blender (Tools/Art98/
+// make_models.py: ViewPistol, ViewShotgun, each built around the eye with a gun bone, a slide or
+// pump bone and a flash bone) and imported by -run=DoomContent -models98. Doom's weapon code is
+// untouched: the component reads what the HUD would have drawn (FDoomPlayerView's weapon sprite,
+// raise height, bob and flash), plays Idle, and plays Fire from its start each time Doom's muzzle
+// flash comes up, so a shot's animation starts on the tic Doom fires. The animations are as long as
+// Doom's own firing cycles.
+// Without those assets it falls back to M4's models: boxes and prisms built in code and posed by
+// hand from the weapon's frame. Weapons without a model, and the weapon of an invisible player,
+// stay psprites.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -15,6 +20,8 @@
 class ADoomPlayer;
 class UDoomWorld;
 class UDynamicMeshComponent;
+class USkeletalMeshComponent;
+class UAnimSequence;
 class UMaterialInstanceDynamic;
 
 UCLASS()
@@ -40,6 +47,10 @@ public:
 	const FString& BuiltFor() const { return Built; }
 	int32 NumTriangles() const { return Triangles; }
 	bool IsFlashShown() const;
+	/** Whether the weapon shown is a rigged model playing animation sequences (not the code-built fallback). */
+	bool IsRigged() const { return bRigged; }
+	/** "Idle" or "Fire" for a rigged model. */
+	FName GetPlaying() const { return Playing; }
 
 private:
 	void Build(const FString& WeaponSprite);
@@ -57,6 +68,19 @@ private:
 	TObjectPtr<UMaterialInstanceDynamic> Lit;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Bright;
+
+	/** The rigged model: one skeletal mesh for whichever weapon is in hand. */
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> Rigged;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> IdleAnim;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> FireAnim;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Skin;
+	bool bRigged = false;
+	FName Playing;
+	uint16 LastFlash = 0;
 
 	FString Built;
 	int32 Triangles = 0;
