@@ -297,10 +297,52 @@ def make_hero():
     write_image(os.path.join(OUT, 'hero98.png'), out)
 
 
+# The signs over '98's doors: one row each, amber on nothing, a warning triangle and a word. The C++
+# side's Doom98::NumSigns is the number of rows.
+SIGNS = ['ACCESS', 'STORAGE', 'CONTROL', 'PROCESSING', 'MAINTENANCE', 'LOADING', 'COOLANT', 'SECURITY']
+SIGN_W, SIGN_H = 384, 64
+
+
+def make_signs():
+    atlas = np.zeros((len(SIGNS) * SIGN_H, SIGN_W, 4), dtype=np.float32)
+    amber = (1.0, 0.45, 0.04)
+    for index, word in enumerate(SIGNS):
+        clear_scene()
+        # a warning triangle: an outline with a dot in it
+        bpy.ops.mesh.primitive_circle_add(vertices=3, radius=0.36, fill_type='NGON', location=(-2.55, 0, -0.06))
+        outer = bpy.context.active_object
+        outer.rotation_euler = Euler((math.radians(90), 0, 0), 'XYZ')
+        outer.data.materials.append(material(amber, emission=3.0))
+        bpy.ops.mesh.primitive_circle_add(vertices=3, radius=0.2, fill_type='NGON', location=(-2.55, -0.01, -0.06))
+        inner = bpy.context.active_object
+        inner.rotation_euler = Euler((math.radians(90), 0, 0), 'XYZ')
+        inner.data.materials.append(material((0, 0, 0)))
+        bpy.ops.object.text_add(location=(-2.05, 0, -0.27), rotation=(math.radians(90), 0, 0))
+        text = bpy.context.active_object
+        text.data.body = word
+        text.data.size = 0.72
+        text.data.space_character = 1.12
+        text.data.materials.append(material(amber, emission=3.0))
+        bpy.context.view_layer.update()
+        if text.dimensions.x > 4.5:     # a long word: squeezed to the plate
+            text.scale.x = 4.5 / text.dimensions.x
+        setup_scene(SIGN_W, SIGN_H, (0, -8, 0), (0, 0, 0), 6.0)
+        path = os.path.join(TMP, 'sign%02d.png' % index)
+        render(path)
+        row = read_image(path)
+        # the triangle's dark middle is a hole in the sign, not black paint
+        dark = (row[..., 0] + row[..., 1] + row[..., 2]) < 0.15
+        row[dark, 3] = 0.0
+        atlas[index * SIGN_H:(index + 1) * SIGN_H] = row
+    write_image(os.path.join(OUT, 'signs98.png'), atlas)
+
+
 os.makedirs(TMP, exist_ok=True)
-make_faces()
-make_hero()
+if '--signs-only' not in sys.argv:
+    make_faces()
+    make_hero()
+make_signs()
 for name in os.listdir(TMP):
     os.remove(os.path.join(TMP, name))
 os.rmdir(TMP)
-print('art98: wrote faces98.png (%d faces) and hero98.png to %s' % (len(FACES), OUT))
+print('art98: wrote faces98.png (%d faces), hero98.png and signs98.png (%d signs) to %s' % (len(FACES), len(SIGNS), OUT))

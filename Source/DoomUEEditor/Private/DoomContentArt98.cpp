@@ -11,9 +11,8 @@
 #include "Misc/Paths.h"
 #include "Misc/PackageName.h"
 
-namespace DoomContentArt98Impl
+UTexture2D* DoomContent::ImportPicture98(const FString& File, const FString& Name, const TCHAR* InFolder)
 {
-	UTexture2D* ImportPicture(const FString& File, const TCHAR* ObjectPath)
 	{
 		FImage Image;
 		if (!FImageUtils::LoadImage(*File, Image))
@@ -22,8 +21,7 @@ namespace DoomContentArt98Impl
 			return nullptr;
 		}
 		Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
-		const FString Name = FPackageName::ObjectPathToObjectName(FString(ObjectPath));
-		UPackage* Pkg = DoomContent::MakePackage(Name);
+		UPackage* Pkg = DoomContent::MakePackage(Name, InFolder);
 		UTexture2D* T = NewObject<UTexture2D>(Pkg, FName(*Name), RF_Public | RF_Standalone);
 		T->Source.Init(Image.SizeX, Image.SizeY, 1, 1, TSF_BGRA8, Image.RawData.GetData());
 		T->SRGB = true;
@@ -38,11 +36,20 @@ namespace DoomContentArt98Impl
 	}
 }
 
+namespace DoomContentArt98Impl
+{
+	UTexture2D* ImportPicture(const FString& File, const TCHAR* ObjectPath)
+	{
+		return DoomContent::ImportPicture98(File, FPackageName::ObjectPathToObjectName(FString(ObjectPath)));
+	}
+}
+
 bool DoomContent::BuildArt98()
 {
 	using namespace DoomContentArt98Impl;
 	const FString Dir = FPaths::ProjectDir() / TEXT("Art/Doom98");
 	const bool bFaces = ImportPicture(Dir / TEXT("faces98.png"), DoomAssets::Doom98FacesPath) != nullptr;
 	const bool bHero = ImportPicture(Dir / TEXT("hero98.png"), DoomAssets::Doom98HeroPath) != nullptr;
-	return bFaces && bHero;
+	const bool bSigns = ImportPicture(Dir / TEXT("signs98.png"), DoomAssets::Doom98SignsPath) != nullptr;
+	return bFaces && bHero && bSigns;
 }

@@ -31,7 +31,9 @@ namespace Doom98
 	struct FDetailStats
 	{
 		int32 Baseboards = 0, Cornices = 0, Pilasters = 0, DoorFrames = 0, StepNosings = 0;
-		int32 Total() const { return Baseboards + Cornices + Pilasters + DoorFrames + StepNosings; }
+		/** M9: holographic panels at computer walls, signs over doors, railings along drops. */
+		int32 Holos = 0, Signs = 0, Railings = 0;
+		int32 Total() const { return Baseboards + Cornices + Pilasters + DoorFrames + StepNosings + Holos + Signs + Railings; }
 	};
 
 	/** The role of a wall texture, by its name in the WAD (vanilla's names; Freedoom shares them). */
@@ -42,7 +44,14 @@ namespace Doom98
 	 * (switches, doors, computers, lights, liquids, sky, anything unknown), 1 to 4 the wall roles as
 	 * built panels (EDoom98Role's numbers), 5 a plain floor or ceiling as plates.
 	 */
-	DOOMUE_API int32 SurfaceRole(FName Texture, bool bFlat);
+	DOOMUE_API int32 SurfaceRoleOf(FName Texture, bool bFlat);
+
+	/** The detail's own sections, beside the level's "W:<texture>" ones: signs (M_Doom98Sign, one row
+	 *  of the sign atlas a quad) and holographic panels (M_Doom98Holo). */
+	inline const TCHAR* const SignKey = TEXT("G:SIGN");
+	inline const TCHAR* const HoloKey = TEXT("H:HOLO");
+	/** Rows in the sign atlas (Tools/Art98/make_art.py's SIGNS). */
+	constexpr int32 NumSigns = 8;
 
 	/**
 	 * Generates the map's detail into Out, keyed like the level's wall sections ("W:<texture>").

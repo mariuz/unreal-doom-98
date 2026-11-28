@@ -157,6 +157,8 @@ public:
 	bool IsDetail98Shown() const;
 	/** The detail's pieces by kind, 0 until it has been built. */
 	int32 NumDetail98(int32& Baseboards, int32& Cornices, int32& Pilasters, int32& DoorFrames, int32& StepNosings) const;
+	/** And M9's kinds: holographic panels, signs, railings. */
+	void NumDetail98Extra(int32& Holos, int32& Signs, int32& Railings) const;
 
 	/**
 	 * The '98 renderer's light sheet (Doom98Light.h). The texture exists from BeginBuild, so every
@@ -237,7 +239,7 @@ private:
 	TMap<FName, int32> Detail98Slots;
 	TSet<int32> Detail98Movable;
 	TArray<FVector2f> Detail98Heights;
-	int32 Detail98Counts[5] = {};
+	int32 Detail98Counts[8] = {};
 
 	/** '98's light sheet: laid out in BeginBuild, baked on demand. */
 	UPROPERTY(Transient)

@@ -58,5 +58,7 @@ namespace DoomContent
 
 	/** The Niagara bursts (DoomContentEffects.cpp). */
 	bool BuildEffects();
+	/** A PNG as an uncompressed texture asset named Name in Folder (DoomContentArt98.cpp). Null on failure. */
+	class UTexture2D* ImportPicture98(const FString& File, const FString& Name, const TCHAR* InFolder = Folder);
 	bool EffectsExist();
 }

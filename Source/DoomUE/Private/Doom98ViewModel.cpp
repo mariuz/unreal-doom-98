@@ -11,6 +11,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
 #include "Animation/AnimSequence.h"
 #include "DoomGameMode.h"
 
@@ -391,6 +392,12 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 			{
 				Rigged->SetMaterial(i, Skin);
 			}
+			UTexture2D* Baked = LoadObject<UTexture2D>(nullptr, *Load(TEXT("T_") + Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (Baked)
+			{
+				Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
+			}
+			Skin->SetScalarParameterValue(TEXT("UseSkin"), Baked ? 1.f : 0.f);
 			IdleAnim = Idle;
 			FireAnim = Fire;
 			Rigged->PlayAnimation(IdleAnim, true);

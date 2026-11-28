@@ -485,11 +485,11 @@ namespace DoomTest
 				Test->TestFalse(TEXT("'98 has smooth colours"), DoomTest::Doom()->IsPaletteExact());
 				Test->TestEqual(TEXT("'98 draws the window's own pixels (480 rows only when kept retro)"), DoomTest::Doom()->ClassicPixelRows(),
 					DoomTest::Doom()->IsDoom98Retro() ? 480 : 0);
-				Test->TestEqual(TEXT("tech walls are built panels"), Doom98::SurfaceRole(TEXT("STARTAN3"), false), 1);
-				Test->TestEqual(TEXT("switches keep the WAD's picture"), Doom98::SurfaceRole(TEXT("SW1BRN1"), false), 0);
-				Test->TestEqual(TEXT("light textures keep theirs"), Doom98::SurfaceRole(TEXT("LITE3"), false), 0);
-				Test->TestEqual(TEXT("plain floors are plates"), Doom98::SurfaceRole(TEXT("FLOOR4_8"), true), 5);
-				Test->TestEqual(TEXT("nukage stays nukage"), Doom98::SurfaceRole(TEXT("NUKAGE1"), true), 0);
+				Test->TestEqual(TEXT("tech walls are built panels"), Doom98::SurfaceRoleOf(TEXT("STARTAN3"), false), 1);
+				Test->TestEqual(TEXT("switches keep the WAD's picture"), Doom98::SurfaceRoleOf(TEXT("SW1BRN1"), false), 0);
+				Test->TestEqual(TEXT("light textures keep theirs"), Doom98::SurfaceRoleOf(TEXT("LITE3"), false), 0);
+				Test->TestEqual(TEXT("plain floors are plates"), Doom98::SurfaceRoleOf(TEXT("FLOOR4_8"), true), 5);
+				Test->TestEqual(TEXT("nukage stays nukage"), Doom98::SurfaceRoleOf(TEXT("NUKAGE1"), true), 0);
 				// the detailing pass: E1M1 gets every kind of piece, in a mesh that doesn't collide
 				const ADoomLevel* Level = DoomTest::Doom()->GetLevel();
 				if (Test->TestNotNull(TEXT("level"), Level))
@@ -504,6 +504,11 @@ namespace DoomTest
 					Test->TestTrue(TEXT("pilasters"), Pilasters > 0);
 					Test->TestTrue(TEXT("door frames"), Frames > 0);
 					Test->TestTrue(TEXT("step nosings"), Nosings > 0);
+					int32 Holos = 0, Signs = 0, Railings = 0;
+					Level->NumDetail98Extra(Holos, Signs, Railings);
+					Test->AddInfo(FString::Printf(TEXT("'98 detail: %d holographic panels, %d signs, %d railings"), Holos, Signs, Railings));
+					Test->TestTrue(TEXT("holographic panels at the computer walls"), Holos > 0);
+					Test->TestTrue(TEXT("railings along drops"), Railings > 0);
 					// the light sheet: baked, with fixtures, and lit where the player starts
 					Test->TestTrue(TEXT("the light sheet is baked"), Level->HasLight98());
 					const Doom98::FLightStats& Lights = Level->GetLight98Stats();

@@ -198,7 +198,11 @@ if (L98 > 0.5 && Role98 > 0.5)
 		float row = fmod(abs(id.y), 4.0);
 		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.5, 0.33, 0.02), 0.75 * fade);
 	}
-	if (Mark > 0.5)
+	if (Mark > 0.25 && Mark < 0.75)
+	{
+		col = float3(0.55, 0.36, 0.02); // safety yellow: a railing
+	}
+	if (Mark > 0.75)
 	{
 		// a door's lintel: hazard stripes
 		col = frac((st.x + st.y) / 14.0) < 0.5 ? float3(0.5, 0.31, 0.02) : float3(0.015, 0.015, 0.015);
@@ -501,6 +505,20 @@ if (L98 > 0.5 && Role98 > 0.5)
 			Code = FString(TEXT("float3 c = TexRGBA.rgb;\nfloat Fake = UV1.y;\nfloat Offset98 = 1.0;\nfloat Light = LightRGB.r * 255.0 + Fake;\n"))
 				+ Light98HLSL + Surface98HLSL + DoomLevelHLSL + DoomShadeHLSL + TEXT("return outc;");
 		}
+		// the modern renderer with '98's built surfaces (the Look98 global, -look98): the same panels
+		// as the base colour of a lit material, under Lumen and the map's real lights
+		UMaterialExpressionCustom* LitBase = nullptr;
+		if (bModern)
+		{
+			LitBase = Custom(M, -580, -480, TEXT("Surface98Lit"), FString(TEXT("float3 c = TexRGB;\n")) + Surface98HLSL + TEXT("return c;"), CMOT_Float3,
+				{ TEXT("TexRGB"), TEXT("WP"), TEXT("L98"), TEXT("Role98"), TEXT("Scale"), TEXT("Mark") });
+			Wire(Tex, TEXT("RGB"), LitBase, TEXT("TexRGB"));
+			WireIndex(Expr<UMaterialExpressionWorldPosition>(M, -800, -600), 0, LitBase, TEXT("WP"));
+			Wire(Global(M, MPC, -800, -520, TEXT("Look98")), TEXT(""), LitBase, TEXT("L98"));
+			Wire(Scalar(M, -800, -440, TEXT("Role98"), 0.f), TEXT(""), LitBase, TEXT("Role98"));
+			Wire(Scale, TEXT(""), LitBase, TEXT("Scale"));
+			WireIndex(VC, 2, LitBase, TEXT("Mark"));
+		}
 		UMaterialExpressionCustom* Shade = bModern
 			? Custom(M, -350, 0, TEXT("DoomLight"), Code, CMOT_Float3,
 				{ TEXT("TexRGBA"), TEXT("LightRGB"), TEXT("UV1"), TEXT("Kind"), TEXT("Depth"), TEXT("Extra"), TEXT("Fixed"), TEXT("Scale") })
@@ -520,7 +538,7 @@ if (L98 > 0.5 && Role98 > 0.5)
 		}
 		else
 		{
-			Wire(Tex, TEXT("RGBA"), Shade, TEXT("TexRGBA"));
+			WireIndex(LitBase, 0, Shade, TEXT("TexRGBA"));
 		}
 		Wire(Light, TEXT("RGB"), Shade, TEXT("LightRGB"));
 		Wire(UV1, TEXT(""), Shade, TEXT("UV1"));
@@ -556,7 +574,7 @@ if (L98 > 0.5 && Role98 > 0.5)
 		}
 		if (bModern)
 		{
-			UMaterialEditingLibrary::ConnectMaterialProperty(Tex, TEXT("RGB"), MP_BaseColor);
+			UMaterialEditingLibrary::ConnectMaterialProperty(LitBase, TEXT(""), MP_BaseColor);
 			UMaterialExpressionConstant* Rough = Expr<UMaterialExpressionConstant>(M, -350, 300);
 			Rough->R = 0.8f;
 			UMaterialEditingLibrary::ConnectMaterialProperty(Rough, TEXT(""), MP_Roughness);
@@ -798,16 +816,90 @@ if (L98 > 0.5 && Role98 > 0.5)
 		Light->DefaultValue = FLinearColor::White;
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
 		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
-			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = pow(VC.rgb, 2.2);\n"
+			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = UseSkin > 0.5 ? SkinRGB : pow(VC.rgb, 2.2);\n"
 				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing), saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
 			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
-			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA") });
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
+		{
+			// the model's baked texture (Tools/Art98/make_models.py), when the component gives one
+			UMaterialExpressionTextureSampleParameter2D* SkinTex = TexParam(M, -600, 700, TEXT("Skin"),
+				LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineResources/DefaultTexture.DefaultTexture")), SAMPLERTYPE_Color);
+			Wire(SkinTex, TEXT("RGB"), Out, TEXT("SkinRGB"));
+			Wire(Scalar(M, -600, 900, TEXT("UseSkin"), 0.f), TEXT(""), Out, TEXT("UseSkin"));
+		}
 		WireIndex(VC, 4, Out, TEXT("VCA"));
 		WireIndex(Expr<UMaterialExpressionVertexNormalWS>(M, -600, 520), 0, Out, TEXT("N"));
 		WireIndex(Light, 0, Out, TEXT("Light"));
 		Wire(Fixed, TEXT(""), Out, TEXT("Fixed"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
+		return M;
+	}
+
+	/** '98's signs over doors: a strip of the sign atlas, glowing, cut out by its alpha. */
+	UMaterial* BuildDoom98Sign(UTexture* ColorDefault)
+	{
+		UMaterial* M = NewMaterial(TEXT("M_Doom98Sign"));
+		M->SetShadingModel(MSM_Unlit);
+		M->BlendMode = BLEND_Masked;
+		M->OpacityMaskClipValue = 0.4f;
+		UMaterialExpressionTextureCoordinate* UV0 = Expr<UMaterialExpressionTextureCoordinate>(M, -800, 0);
+		UMaterialExpressionTextureSampleParameter2D* Tex = TexParam(M, -550, 0, TEXT("Tex"), ColorDefault, SAMPLERTYPE_Color);
+		Tex->Coordinates.Connect(0, UV0);
+		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("SignGlow"), TEXT("return Tex * 1.5;"), CMOT_Float3, { TEXT("Tex") });
+		Wire(Tex, TEXT("RGB"), Out, TEXT("Tex"));
+		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
+		UMaterialEditingLibrary::ConnectMaterialProperty(Tex, TEXT("A"), MP_OpacityMask);
+		return M;
+	}
+
+	/**
+	 * '98's holographic panels: light added to the view, drawn here from the panel's UV: a frame,
+	 * cells of typed lines, bar graphs that change and rings, under scan lines and a flicker. UV1.y
+	 * tells panels apart.
+	 */
+	UMaterial* BuildDoom98Holo(UMaterialParameterCollection* MPC)
+	{
+		UMaterial* M = NewMaterial(TEXT("M_Doom98Holo"));
+		M->SetShadingModel(MSM_Unlit);
+		M->BlendMode = BLEND_Additive;
+		UMaterialExpressionTextureCoordinate* UV0 = Expr<UMaterialExpressionTextureCoordinate>(M, -800, 0);
+		UMaterialExpressionTextureCoordinate* UV1 = Expr<UMaterialExpressionTextureCoordinate>(M, -800, 150);
+		UV1->CoordinateIndex = 1;
+		UMaterialExpressionCollectionParameter* Tic = Global(M, MPC, -800, 300, TEXT("Tic"));
+		UMaterialExpressionCustom* Out = Custom(M, -350, 0, TEXT("Holo"), TEXT(R"(
+float seed = UV1.y;
+float t = Tic / 35.0;
+float2 g = UV * float2(4.0, 5.0);
+float2 id = floor(g);
+float2 f = g - id;
+float h = frac(sin(dot(id + seed * 3.1, float2(12.9898, 78.233))) * 43758.5453);
+float v = 0.0;
+if (h < 0.38)
+{
+	float row = floor(f.y * 4.0);
+	v = step(0.3, frac(f.y * 4.0)) * step(f.x, 0.25 + 0.65 * frac(h * 37.0 + row * 0.37)) * step(0.08, f.x) * 0.8;
+}
+else if (h < 0.62)
+{
+	float bar = floor(f.x * 5.0);
+	float level = frac(sin(bar * 7.3 + h * 91.0 + floor(t * 2.0) * 3.7) * 917.3);
+	v = step(1.0 - f.y, 0.15 + 0.7 * level) * step(0.25, frac(f.x * 5.0)) * step(0.1, f.y);
+}
+else if (h < 0.78)
+{
+	float r = length(f - 0.5);
+	v = saturate(1.0 - abs(r - 0.3) * 30.0) + saturate(1.0 - abs(r - 0.12) * 40.0) * 0.6;
+}
+float edge = max(abs(UV.x - 0.5), abs(UV.y - 0.5));
+float frame = step(0.465, edge) + step(0.44, edge) * step(edge, 0.447) * 0.5;
+float scan = 0.72 + 0.28 * sin(UV.y * 110.0 - t * 5.0);
+float flicker = 0.9 + 0.1 * sin(t * 23.0 + seed * 5.0);
+return float3(0.07, 0.42, 1.0) * (0.1 + v + frame) * scan * flicker * 1.5;)"), CMOT_Float3, { TEXT("UV"), TEXT("UV1"), TEXT("Tic") });
+		Wire(UV0, TEXT(""), Out, TEXT("UV"));
+		Wire(UV1, TEXT(""), Out, TEXT("UV1"));
+		Wire(Tic, TEXT(""), Out, TEXT("Tic"));
 		UMaterialEditingLibrary::ConnectMaterialProperty(Out, TEXT(""), MP_EmissiveColor);
 		return M;
 	}
@@ -838,6 +930,8 @@ if (L98 > 0.5 && Role98 > 0.5)
 		Add(TEXT("Light98SV"), 0.f);
 		Add(TEXT("Light98BU"), 0.f);
 		Add(TEXT("Light98BV"), 0.f);
+		// the modern renderer drawing '98's built surfaces
+		Add(TEXT("Look98"), 0.f);
 		MPC->PostEditChange();
 		DoomContent::Save(MPC);
 		return MPC;
@@ -886,6 +980,8 @@ bool DoomContent::Build(bool bForce, bool bMaterials, bool bEffects)
 		BuildDoom98Post(),
 		BuildDoom98Model(MPC),
 		BuildDoom98Model(MPC, true),
+		BuildDoom98Sign(ColorDefault),
+		BuildDoom98Holo(MPC),
 	};
 	bool bOk = true;
 	for (UMaterial* M : Mats)

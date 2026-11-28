@@ -34,6 +34,9 @@ namespace DoomAssets
 	// '98's front end: pictures rendered with Blender (Tools/Art98, -run=DoomContent -art98)
 	inline const TCHAR* Doom98FacesPath = TEXT("/Game/Doom/Materials/T_Doom98Faces.T_Doom98Faces");
 	inline const TCHAR* Doom98HeroPath = TEXT("/Game/Doom/Materials/T_Doom98Hero.T_Doom98Hero");
+	inline const TCHAR* Doom98SignsPath = TEXT("/Game/Doom/Materials/T_Doom98Signs.T_Doom98Signs");
+	inline const TCHAR* Doom98SignPath = TEXT("/Game/Doom/Materials/M_Doom98Sign.M_Doom98Sign");
+	inline const TCHAR* Doom98HoloPath = TEXT("/Game/Doom/Materials/M_Doom98Holo.M_Doom98Holo");
 	inline const TCHAR* Doom98FontPath = TEXT("/Engine/EngineFonts/DroidSansMono.DroidSansMono");
 	inline const TCHAR* CollectionPath = TEXT("/Game/Doom/Materials/MPC_Doom.MPC_Doom");
 
@@ -50,6 +53,10 @@ namespace DoomAssets
 	/** '98's front end. Null when missing: the game then keeps Doom's own menu and status bar. */
 	DOOMUE_API UTexture2D* Doom98Faces();
 	DOOMUE_API UTexture2D* Doom98Hero();
+	/** '98's signs over doors (an atlas of rows) and the materials of the detail's own sections. */
+	DOOMUE_API UTexture2D* Doom98Signs();
+	DOOMUE_API UMaterialInterface* Doom98SignMaterial();
+	DOOMUE_API UMaterialInterface* Doom98HoloMaterial();
 	/** The engine's monospaced font, for '98's typed text. */
 	DOOMUE_API UFont* Doom98Font();
 	/** The unit quad every sprite draws (UDoomSpriteComponent): Y right 0..1, Z up 0..1, facing -X,

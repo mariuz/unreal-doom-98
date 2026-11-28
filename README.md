@@ -27,8 +27,12 @@ under a green overlay HUD.
 | E1M1's start in '98 | Built panels, steel and plated floors |
 |---|---|
 | ![E1M1 in the '98 renderer](docs/screenshot-e1m1-98.png) | ![Panelled surfaces](docs/screenshot-e1m1-98-panels.png) |
-| **A door: steel jambs, a hazard-striped lintel** | |
-| ![A door frame](docs/screenshot-e1m1-98-door.png) | |
+| **A door: steel jambs, a hazard-striped lintel** | **A sign over a door** |
+| ![A door frame](docs/screenshot-e1m1-98-door.png) | ![A sign over a door](docs/screenshot-e1m1-98-sign.png) |
+| **Freedoom 2's MAP01** | **E1M3** |
+| ![MAP01 in '98](docs/screenshot-map01-98.png) | ![E1M3 in '98](docs/screenshot-e1m3-98.png) |
+| **A holographic panel at a computer wall** | **The same panels lit by Lumen (`-modern -look98`)** |
+| ![A holographic panel](docs/screenshot-e1m1-98-holo.png) | ![Lit panels](docs/screenshot-e1m1-98-lit.png) |
 | **A lamp and light panels warm a room** | **Nukage lights the yard green** |
 | ![Baked lamp light](docs/screenshot-e1m1-98-light.png) | ![Nukage glow](docs/screenshot-e1m1-98-nukage.png) |
 | **The shotgun, mid-pump** | **The '98 menu** |
@@ -201,6 +205,7 @@ without saved tiles are baked when they load.
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-classicui` | '98 with Doom's own menu and status bar |
 | `-retro98` | '98 with M1's 1998 limits: 480 rows and a 16-bit dithered picture |
+| `-modern -look98` | the modern renderer drawing '98's built panels as lit materials under Lumen |
 | `-nolightmap` / `-dumplight98` | '98 without its baked light sheet (to compare) / save the sheet as `Saved/Screenshots/light98_<map>.png` |
 | `-autotest[=seconds] [-autoyaw=deg] [-autopitch=deg] [-autopos=x,y] [-autoangle=deg] [-autoweapon=n] [-autofire=s] [-automenu]` | ignore input, screenshot to `Saved/Screenshots/.../autotest_<map>.png`, quit; `-autopos` stands the player at a map position first (Doom units), looking along Doom's angle `-autoangle` (0 east, 90 north); `-autoweapon` gives every weapon and takes number n in hand (0 fist, 1 pistol, 2 shotgun...); `-autofire` holds the trigger from s seconds before the picture; `-automenu` opens the main menu for it |
 | `-nomips` | debug: no texture mip chain |
@@ -946,16 +951,23 @@ assets. `-models98` now empties a model's folder before importing it.
 
 The modern look (`feature/r98-modern-look`, M8): the classic world material gained `Surface98HLSL`,
 which draws a surface as built panels when its material instance has a role (`Role98`, from
-`Doom98::SurfaceRole`: tech, steel, masonry, padded, floor or ceiling; 0 keeps the WAD's picture).
+`Doom98::SurfaceRoleOf`: tech, steel, masonry, padded, floor or ceiling; 0 keeps the WAD's picture).
 The role table learned Freedoom's own texture names. '98 dropped its 480 rows and dither by default
 (`-retro98`), the status bar became a green overlay, and the weapon models were recoloured, with
 bare hands.
 
+The rest of the modern look (`feature/r98-modern-2`, M9): the detailing pass adds signs over doors
+(an atlas rendered with Blender, `M_Doom98Sign`), holographic panels at computer walls
+(`M_Doom98Holo`, drawn in the material), struts and railings; `make_models.py` bakes a texture for
+each model with Cycles; the modern lit material draws the same panels when `Look98` is on
+(`-modern -look98`); and `Tools/Art98/role_coverage.py` measures the role table against every map
+(72% of wall uses and 78% of flat uses over Freedoom's 68 maps).
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
-1. **The modern look, the rest**: signs over doors, holographic panels,
-   railings and struts as geometry, textures on the models, anti-aliasing for the panels' seams at
-   full resolution, and lit materials with real lights instead of the classic pipeline's unlit ones.
+1. **The modern look, the rest**: the lit mode (`-modern -look98`) with '98's detail, models and
+   HUD too, so it can become '98's default; anti-aliasing for the panels' seams at full
+   resolution; signs for doors under low ceilings.
 2. **The detailing pass, the rest**: corner pillars, hazard stripes at drops, signage, kit meshes
    richer than boxes, the role table in the game data asset, a look at the commercial IWADs, and
    the detail baked into tiles (it is a dynamic mesh built at load now).

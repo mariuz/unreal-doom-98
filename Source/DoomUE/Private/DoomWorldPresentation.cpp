@@ -96,6 +96,12 @@ namespace DoomPresentationDetail
 	}
 }
 
+bool UDoomWorld::IsLook98Lit() const
+{
+	static const bool bSwitch = FParse::Param(FCommandLine::Get(), TEXT("look98"));
+	return bModern && (bSwitch || GetDefault<UDoomSettings>()->bDoom98LitLook);
+}
+
 bool UDoomWorld::IsDoom98Retro() const
 {
 	static const bool bSwitch = FParse::Param(FCommandLine::Get(), TEXT("retro98"));
@@ -563,6 +569,7 @@ void UDoomWorld::UpdateMaterialGlobals(float SubTic)
 		const bool bSheet = bDoom98 && !bNoLightmap && Level && Level->HasLight98();
 		const FVector4f Sheet = bSheet ? Level->Light98Transform() : FVector4f(0, 0, 0, 0);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98"), bSheet ? 1.f : 0.f);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Look98"), IsLook98Lit() ? 1.f : 0.f);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98SU"), Sheet.X);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98SV"), Sheet.Y);
 		UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Light98BU"), Sheet.Z);
