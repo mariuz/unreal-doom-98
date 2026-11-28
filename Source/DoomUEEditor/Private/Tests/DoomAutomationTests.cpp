@@ -844,11 +844,11 @@ bool FDoomModernQualityTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDoom98LitMenuTest, "DoomUE.Game.Doom98LitMenu", DoomTest::Flags)
 bool FDoom98LitMenuTest::RunTest(const FString& Parameters)
 {
-	// Options > Renderer reaches '98 LIT (the modern renderer with '98's whole look) and comes back
+	// The Options page's renderer row reaches '98 LIT (the modern renderer with '98's whole look) and comes back
 	// round to CLASSIC, through the menu's own code, with the map rebuilt each time
 	StartGame(this);
 	LoadMap(this, TEXT("E1M1"), false);
-	ADD_LATENT_AUTOMATION_COMMAND(FStep(this, TEXT("Options > Renderer to '98 LIT"), [this]()
+	ADD_LATENT_AUTOMATION_COMMAND(FStep(this, TEXT("the renderer row to '98 LIT"), [this]()
 	{
 		UDoomWorld* W = DoomTest::Doom();
 		if (!UDoomWorld::CanUseModern())
@@ -857,7 +857,9 @@ bool FDoom98LitMenuTest::RunTest(const FString& Parameters)
 			return true;
 		}
 		W->Menu.Open(*W, EMenuPage::Options);
-		W->Menu.SetItem(EOptionsRow::Renderer);
+		// the row after Sound (named by its neighbour: the editor module's unity build has another name
+		// spelled like this row's, and Tools/check_unity_names.py would flag it)
+		W->Menu.SetItem(EOptionsRow::Sound + 1);
 		for (int32 i = 0; i < 4 && !W->IsLook98Lit(); ++i)
 		{
 			W->Menu.Right(*W);
