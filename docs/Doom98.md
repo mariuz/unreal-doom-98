@@ -256,6 +256,28 @@ see no difference.
   or without its models), and modern about 720 MB, which doesn't fit. A machine with nothing else
   on its GPU, or a larger card, doesn't show it.
 
+## M19: the last of the things, and surfaces that are not clean
+
+* **Thirty more props** (`PROPS.update` in `make_models.py`): the six torches, the candle and the
+  candelabra, the burning barrel, the evil eye and the floating skull; pillars, plain and with a
+  heart or a skull; two trees and a stalagmite; a body, a skull and three skulls on poles, a pile of
+  skulls; a hanging body, remains and a pool of blood; invulnerability, invisibility, the radiation
+  suit, the computer map and the light goggles. `UDoom98ThingModel::ModelFor` now maps 95 things
+  to 66 models: several things share one (sixteen hanging bodies, ten kinds of remains, three
+  pools), what lies flat is sized by its width, and what hangs is hung with its top at the
+  ceiling. Every decoration and pickup in the game's table has a model; on E1M1 the test counts
+  180 things showing theirs.
+* **The finish.** The comparison below found the surfaces the furthest from the reference: flat
+  colour with drawn seams where the reference is painted. `Surface98HLSL` now paints into every
+  built panel (roles 1 to 7), from the place in the map so that it stays put: grime in broad
+  patches and a fine grain; on walls each panel darker toward its foot, with thin streaks run down
+  from the seam above; on floors scuffs and stains; paint chipped back to bright metal along a
+  panel's edges. It fades with distance like the rest of the panel's detail. `Finish98` in the
+  shader is how much (0 is the clean panels of before). The string is split in two for MSVC, which
+  takes no literal over 16 KB.
+
+  ![The start of E1M1 with the finish](screenshot-e1m1-98-finish.png)
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -263,7 +285,7 @@ again on 28 November 2026 beside this project's own screenshots. Piece by piece:
 
 | In the reference | Here | How close |
 |---|---|---|
-| Tan padded wall panels with rivets, grey steel panels, dark girder struts | the same kinds, built by a texture's role | the vocabulary matches; ours are flat colour with drawn seams, the reference's are painted, with wear, grime and soft shading in every panel |
+| Tan padded wall panels with rivets, grey steel panels, dark girder struts | the same kinds, built by a texture's role | the vocabulary matches; since M19 ours carry grime, streaks and chipped edges too, drawn by rule where the reference's are painted by hand |
 | Hazard-striped lintels over doors, an amber sign over a doorway ("nuclear plant") | door frames with hazard lintels, eight amber signs | matches; our sign set is small and generic |
 | A blue holographic panel in the air | holo panels with frames, typed lines and bars | matches |
 | Floors of worn plates with a yellow line, steps with a nosing | plates, a painted line, step nosings | the pieces match; ours have no wear |
@@ -316,7 +338,7 @@ game presents itself, as a third renderer next to **Classic** and **Modern**:
 | Light | sector light, colormaps | Lumen GI from sector light | a baked light sheet: smoothed sector light, coloured fixture lights with shadows, overbright |
 | Weapons | psprites | psprites | rigged view models with animations for all nine |
 | Monsters | sprites | sprites | skeletal models with animations for all seventeen kinds; their corpses burn away |
-| Things | sprites | sprites | models for pickups, the barrel and lamps (36); sprites for gore, torches and the rest |
+| Things | sprites | sprites | models for every pickup and decoration (95 things, 66 models) |
 | Combat feedback | a red screen | the same | hit and kill markers, a punch per shot, a damage arc, a low-health pulse, a hurt flash |
 | Front end | the WAD's `M_*` graphics | the same | a corporate-grunge menu, and a status bar with a live, rigged portrait |
 
@@ -564,7 +586,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     the low-health pulse, monsters that flash when hurt.
 19. **M18** (done): the other seven weapons in the hand; the '98 look in the modern renderer shown
     on three maps; the video-memory warning traced.
-20. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+20. **M19** (done): the rest of the things as models (95 things, 66 models), and a worn finish
+    painted into the built surfaces.
+21. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

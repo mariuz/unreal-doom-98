@@ -43,6 +43,7 @@ struct FDoomPlayerView
 	// '98's combat feedback (Doom98Feel.h): the picture only, nothing here feeds back into the game
 	UPROPERTY() float DamageRel = 0;       // where the last damage came from: degrees right of ahead
 	UPROPERTY() bool bDamageFrom = false;  // whether it came from somewhere (not a floor, not oneself)
+	UPROPERTY() uint8 HurtCount = 0;       // goes up each time this player is hurt (DamageCount fades, a slow frame can miss it)
 	UPROPERTY() uint8 HitCount = 0;        // goes up when this player's attack hurts a monster
 	UPROPERTY() uint8 KillCount = 0;       // and when it kills one
 	UPROPERTY() int32 FaceEvilGrin = 0;

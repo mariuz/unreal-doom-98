@@ -671,6 +671,11 @@ void ADoomGameMode::StartPlayTest(const FString& OnlyStep, bool bQuitWhenDone)
 					F->bArc = Doom98::FeelShown(*P).bDamageArc;
 					if (!F->bArc && bWait)
 					{
+						// an arc lasts thirty tics: hurt him again so one is up whenever the frame comes
+						if ((Tics - F->At) % 10 == 0 && F->Target.IsValid())
+						{
+							UGameplayStatics::ApplyDamage(P, 1.f, nullptr, F->Target.Get(), nullptr);
+						}
 						return EStep::Running;
 					}
 					// then a shot: the pistol in hand, the trigger held until the view has punched (or a second has gone)
