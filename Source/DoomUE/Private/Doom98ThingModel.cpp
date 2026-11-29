@@ -170,6 +170,16 @@ UDoom98ThingModel* UDoom98ThingModel::Attach(ADoomThing& Thing)
 	{
 		Model->SetMaterial(i, Model->Skin);
 	}
+	if (Def->Flags & EThingFlag::Barrel)
+	{
+		// it ends in a burst three times its height across
+		Model->BurstMesh = LoadPropAsset<USkeletalMesh>(TEXT("BurstFire"), TEXT("BurstFire"));
+		Model->BurstSkin = LoadPropAsset<UTexture2D>(TEXT("BurstFire"), TEXT("T_BurstFire"));
+		if (Model->BurstMesh)
+		{
+			Model->BurstScale = Height * 3.f * Doom::Scale / FMath::Max(Model->BurstMesh->GetBounds().BoxExtent.GetMax() * 2.f, 1.f);
+		}
+	}
 	Model->SetVisibility(false);
 	Model->RegisterComponent();
 	return Model;
@@ -181,8 +191,43 @@ void UDoom98ThingModel::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	const ADoomThing* Thing = Cast<ADoomThing>(GetOwner());
 	const UDoomWorld* World = Thing ? Thing->GetDoomWorld() : nullptr;
 	static const bool bNoModels = FParse::Param(FCommandLine::Get(), TEXT("nomodels"));
-	// whole things only: a burst barrel is its sprite's explosion
-	const bool bShow = World && World->IsLook98() && !bNoModels && !Thing->IsDead();
+	const bool bOn = World && World->IsLook98() && !bNoModels;
+	if (bOn && Thing->IsDead() && BurstMesh && bModelShown && BurstSeconds < BurstTime)
+	{
+		// a barrel bursting: the burst swells in a fifth of its time and shrinks in the rest; the sprite stays hidden
+		if (BurstSeconds < 0.f)
+		{
+			BurstSeconds = 0.f;
+			SetSkeletalMesh(BurstMesh);
+			if (Skin && BurstSkin)
+			{
+				Skin->SetTextureParameterValue(TEXT("Skin"), BurstSkin);
+				Skin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
+			}
+			for (int32 i = 0; i < FMath::Max(GetNumMaterials(), 1); ++i)
+			{
+				SetMaterial(i, Skin);
+			}
+		}
+		BurstSeconds += DeltaTime;
+		const float Swell = BurstTime * 0.2f;
+		const float Grown = BurstSeconds < Swell ? FMath::Lerp(0.3f, 1.f, BurstSeconds / Swell) : FMath::Max(1.f - (BurstSeconds - Swell) / (BurstTime - Swell), 0.f);
+		SetRelativeScale3D(FVector(FMath::Max(BurstScale * Grown, KINDA_SMALL_NUMBER)));
+		SetRelativeLocation(FVector(0, 0, -BurstMesh->GetBounds().Origin.Z * BurstScale * Grown));
+		if (BurstSeconds >= BurstTime)
+		{
+			SetVisibility(false);
+		}
+		Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+		return;
+	}
+	if (bOn && Thing->IsDead() && BurstMesh && BurstSeconds >= BurstTime)
+	{
+		Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+		return; // burst over: nothing to draw until Doom takes the barrel away
+	}
+	// whole things only (a thing without a burst model ends as Doom's own picture)
+	const bool bShow = bOn && !Thing->IsDead();
 	if (bShow != bModelShown)
 	{
 		bModelShown = bShow;

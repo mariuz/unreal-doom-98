@@ -17,6 +17,7 @@
 class ADoomThing;
 class UDoomWorld;
 class UMaterialInstanceDynamic;
+class UTexture2D;
 
 UCLASS()
 class DOOMUE_API UDoom98ThingModel : public USkeletalMeshComponent
@@ -41,6 +42,9 @@ public:
 	bool IsModelShown() const { return bModelShown; }
 	/** A pickup: it turns and bobs. */
 	bool Turns() const { return bTurns; }
+	/** A barrel that has burst is showing its burst. */
+	bool IsBursting() const { return BurstSeconds >= 0.f && BurstSeconds < BurstTime; }
+	static constexpr float BurstTime = 0.4f;
 
 private:
 	UPROPERTY(Transient)
@@ -55,4 +59,12 @@ private:
 	int32 LastTic = -1;
 	int32 Frames = 0;
 	FLinearColor LastLight = FLinearColor(-1, -1, -1, 1);
+
+	// a barrel's end: a burst that swells and shrinks, in place of Doom's explosion frames
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMesh> BurstMesh;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> BurstSkin;
+	float BurstScale = 1.f;
+	float BurstSeconds = -1.f;
 };

@@ -365,6 +365,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M23, the barrel's burst (`UDoom98ThingModel::BurstTime`), the chainsaw's place in the view;
   * '98 M22, the face as a lofted head (`h2_build`), hands with fingers (`hand`, `rbox`);
   * '98 M21, contact shade in the light bake (`ContactShade`), bursts (`UDoom98ShotModel`), Freedoom 2's maps as levels (68);
   * '98 M20, all 36 Freedoom 1 maps as levels with baked tiles (`-importmap=all`, `-rebaketiles=all`); projectiles as models (`UDoom98ShotModel`);
