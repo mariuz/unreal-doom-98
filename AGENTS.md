@@ -369,6 +369,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M25, the other five guns' own parts (`extras=` on `view_gun`: `chaingun_extras`, `bfg_extras`...);
   * '98 M24, the shotgun and the pistol rebuilt (`shotgun_mesh`, `pistol_mesh`, `-- --two`), steel's highlight in `M_Doom98Skin`;
   * '98 M23, the barrel's burst (`UDoom98ThingModel::BurstTime`), the chainsaw's place in the view;
   * '98 M22, the face as a lofted head (`h2_build`), hands with fingers (`hand`, `rbox`);
