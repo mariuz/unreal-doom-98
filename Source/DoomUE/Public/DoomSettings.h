@@ -70,6 +70,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98LitLook = false;
 
+	/** '98's weapons held by Unreal's own hands (Epic's XR mannequin hands, copied in by
+	 *  Tools/copy_unreal_hands.bat) where the project has them; the art script's hands otherwise and with -ownhands. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
+	bool bDoom98UnrealHands = true;
+
 	/** '98's combat feedback: hit markers, a shot's punch, the damage arc, the low-health pulse (-nofeel turns it off). */
 	UPROPERTY(Config, EditAnywhere, Category = "Rendering")
 	bool bDoom98Feel = true;

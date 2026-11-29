@@ -377,6 +377,42 @@ detail, light and the Lumen option is the modernisation; no map is to be redesig
 |---|---|
 | ![The shotgun](screenshot-98-shotgun-3.png) | ![The pistol](screenshot-98-pistol-3.png) |
 
+## M26: the fist, the saw, and Unreal's hands
+
+* **The fist** (`fist`, `view_fist`): two of them, the right one forward and the left held up as
+  a guard on the `mover` bone, each with cloth wound round the palm and the wrist and a steel bar
+  with four studs over the knuckles. The guard breathes out of step with the right and tucks in
+  as the right goes.
+* **The chainsaw** (`view_saw`): a rounded engine with a dark cover, fins, the starter with its
+  vents and the cord's handle, a fuel cap, an exhaust and a clutch cover with two nuts; a blade
+  with a round nose, a groove and the chain round all of it, teeth round the nose too; a handle
+  wrapped over the engine with a guard ahead of it and a loop behind with the trigger. It sits low
+  and to the right, so the blade runs out past the engine into view.
+* **Unreal's own hands** hold the weapons where the project has them. They are Epic's XR mannequin
+  hands from the engine's templates (`SKM_MannyXR_right` and `_left`): properly modelled hands on
+  the mannequin's skeleton. `Tools\copy_unreal_hands.bat` copies them from the engine into
+  `Content/XRMannequins`, which is git-ignored: **they are Epic's content and are never committed**
+  (the rule for Lyra's). Without them, with `-ownhands`, with `bDoom98UnrealHands` off and in the
+  automation tests (so that the approved pictures are the same on every machine) the art script's
+  hands are drawn as before.
+  * `hand()` in `make_models.py` marks what is hand (palm, fingers, thumb, a fist's winding) for
+    its own material slot (`Hands98`), which the game hides when Unreal's hand is there, and adds
+    four bones per hand, each with a speck: the wrist (`hand_r`), a point up the forearm (`arm_r`),
+    the middle of the grip (`grip_r`) and a point along what is held (`axis_r`: up a pistol's
+    grip, along a pump, across the saw's handle). The forearm and the wristband stay the model's.
+  * `UDoom98ViewModel::BuildHands` puts a poseable mesh on each `hand_*` bone. Nothing about how
+    Epic's mesh is turned is assumed: the hand's own directions (out along it, across the
+    knuckles, off the palm; the thumb's end says which side the palm is) come from where its
+    bones are, as does the point a closed hand holds. The hand is turned to carry on from the
+    forearm across what is held, tipped back at the wrist (32 degrees) whichever way leaves the
+    wrist nearest the model's, and moved so that what it holds is the grip. Then every finger
+    joint is turned about the knuckles' line toward the palm (58, 78 and 46 degrees) and the
+    thumb's joints whichever way brings its end nearer the grip. One flat skin colour through
+    `M_Doom98Skin`, lit like the weapon.
+  * `-handwrist=`, `-handdepth=`, `-handpast=`, `-handcurl=` and `-handsize=` change the fit for
+    looking; `LogDoomRender Verbose` prints each hand's directions.
+  ![Unreal's hands on the nine weapons](screenshot-98-unreal-hands.png)
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -698,7 +734,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     crushed corpse and Commander Keen); the chainsaw moved out of the view's middle.
 25. **M24** (done, the owner's choice of what to polish next): the shotgun and the pistol rebuilt
     part by part; steel that shines. The owner also decided the maps' layouts stay as Doom's.
-26. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+26. **M26** (done, the owner's asks): the fist and the chainsaw rebuilt; Unreal's own hands on
+    every weapon.
+27. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 
