@@ -114,6 +114,8 @@ Tools/run_tests.bat DoomUE
   * Prepare the changes and ask the owner to close it.
 * **Privacy:** don't take screenshots of the desktop (it shows the owner's browser and other apps).
   Use in-engine screenshots only.
+* Decided by the owner: '98's corner face stays the generated head (`h2_build` in `make_art.py`),
+  not a MetaHuman (29 November 2026). Improve it in the script; don't propose MetaHumans again.
 * Decisions waiting on the owner:
   * Roadmap item 3, DeHackEd frame and code-pointer edits, needs Doom's GPL state table. Bringing
     it in is the owner's licensing call.
