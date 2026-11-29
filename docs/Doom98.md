@@ -345,6 +345,30 @@ see no difference.
   `-- --hands` rebuilds all nine.
   ![Weapons in the hand, M22](screenshot-98-weapons-2.png)
 
+## M24: the two guns a player holds most, and steel
+
+Asked which piece to polish next, the owner chose the weapons and hands (29 November 2026), and
+decided that **the maps' layouts stay as they are**: the conversion to levels with the generated
+detail, light and the Lumen option is the modernisation; no map is to be redesigned by hand.
+
+* **The shotgun** (`shotgun_mesh`): one rounded receiver with a rail of nine small vents along
+  its top in place of six slabs, the ejection port with its bolt and handle, pins and a side
+  plate, a block the barrel and the tube leave from; a longer barrel with a ventilated rib and a
+  bead, the magazine tube with its cap and band; a trigger in a guard that is a loop; a butt pad;
+  a pump with eight finger grooves, a steel collar at each end and the bar that works the action.
+* **The pistol** (`pistol_mesh`): a railed frame, grip panels with ribs, the magazine's plate, a
+  tang over the hand, a trigger in its guard, the slide stop, magazine catch and safety on the
+  side the player sees; a slide with seven grooves, the port cut in it with the barrel showing
+  through, and sights with their dots.
+* **Steel shines.** `M_Doom98Skin` gives what has no colour of its own (steel, not skin or cloth)
+  a highlight from the lamp and a glint along its edge; skin and cloth take a trace of the
+  first. It is in the material every model uses, so monsters' guns and the props have it too.
+* `make_models.py -- --two` rebuilds just these two.
+
+| The shotgun | The pistol |
+|---|---|
+| ![The shotgun](screenshot-98-shotgun-3.png) | ![The pistol](screenshot-98-pistol-3.png) |
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -357,7 +381,7 @@ again on 28 November 2026 beside this project's own screenshots. Piece by piece:
 | A blue holographic panel in the air | holo panels with frames, typed lines and bars | matches |
 | Floors of worn plates with a yellow line, steps with a nosing | plates, a painted line, step nosings | the pieces match; ours have no wear |
 | Soft, directional light with dark corners and glow from fixtures | a baked light sheet with coloured fixture light | since M21 the bake shades the foot of every wall and the corners; still no cast shadows from things or soft bounce |
-| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | the idea matches; since M22 the hand has fingers and the guns rounded bodies and sights, still far simpler than the reference's model |
+| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | close in kind since M24: a green shotgun with vents, a ribbed steel barrel and a grooved pump in a hand with fingers; the reference's is still the finer model |
 | A painted, photo-like portrait of the marine with a cut on his cheek | a live rigged head, blood drawn on by damage | ours moves and bleeds; since M22 it is a lofted head with the same kind of features, still plainly a game model beside a painted portrait |
 | Green HUD type with small icons, a bracket round the portrait, an ammo gauge, a "new message" line | the same layout in a monospaced engine font, no icons | close; no icons, no message frame |
 | A red corporate-grunge menu with a screaming face | a printed-looking menu made from FIREBLU with a one-ink marine | the same idea, a simpler picture |
@@ -664,7 +688,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     marine; hands with fingers and machined bodies for the weapons.
 24. **M23** (done): the barrel's explosion as a burst (no sprite is left in '98 but the gibs of a
     crushed corpse and Commander Keen); the chainsaw moved out of the view's middle.
-25. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+25. **M24** (done, the owner's choice of what to polish next): the shotgun and the pistol rebuilt
+    part by part; steel that shines. The owner also decided the maps' layouts stay as Doom's.
+26. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 
