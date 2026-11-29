@@ -1662,9 +1662,10 @@ def view_idle(arm, sway=1.0):
 
 def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels=((0, 0.012, 0.011),), barrel_len=0.2, barrel_color=STEEL_BRIGHT,
              moving='none', stock=True, left_hand=True, flame=0.08, glow=None, muzzle_glow=None, strips=None,
-             kick=10.0, back=0.04, frames=16, origin=VG):
+             kick=10.0, back=0.04, frames=16, origin=VG, extras=None):
     """barrels: (across, up, radius) each. moving: 'spin' (the barrels turn, a chaingun), 'break' (they
-    drop open and shut, a double barrel), 'none'. muzzle_glow: a ball of light in place of a flame."""
+    drop open and shut, a double barrel), 'none'. muzzle_glow: a ball of light in place of a flame.
+    extras: what makes this weapon itself, built after the rest: extras(origin, body, muzzle, bone_of_barrels)."""
     muzzle = body[1] / 2 + barrel_len
 
     def mesh():
@@ -1705,6 +1706,8 @@ def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels
             flash(centre, flame, 'flash')
         if glow:
             glow_box(at(origin, (0, -body[1] * 0.2, body[2] / 2 + 0.006)), (0.012, 0.05, 0.006), glow, 'gun')
+        if extras:
+            extras(origin, body, muzzle, bone_of_barrels)
 
     def animate(arm):
         lengths = {'Idle': view_idle(arm)}
@@ -1779,21 +1782,87 @@ def view_saw():
     return view_bones(origin, 0.45), mesh, animate
 
 
+def ring(centre, radius, length, color, bone, glow=False, sides=14):
+    """A band round the line of fire at `centre`: a short drum along Y."""
+    c = Vector(centre)
+    bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=radius, radius2=radius, depth=length, location=c, rotation=(math.radians(90), 0, 0))
+    return finish(bpy.context.active_object, color, bone, smooth=True, glow=glow)
+
+
+def ssg_extras(origin, body, muzzle, barrels_bone):
+    box(at(origin, (0, -body[1] / 2 - 0.1, 0.026)), (0.006, 0.19, 0.004), STEEL, barrels_bone)                   # the rib between the barrels
+    rbox(at(origin, (0, -muzzle + 0.03, 0.012)), (0.058, 0.014, 0.03), STEEL, barrels_bone, round_=0.35)         # the band at their end
+    rbox(at(origin, (0, -body[1] / 2 - 0.07, -0.012)), (0.05, 0.12, 0.026), WOOD, barrels_bone, round_=0.45)     # the wood under them
+    for sx in (-1, 1):
+        rbox(at(origin, (sx * 0.012, body[1] / 2 - 0.012, body[2] / 2 + 0.01)), (0.008, 0.02, 0.016), STEEL_LIGHT, 'gun', rot=(0.5, 0, 0), round_=0.4)   # two hammers
+        limb(at(origin, (sx * 0.026, -0.02, -0.004)), at(origin, (sx * 0.0275, -0.02, -0.004)), 0.004, 0.004, STEEL, 'gun', sides=8)
+    rbox(at(origin, (0, body[1] / 2 - 0.04, body[2] / 2 + 0.006)), (0.008, 0.04, 0.006), STEEL_LIGHT, 'gun', round_=0.4)                         # the lever that breaks it
+
+
+def chaingun_extras(origin, body, muzzle, barrels_bone):
+    for y in (-body[1] / 2 - 0.03, -body[1] / 2 - 0.11, -muzzle + 0.025):                                        # the bands that hold the barrels
+        ring(at(origin, (0, y, 0.0)), 0.031, 0.012, STEEL, barrels_bone)
+    ring(at(origin, (0, -body[1] / 2 - 0.005, 0.0)), 0.036, 0.02, STEEL_LIGHT, 'gun')                             # the housing they turn in
+    for x in (-0.02, 0.02):                                                                                      # a carrying handle
+        box(at(origin, (0, x * 3.0, body[2] / 2 + 0.018)), (0.008, 0.008, 0.03), STEEL, 'gun')
+    rbox(at(origin, (0, 0, body[2] / 2 + 0.034)), (0.012, 0.14, 0.01), STEEL, 'gun', round_=0.45)
+    rbox(at(origin, (0.062, 0.0, -0.03)), (0.06, 0.1, 0.07), OLIVE, 'gun', round_=0.25)                          # the ammunition box, on the left
+    box(at(origin, (0.062, 0.0, 0.006)), (0.062, 0.102, 0.006), GREEN_DARK, 'gun')
+    for i in range(6):                                                                                           # the belt from it into the gun
+        limb(at(origin, (0.058 - i * 0.008, -0.01, 0.012 + i * 0.004)), at(origin, (0.058 - i * 0.008, -0.045, 0.012 + i * 0.004)), 0.0038, 0.0038, BRASS, 'gun', sides=6)
+
+
+def rocket_extras(origin, body, muzzle, barrels_bone):
+    ring(at(origin, (0, -muzzle + 0.012, 0.0)), 0.046, 0.03, STEEL, 'gun')                                       # the flared mouth
+    ring(at(origin, (0, -muzzle + 0.04, 0.0)), 0.04, 0.012, YELLOW, 'gun')                                       # a warning band
+    ring(at(origin, (0, body[1] / 2 + 0.03, 0.0)), 0.042, 0.06, STEEL, 'gun')                                    # the vent at the back
+    ring(at(origin, (0, body[1] / 2 + 0.064, 0.0)), 0.03, 0.01, BORE, 'gun')
+    for i in range(5):                                                                                           # a shield along the tube, slotted
+        box(at(origin, (0, -0.1 + i * 0.045, body[2] / 2 + 0.006)), (0.05, 0.03, 0.006), GREEN_DARK, 'gun')
+    box(at(origin, (0.03, -0.02, body[2] / 2 + 0.03)), (0.006, 0.01, 0.04), STEEL, 'gun')                        # a sight that folds up
+    box(at(origin, (0.03, -0.02, body[2] / 2 + 0.052)), (0.022, 0.006, 0.014), BORE, 'gun')
+
+
+def plasma_extras(origin, body, muzzle, barrels_bone):
+    for i in range(4):                                                                                           # coils round the barrel, alight
+        ring(at(origin, (0, -body[1] / 2 - 0.015 - i * 0.022, 0.0)), 0.033, 0.008, GLOW_BLUE, 'gun', glow=True)
+        ring(at(origin, (0, -body[1] / 2 - 0.026 - i * 0.022, 0.0)), 0.03, 0.012, STEEL, 'gun')
+    for i in range(7):                                                                                           # fins to shed the heat
+        box(at(origin, (0, -0.07 + i * 0.022, body[2] / 2 + 0.014)), (body[0] * 0.8, 0.006, 0.022), STEEL_LIGHT, 'gun')
+    rbox(at(origin, (0, 0.03, -body[2] / 2 - 0.02)), (0.04, 0.07, 0.04), STEEL, 'gun', round_=0.3)               # the cell under it
+    glow_box(at(origin, (0, 0.03, -body[2] / 2 - 0.02)), (0.042, 0.05, 0.012), GLOW_BLUE, 'gun')
+
+
+def bfg_extras(origin, body, muzzle, barrels_bone):
+    for i, r in enumerate((0.062, 0.07, 0.078)):                                                                 # the mouth: rings widening, the widest alight
+        ring(at(origin, (0, -muzzle + 0.05 - i * 0.03, 0.0)), r, 0.014, STEEL if i < 2 else GLOW_GREEN, 'gun', glow=i == 2, sides=18)
+    for sx in (-1, 1):
+        glow_ball_at = at(origin, (sx * (body[0] / 2 + 0.012), -0.04, 0.01))                                     # a charge cell on each side
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.024, location=glow_ball_at)
+        finish(bpy.context.active_object, GLOW_GREEN, 'gun', smooth=True, glow=True)
+        ring(at(origin, (sx * (body[0] / 2 + 0.012), -0.04, 0.01)), 0.028, 0.012, STEEL, 'gun')
+        for i in range(4):                                                                                       # vents down each flank
+            box(at(origin, (sx * (body[0] / 2 + 0.001), 0.04 + i * 0.022, 0.0)), (0.004, 0.012, body[2] * 0.5), BORE, 'gun')
+    for y in (-0.06, 0.06):                                                                                      # the handle on top
+        box(at(origin, (0, y, body[2] / 2 + 0.02)), (0.012, 0.012, 0.04), STEEL, 'gun')
+    rbox(at(origin, (0, 0, body[2] / 2 + 0.044)), (0.016, 0.16, 0.012), STEEL, 'gun', round_=0.45)
+
+
 VIEWS = {
     'ViewFist': view_fist(),
     'ViewChainsaw': view_saw(),
     'ViewSuperShotgun': view_gun(body=(0.05, 0.16, 0.055), body_color=GREEN, barrels=((-0.013, 0.012, 0.0125), (0.013, 0.012, 0.0125)), barrel_len=0.2,
-                                 moving='break', flame=0.11, kick=18.0, back=0.07, frames=46),
+                                 moving='break', flame=0.11, kick=18.0, back=0.07, frames=46, extras=ssg_extras),
     'ViewChaingun': view_gun(body=(0.06, 0.2, 0.075), body_color=STEEL, barrels=((0.014, 0.014, 0.007), (-0.014, 0.014, 0.007), (0.014, -0.014, 0.007), (-0.014, -0.014, 0.007),
                                                                                 (0, 0.02, 0.007), (0, -0.02, 0.007)),
-                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4),
+                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4, extras=chaingun_extras),
     'ViewRocketLauncher': view_gun(body=(0.075, 0.3, 0.08), body_color=GREEN, trim=GREEN_DARK, barrels=((0, 0.0, 0.034),), barrel_len=0.16, barrel_color=STEEL,
-                                   stock=False, flame=0.1, kick=9.0, back=0.06, frames=16),
+                                   stock=False, flame=0.1, kick=9.0, back=0.06, frames=16, extras=rocket_extras),
     'ViewPlasma': view_gun(body=(0.07, 0.24, 0.08), body_color=(0.3, 0.32, 0.36), barrels=((0, 0.0, 0.026),), barrel_len=0.1, barrel_color=STEEL,
-                           stock=False, flame=0.035, muzzle_glow=(0.3, 0.6, 1.0), strips=(0.25, 0.6, 1.0), kick=2.0, back=0.01, frames=3),
+                           stock=False, flame=0.035, muzzle_glow=(0.3, 0.6, 1.0), strips=(0.25, 0.6, 1.0), kick=2.0, back=0.01, frames=3, extras=plasma_extras),
     'ViewBFG': view_gun(body=(0.11, 0.3, 0.11), body_color=(0.34, 0.36, 0.38), barrels=((0, 0.0, 0.045),), barrel_len=0.1, barrel_color=STEEL,
                         stock=False, flame=0.09, muzzle_glow=(0.3, 1.0, 0.3), strips=(0.3, 1.0, 0.25), kick=14.0, back=0.08, frames=20,
-                        origin=(-0.11, -0.26, -0.13)),
+                        origin=(-0.11, -0.26, -0.13), extras=bfg_extras),
 }
 
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None

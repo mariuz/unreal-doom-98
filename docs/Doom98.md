@@ -364,6 +364,14 @@ detail, light and the Lumen option is the modernisation; no map is to be redesig
   a highlight from the lamp and a glint along its edge; skin and cloth take a trace of the
   first. It is in the material every model uses, so monsters' guns and the props have it too.
 * `make_models.py -- --two` rebuilds just these two.
+* **The other five guns have what makes each itself** (M25; `extras=` on `view_gun`): the super
+  shotgun a rib between its barrels, a band at their end, wood under them, two hammers and the
+  lever that breaks it; the chaingun bands round its barrels, the housing they turn in, a
+  carrying handle and an ammunition box with a belt into the gun; the rocket launcher a flared
+  mouth with a warning band, a vent at the back, a slotted shield and a sight that folds up; the
+  plasma gun coils alight round its barrel, fins and a cell under it; the BFG a mouth of widening
+  rings, the widest alight, a charge cell on each side, vents and a handle.
+  ![Chaingun, rocket launcher, plasma gun, BFG, super shotgun](screenshot-98-weapons-3.png)
 
 | The shotgun | The pistol |
 |---|---|
