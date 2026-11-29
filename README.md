@@ -1065,6 +1065,14 @@ and the hands holding the weapons have fingers round rounded, machined gun bodie
 |---|---|
 | ![The face](docs/screenshot-98-faces-2.png) | ![Weapons](docs/screenshot-98-weapons-2.png) |
 
+M24 (`feature/r98-m24`): the shotgun and the pistol rebuilt part by part (vents, a ribbed barrel,
+bolt and port, a grooved pump; a railed, serrated pistol with dotted sights), and steel that
+takes a highlight. The maps' layouts stay Doom's, by the owner's decision.
+
+| The shotgun | The pistol |
+|---|---|
+| ![The shotgun](docs/screenshot-98-shotgun-3.png) | ![The pistol](docs/screenshot-98-pistol-3.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

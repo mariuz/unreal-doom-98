@@ -114,6 +114,8 @@ Tools/run_tests.bat DoomUE
   * Prepare the changes and ask the owner to close it.
 * **Privacy:** don't take screenshots of the desktop (it shows the owner's browser and other apps).
   Use in-engine screenshots only.
+* Decided by the owner (29 November 2026): the maps' layouts stay Doom's; don't redesign a map by
+  hand unless asked for a named map.
 * Decided by the owner: '98's corner face stays the generated head (`h2_build` in `make_art.py`),
   not a MetaHuman (29 November 2026). Improve it in the script; don't propose MetaHumans again.
 * Decisions waiting on the owner:
@@ -367,6 +369,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M24, the shotgun and the pistol rebuilt (`shotgun_mesh`, `pistol_mesh`, `-- --two`), steel's highlight in `M_Doom98Skin`;
   * '98 M23, the barrel's burst (`UDoom98ThingModel::BurstTime`), the chainsaw's place in the view;
   * '98 M22, the face as a lofted head (`h2_build`), hands with fingers (`hand`, `rbox`);
   * '98 M21, contact shade in the light bake (`ContactShade`), bursts (`UDoom98ShotModel`), Freedoom 2's maps as levels (68);

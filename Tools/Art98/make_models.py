@@ -544,21 +544,41 @@ PISTOL_BONES = {
 
 
 def pistol_mesh():
-    rbox(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), GREEN, 'gun')                       # frame
-    box(at(PG, (0, -0.092, -0.004)), (0.02, 0.03, 0.012), GREEN_DARK, 'gun')                      # dust cover
-    limb(at(PG, (0, -0.1, 0.03)), at(PG, (0, -0.118, 0.03)), 0.008, 0.008, BORE, 'gun', sides=8)   # muzzle
-    rbox(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), GREEN_DARK, 'gun', rot=(-0.24, 0, 0), round_=0.35)   # grip
-    box(at(PG, (0, 0.0, -0.034)), (0.006, 0.06, 0.005), STEEL, 'gun')                        # trigger guard
-    box(at(PG, (0, -0.03, -0.018)), (0.006, 0.005, 0.034), STEEL, 'gun')
-    box(at(PG, (0, 0.004, -0.018)), (0.005, 0.008, 0.022), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))   # trigger
-    box(at(PG, (0, 0.075, 0.03)), (0.01, 0.014, 0.018), STEEL, 'gun')                        # hammer
-    # the slide: flat-topped, with grooves at the back and both sights
+    # the frame: a rail under the barrel, the dust cover, the grip with ribbed panels and a floor plate
+    rbox(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), GREEN, 'gun')
+    rbox(at(PG, (0, -0.075, -0.006)), (0.022, 0.06, 0.012), GREEN_DARK, 'gun', round_=0.3)
+    for i in range(3):
+        box(at(PG, (0, -0.095 + i * 0.012, -0.013)), (0.023, 0.004, 0.004), STEEL, 'gun')              # the rail's slots
+    limb(at(PG, (0, -0.1, 0.03)), at(PG, (0, -0.122, 0.03)), 0.0085, 0.0085, STEEL_LIGHT, 'gun', sides=12)   # the barrel's end
+    limb(at(PG, (0, -0.119, 0.03)), at(PG, (0, -0.1225, 0.03)), 0.0055, 0.0055, BORE, 'gun', sides=10)
+    rbox(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), GREEN_DARK, 'gun', rot=(-0.24, 0, 0), round_=0.35)   # the grip
+    for sx in (-1, 1):
+        rbox(at(PG, (sx * 0.0135, 0.05, -0.052)), (0.004, 0.034, 0.078), GREEN, 'gun', rot=(-0.24, 0, 0), round_=0.3)   # its panels
+        for i in range(6):
+            box(at(PG, (sx * 0.0158, 0.043 + i * 0.0032, -0.022 - i * 0.012)), (0.0015, 0.03, 0.003), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))
+    rbox(at(PG, (0, 0.062, -0.105)), (0.029, 0.05, 0.009), STEEL, 'gun', rot=(-0.24, 0, 0), round_=0.3)       # the magazine's plate
+    rbox(at(PG, (0, 0.078, 0.004)), (0.02, 0.03, 0.022), GREEN_DARK, 'gun', round_=0.4)                         # the tang over the hand
+    # the trigger and its guard, a loop
+    limb(at(PG, (0, -0.035, -0.006)), at(PG, (0, -0.037, -0.034)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    limb(at(PG, (0, -0.037, -0.034)), at(PG, (0, 0.022, -0.038)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    limb(at(PG, (0, 0.022, -0.038)), at(PG, (0, 0.03, -0.012)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    box(at(PG, (0, 0.004, -0.018)), (0.005, 0.007, 0.022), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))
+    # controls on the side the player sees: the slide stop, the catch for the magazine, the safety
+    box(at(PG, (0.0138, -0.012, 0.012)), (0.003, 0.03, 0.005), STEEL, 'gun')
+    limb(at(PG, (0.012, 0.022, -0.008)), at(PG, (0.016, 0.022, -0.008)), 0.004, 0.004, STEEL, 'gun', sides=8)
+    box(at(PG, (0.0138, 0.058, 0.014)), (0.003, 0.014, 0.006), STEEL_LIGHT, 'gun')
+    rbox(at(PG, (0, 0.078, 0.032)), (0.009, 0.014, 0.016), STEEL, 'gun', round_=0.4)                           # the hammer
+    # the slide: flat-sided, rounded on top, cut for the port, grooved at the back, with both sights
     rbox(at(PG, (0, -0.02, 0.03)), (0.029, 0.185, 0.03), STEEL_BRIGHT, 'slide', taper=0.82, round_=0.18)
-    for i in range(5):
-        box(at(PG, (0, 0.035 + i * 0.008, 0.028)), (0.0305, 0.004, 0.022), STEEL, 'slide')
-    box(at(PG, (0, -0.045, 0.036)), (0.0305, 0.05, 0.012), STEEL, 'slide')                   # ejection port
-    box(at(PG, (0, 0.062, 0.048)), (0.018, 0.01, 0.007), BORE, 'slide')                      # rear sight
-    box(at(PG, (0, -0.104, 0.048)), (0.004, 0.008, 0.007), BORE, 'slide')                    # front sight
+    for i in range(7):
+        box(at(PG, (0, 0.03 + i * 0.006, 0.028)), (0.0303, 0.0028, 0.022), STEEL, 'slide')
+    box(at(PG, (-0.007, -0.04, 0.041)), (0.017, 0.045, 0.01), BORE, 'slide')                                   # the port
+    limb(at(PG, (-0.004, -0.06, 0.036)), at(PG, (-0.004, -0.022, 0.036)), 0.0065, 0.0065, STEEL_LIGHT, 'slide', sides=10)   # the barrel seen through it
+    rbox(at(PG, (0, 0.062, 0.049)), (0.02, 0.01, 0.008), BORE, 'slide', round_=0.3)                            # rear sight
+    for sx in (-1, 1):
+        box(at(PG, (sx * 0.006, 0.0675, 0.05)), (0.003, 0.002, 0.004), FLAME_CORE, 'slide')                    # its two dots
+    box(at(PG, (0, -0.104, 0.048)), (0.004, 0.01, 0.007), BORE, 'slide')                                       # front sight
+    box(at(PG, (0, -0.0985, 0.049)), (0.003, 0.002, 0.004), FLAME_CORE, 'slide')
     hand(at(PG, (0, 0.05, -0.055)), (-0.2, 0.12, -0.42), 'gun', fingers_side=1)
     flash(at(PG, (0, -0.125, 0.03)), 0.05, 'flash')
 
@@ -586,32 +606,53 @@ SHOTGUN_BONES = {
     'root': ((0, 0, 0), (0, -0.1, 0), None),
     'gun': (SG, at(SG, (0, -0.1, 0)), 'root'),
     'pump': (at(SG, (0, -0.16, -0.016)), at(SG, (0, -0.26, -0.016)), 'gun'),
-    'flash': (at(SG, (0, -0.275, 0.014)), at(SG, (0, -0.35, 0.014)), 'gun'),
+    'flash': (at(SG, (0, -0.31, 0.014)), at(SG, (0, -0.385, 0.014)), 'gun'),
 }
 
 
 def shotgun_mesh():
-    for i in range(6):   # the receiver's ribs
-        box(at(SG, (0, -0.06 + i * 0.024, 0.027)), (0.027, 0.012, 0.006), GREEN_DARK, 'gun')
-    rbox(at(SG, (0, 0, 0)), (0.031, 0.17, 0.05), GREEN, 'gun', taper=0.8)             # receiver
-    box(at(SG, (-0.0155, -0.01, 0.006)), (0.002, 0.07, 0.018), BORE, 'gun')                  # ejection port
-    limb(at(SG, (0, -0.085, 0.014)), at(SG, (0, -0.265, 0.014)), 0.0115, 0.011, STEEL_BRIGHT, 'gun', sides=10)    # barrel
-    limb(at(SG, (0, -0.262, 0.014)), at(SG, (0, -0.268, 0.014)), 0.008, 0.008, BORE, 'gun', sides=10)
-    limb(at(SG, (0, -0.085, -0.014)), at(SG, (0, -0.245, -0.014)), 0.0105, 0.0105, STEEL, 'gun', sides=10)  # magazine tube
-    box(at(SG, (0, -0.25, 0.0)), (0.012, 0.012, 0.036), STEEL, 'gun')                        # barrel band
-    box(at(SG, (0, -0.258, 0.029)), (0.004, 0.006, 0.007), BORE, 'gun')                      # bead
-    box(at(SG, (0, 0.03, -0.034)), (0.006, 0.07, 0.005), STEEL, 'gun')                       # trigger guard
-    box(at(SG, (0, 0.035, -0.022)), (0.005, 0.008, 0.02), STEEL, 'gun', rot=(0.3, 0, 0))
-    # the stock: a wrist behind the receiver, then the butt dropping back past the eye
-    limb(at(SG, (0, 0.08, -0.004)), at(SG, (0, 0.15, -0.03)), 0.021, 0.019, GREEN_DARK, 'gun', sides=8)
+    # the receiver: one rounded body, a rail of small vents along its top, the port and the bolt on the right
+    rbox(at(SG, (0, 0, 0)), (0.034, 0.18, 0.052), GREEN, 'gun', taper=0.78, round_=0.3)
+    rbox(at(SG, (0, 0.0, 0.029)), (0.018, 0.16, 0.007), GREEN_DARK, 'gun', round_=0.3)
+    for i in range(9):
+        box(at(SG, (0, -0.064 + i * 0.016, 0.0335)), (0.012, 0.008, 0.003), BORE, 'gun')                        # the vents
+    box(at(SG, (-0.0165, -0.012, 0.008)), (0.003, 0.07, 0.02), BORE, 'gun')                                    # the ejection port
+    rbox(at(SG, (-0.0175, -0.03, 0.008)), (0.004, 0.022, 0.016), STEEL_BRIGHT, 'gun', round_=0.3)              # the bolt in it
+    limb(at(SG, (-0.018, -0.03, 0.008)), at(SG, (-0.03, -0.03, 0.006)), 0.004, 0.0045, STEEL, 'gun', sides=8)  # its handle
+    for sx in (-1, 1):                                                                                        # pins and a plate on each side
+        for y in (-0.05, 0.05):
+            limb(at(SG, (sx * 0.0165, y, -0.012)), at(SG, (sx * 0.0178, y, -0.012)), 0.003, 0.003, STEEL, 'gun', sides=8)
+    rbox(at(SG, (0.0165, 0.0, -0.002)), (0.003, 0.08, 0.02), GREEN_DARK, 'gun', round_=0.3)
+    rbox(at(SG, (0, -0.092, 0.0)), (0.03, 0.03, 0.046), STEEL, 'gun', round_=0.3)                               # the block the barrel and the tube leave from
+    # the barrel with a ventilated rib and a bead; the magazine tube under it with its cap, held by a band
+    limb(at(SG, (0, -0.085, 0.014)), at(SG, (0, -0.3, 0.014)), 0.0118, 0.0112, STEEL_BRIGHT, 'gun', sides=14)
+    limb(at(SG, (0, -0.296, 0.014)), at(SG, (0, -0.302, 0.014)), 0.0082, 0.0082, BORE, 'gun', sides=12)
+    box(at(SG, (0, -0.19, 0.0305)), (0.006, 0.2, 0.0025), STEEL, 'gun')
+    for i in range(7):
+        box(at(SG, (0, -0.105 - i * 0.028, 0.0275)), (0.004, 0.004, 0.005), STEEL, 'gun')
+    limb(at(SG, (0, -0.289, 0.031)), at(SG, (0, -0.289, 0.037)), 0.0028, 0.0028, FLAME_CORE, 'gun', sides=8)   # the bead
+    limb(at(SG, (0, -0.085, -0.014)), at(SG, (0, -0.262, -0.014)), 0.0108, 0.0108, STEEL, 'gun', sides=14)
+    limb(at(SG, (0, -0.262, -0.014)), at(SG, (0, -0.272, -0.014)), 0.0118, 0.0105, STEEL_LIGHT, 'gun', sides=14)
+    rbox(at(SG, (0, -0.268, 0.001)), (0.014, 0.012, 0.042), STEEL, 'gun', round_=0.35)
+    # the trigger in its guard
+    limb(at(SG, (0, 0.0, -0.028)), at(SG, (0, 0.002, -0.05)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    limb(at(SG, (0, 0.002, -0.05)), at(SG, (0, 0.062, -0.05)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    limb(at(SG, (0, 0.062, -0.05)), at(SG, (0, 0.07, -0.028)), 0.003, 0.003, STEEL, 'gun', sides=6)
+    box(at(SG, (0, 0.035, -0.034)), (0.005, 0.008, 0.02), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))
+    # the stock: a wrist behind the receiver, then the butt dropping back past the eye, with its pad
+    limb(at(SG, (0, 0.085, -0.004)), at(SG, (0, 0.155, -0.03)), 0.022, 0.02, GREEN_DARK, 'gun', sides=10)
     rbox(at(SG, (0, 0.25, -0.055)), (0.032, 0.2, 0.075), GREEN, 'gun', rot=(0.2, 0, 0), round_=0.4)
-    # the pump: a ribbed wooden sleeve on the tube
-    limb(at(SG, (0, -0.1, -0.016)), at(SG, (0, -0.215, -0.016)), 0.021, 0.021, GREEN, 'pump', sides=10)
-    for i in range(5):
-        limb(at(SG, (0, -0.112 - i * 0.021, -0.016)), at(SG, (0, -0.12 - i * 0.021, -0.016)), 0.0235, 0.0235, GREEN_DARK, 'pump', sides=10, smooth=False)
+    rbox(at(SG, (0, 0.345, -0.076)), (0.033, 0.012, 0.08), BORE, 'gun', rot=(0.2, 0, 0), round_=0.3)
+    # the pump: a sleeve on the tube with finger grooves round it and a steel collar at each end
+    limb(at(SG, (0, -0.105, -0.016)), at(SG, (0, -0.225, -0.016)), 0.0215, 0.0215, GREEN, 'pump', sides=14)
+    for i in range(8):
+        limb(at(SG, (0, -0.113 - i * 0.0135, -0.016)), at(SG, (0, -0.118 - i * 0.0135, -0.016)), 0.0232, 0.0232, GREEN_DARK, 'pump', sides=14, smooth=False)
+    for y in (-0.105, -0.225):
+        limb(at(SG, (0, y + 0.003, -0.016)), at(SG, (0, y - 0.003, -0.016)), 0.0225, 0.0225, STEEL, 'pump', sides=14)
+    box(at(SG, (0.012, -0.06, -0.02)), (0.004, 0.11, 0.006), STEEL, 'pump')                                    # the bar that works the action
     hand(at(SG, (0, 0.105, -0.045)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)              # the right hand on the wrist
-    hand(at(SG, (0, -0.16, -0.05)), (0.24, -0.02, -0.4), 'pump', fingers_side=-1)            # the left hand under the pump
-    flash(at(SG, (0, -0.275, 0.014)), 0.085, 'flash')
+    hand(at(SG, (0, -0.165, -0.05)), (0.24, -0.02, -0.4), 'pump', fingers_side=-1)           # the left hand under the pump
+    flash(at(SG, (0, -0.31, 0.014)), 0.085, 'flash')
 
 
 def shotgun_animate(arm):
@@ -1756,8 +1797,8 @@ VIEWS = {
 }
 
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-props_only, views_only = '--props' in sys.argv, '--views' in sys.argv or '--hands' in sys.argv
-if '--hands' in sys.argv:      # everything held in a hand: the two built by hand, then VIEWS below
+props_only, views_only = '--props' in sys.argv or '--two' in sys.argv, '--views' in sys.argv or '--hands' in sys.argv or '--two' in sys.argv
+if '--hands' in sys.argv or '--two' in sys.argv:      # everything held in a hand (--two: just the two built by hand): the two built by hand, then VIEWS below
     make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
     make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
 if not props_only and not views_only:

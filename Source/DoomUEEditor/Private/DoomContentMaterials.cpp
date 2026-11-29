@@ -1025,11 +1025,16 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
 		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
 			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = UseSkin > 0.5 ? SkinRGB : pow(VC.rgb, 2.2);\n"
-				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing), saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
+				// what has no colour of its own is steel: it takes a highlight from the lamp, skin and cloth a trace of one
+				"float steel = 1.0 - saturate((max(own.r, max(own.g, own.b)) - min(own.r, min(own.g, own.b))) * 7.0);\n"
+				"float3 half98 = normalize(normalize(float3(-0.3, -0.35, 0.89)) + normalize(V));\n"
+				"float shine = pow(saturate(dot(normalize(N), half98)), 26.0) * (0.06 + 0.5 * steel) + pow(1.0 - saturate(dot(normalize(N), normalize(V))), 4.0) * 0.12 * steel;\n"
+				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing) + Light.rgb * shine, saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
 			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
-			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin") });
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin"), TEXT("V") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
+		WireIndex(Expr<UMaterialExpressionCameraVectorWS>(M, -600, 1000), 0, Out, TEXT("V"));
 		{
 			// the model's baked texture (Tools/Art98/make_models.py), when the component gives one
 			UMaterialExpressionTextureSampleParameter2D* SkinTex = TexParam(M, -600, 700, TEXT("Skin"),
