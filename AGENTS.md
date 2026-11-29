@@ -258,6 +258,12 @@ Tools/run_tests.bat DoomUE
 * **MSVC takes no string literal over 16 KB** (C2026): `Surface98HLSL` is two raw strings side by
   side; split again before adding much to either. After changing it, `-run=DoomContent -force
   -materials`, then give the first game run a minute ("Preparing Shaders") before judging a picture.
+* **Test on SM5 and test little** (the owner's wish, 29 November 2026): `Toolsun_tests.bat <group> -sm5`
+  (the switch is passed on to the editor; the SM5 images are in `Test/Screenshots/.../D3D12_SM5`,
+  E1M1Doom98's among them). Run the group a change touches (`DoomUE.Render`, `DoomUE.Input`, one
+  test by its full name) or `-playtest -playstep=<steps>`, and the whole suite once before a merge.
+  Rerun a failed test alone rather than the suite. Nothing else at the keyboard or the console while
+  `DoomUE.Input` runs: the key-press tests lose focus and fail.
 * **Another session may be running the other project's play-tests** (`F:/work/unreal-doom`): its
   Live Coding refuses this project's builds while one of its runs is alive. Don't stop it: retry
   the build until it lands between two runs. Timing-sensitive steps (`rate_Plasma`, key presses)
@@ -359,6 +365,8 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M22, the face as a lofted head (`h2_build`), hands with fingers (`hand`, `rbox`);
+  * '98 M21, contact shade in the light bake (`ContactShade`), bursts (`UDoom98ShotModel`), Freedoom 2's maps as levels (68);
   * '98 M20, all 36 Freedoom 1 maps as levels with baked tiles (`-importmap=all`, `-rebaketiles=all`); projectiles as models (`UDoom98ShotModel`);
   * '98 M19, the rest of the things as models (`ModelFor`, 95 things) and the surfaces' worn finish (`Finish98`);
   * '98 M18, view models for all nine weapons (`VIEWS`, `ModelFor`);

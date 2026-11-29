@@ -470,19 +470,68 @@ def at(origin, offset):
     return (origin[0] + offset[0], origin[1] + offset[1], origin[2] + offset[2])
 
 
+def rbox(center, size, color, bone, taper=1.0, rot=(0, 0, 0), round_=0.22, smooth=True):
+    """A box with its edges rounded off (round_: the share of its thinnest side), shaded smooth:
+    what a machined or moulded part looks like, where box() is a plank."""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=center, rotation=rot)
+    obj = bpy.context.active_object
+    obj.scale = size
+    if taper != 1.0:
+        for v in obj.data.vertices:
+            if v.co.z > 0:
+                v.co.x *= taper
+                v.co.y *= taper
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bevel = obj.modifiers.new('bevel', 'BEVEL')
+    bevel.width = min(size) * round_
+    bevel.segments = 2
+    bpy.ops.object.modifier_apply(modifier='bevel')
+    return finish(obj, color, bone, smooth=smooth)
+
+
+KNUCKLE = (0.56, 0.33, 0.24)
+NAIL = (0.62, 0.48, 0.42)
+
+
 def hand(grip, elbow, bone, fingers_side=1):
-    """A bare fist around a grip at `grip`, a band on the wrist, the forearm running to `elbow` out of view."""
-    box(grip, (0.05, 0.055, 0.075), ARM, bone)
-    for i in range(4):   # knuckles, down the front of the grip
-        box(at(grip, (0, -0.033, 0.026 - i * 0.018)), (0.052, 0.022, 0.016), ARM, bone)
-    box(at(grip, (fingers_side * 0.03, -0.012, 0.03)), (0.016, 0.05, 0.02), ARM, bone)   # thumb
-    wrist = at(grip, (0, 0.02, -0.04))
+    """A bare hand closed round a grip at `grip`: a palm, four fingers of three joints each wrapped
+    round its front, a thumb over the other side, a band on the wrist and the forearm running to
+    `elbow` out of view. fingers_side: which side of the grip the palm is on."""
+    f = fingers_side
+    rbox(at(grip, (f * 0.02, 0.008, 0.0)), (0.03, 0.062, 0.088), ARM, bone, round_=0.4)                 # the palm
+    rbox(at(grip, (f * 0.026, 0.03, -0.03)), (0.032, 0.04, 0.05), ARM, bone, round_=0.45)                # the heel of the hand
+    for i in range(4):                                                                                  # index finger first, down the grip
+        z = 0.03 - i * 0.0205
+        r = 0.0105 - 0.0008 * i
+        knuckle = at(grip, (f * 0.024, -0.02, z))
+        middle = at(grip, (f * 0.01, -0.038, z - 0.002))
+        last = at(grip, (-f * 0.01, -0.035, z - 0.003))
+        tip = at(grip, (-f * 0.019, -0.018, z - 0.003))
+        limb(knuckle, middle, r, r * 0.95, ARM, bone, sides=8)
+        limb(middle, last, r * 0.95, r * 0.88, ARM, bone, sides=8)
+        limb(last, tip, r * 0.88, r * 0.75, ARM, bone, sides=8)
+        ball(knuckle, (r * 1.12, r * 1.12, r * 1.12), KNUCKLE, bone, subdivisions=1)
+        ball(middle, (r, r, r), ARM, bone, subdivisions=1)
+        ball(last, (r * 0.93, r * 0.93, r * 0.93), ARM, bone, subdivisions=1)
+        ball(tip, (r * 0.8, r * 0.8, r * 0.8), ARM, bone, subdivisions=1)
+        box(at(tip, (-f * 0.004, 0.006, 0.002)), (0.006, 0.01, r * 1.2), NAIL, bone)
+    base = at(grip, (f * 0.022, 0.012, 0.04))                                                           # the thumb, over the top
+    mid = at(grip, (-f * 0.004, -0.004, 0.05))
+    end = at(grip, (-f * 0.018, -0.026, 0.044))
+    limb(base, mid, 0.0135, 0.012, ARM, bone, sides=8)
+    limb(mid, end, 0.012, 0.0095, ARM, bone, sides=8)
+    ball(base, (0.0145, 0.0145, 0.0145), ARM, bone, subdivisions=1)
+    ball(mid, (0.0122, 0.0122, 0.0122), KNUCKLE, bone, subdivisions=1)
+    ball(end, (0.0098, 0.0098, 0.0098), ARM, bone, subdivisions=1)
+    wrist = at(grip, (f * 0.022, 0.03, -0.055))
 
     def along(t):
         return [wrist[i] + (elbow[i] - wrist[i]) * t for i in range(3)]
-    limb(wrist, along(0.12), 0.03, 0.034, ARM, bone, sides=8)
-    limb(along(0.1), along(0.2), 0.037, 0.039, STRAP, bone, sides=8, smooth=False)     # the wristband
-    limb(along(0.18), elbow, 0.036, 0.052, ARM, bone, sides=8)
+    ball(wrist, (0.03, 0.03, 0.03), ARM, bone, subdivisions=2)
+    limb(wrist, along(0.12), 0.029, 0.031, ARM, bone, sides=12)
+    limb(along(0.1), along(0.2), 0.034, 0.036, STRAP, bone, sides=12, smooth=False)                     # the wristband
+    limb(along(0.18), along(0.55), 0.033, 0.047, ARM, bone, sides=12)                                   # the forearm thickens to its muscle
+    limb(along(0.55), elbow, 0.047, 0.05, ARM, bone, sides=12)
 
 
 PG = (-0.085, -0.33, -0.075)     # the pistol's frame, from the eye
@@ -495,16 +544,16 @@ PISTOL_BONES = {
 
 
 def pistol_mesh():
-    box(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), GREEN, 'gun')                       # frame
+    rbox(at(PG, (0, -0.02, 0.006)), (0.026, 0.17, 0.018), GREEN, 'gun')                       # frame
     box(at(PG, (0, -0.092, -0.004)), (0.02, 0.03, 0.012), GREEN_DARK, 'gun')                      # dust cover
     limb(at(PG, (0, -0.1, 0.03)), at(PG, (0, -0.118, 0.03)), 0.008, 0.008, BORE, 'gun', sides=8)   # muzzle
-    box(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))   # grip
+    rbox(at(PG, (0, 0.048, -0.05)), (0.027, 0.046, 0.105), GREEN_DARK, 'gun', rot=(-0.24, 0, 0), round_=0.35)   # grip
     box(at(PG, (0, 0.0, -0.034)), (0.006, 0.06, 0.005), STEEL, 'gun')                        # trigger guard
     box(at(PG, (0, -0.03, -0.018)), (0.006, 0.005, 0.034), STEEL, 'gun')
     box(at(PG, (0, 0.004, -0.018)), (0.005, 0.008, 0.022), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))   # trigger
     box(at(PG, (0, 0.075, 0.03)), (0.01, 0.014, 0.018), STEEL, 'gun')                        # hammer
     # the slide: flat-topped, with grooves at the back and both sights
-    box(at(PG, (0, -0.02, 0.03)), (0.029, 0.185, 0.03), STEEL_BRIGHT, 'slide', taper=0.82)
+    rbox(at(PG, (0, -0.02, 0.03)), (0.029, 0.185, 0.03), STEEL_BRIGHT, 'slide', taper=0.82, round_=0.18)
     for i in range(5):
         box(at(PG, (0, 0.035 + i * 0.008, 0.028)), (0.0305, 0.004, 0.022), STEEL, 'slide')
     box(at(PG, (0, -0.045, 0.036)), (0.0305, 0.05, 0.012), STEEL, 'slide')                   # ejection port
@@ -544,7 +593,7 @@ SHOTGUN_BONES = {
 def shotgun_mesh():
     for i in range(6):   # the receiver's ribs
         box(at(SG, (0, -0.06 + i * 0.024, 0.027)), (0.027, 0.012, 0.006), GREEN_DARK, 'gun')
-    box(at(SG, (0, 0, 0)), (0.031, 0.17, 0.05), GREEN, 'gun', taper=0.8)             # receiver
+    rbox(at(SG, (0, 0, 0)), (0.031, 0.17, 0.05), GREEN, 'gun', taper=0.8)             # receiver
     box(at(SG, (-0.0155, -0.01, 0.006)), (0.002, 0.07, 0.018), BORE, 'gun')                  # ejection port
     limb(at(SG, (0, -0.085, 0.014)), at(SG, (0, -0.265, 0.014)), 0.0115, 0.011, STEEL_BRIGHT, 'gun', sides=10)    # barrel
     limb(at(SG, (0, -0.262, 0.014)), at(SG, (0, -0.268, 0.014)), 0.008, 0.008, BORE, 'gun', sides=10)
@@ -555,7 +604,7 @@ def shotgun_mesh():
     box(at(SG, (0, 0.035, -0.022)), (0.005, 0.008, 0.02), STEEL, 'gun', rot=(0.3, 0, 0))
     # the stock: a wrist behind the receiver, then the butt dropping back past the eye
     limb(at(SG, (0, 0.08, -0.004)), at(SG, (0, 0.15, -0.03)), 0.021, 0.019, GREEN_DARK, 'gun', sides=8)
-    box(at(SG, (0, 0.25, -0.055)), (0.032, 0.2, 0.075), GREEN, 'gun', rot=(0.2, 0, 0))
+    rbox(at(SG, (0, 0.25, -0.055)), (0.032, 0.2, 0.075), GREEN, 'gun', rot=(0.2, 0, 0), round_=0.4)
     # the pump: a ribbed wooden sleeve on the tube
     limb(at(SG, (0, -0.1, -0.016)), at(SG, (0, -0.215, -0.016)), 0.021, 0.021, GREEN, 'pump', sides=10)
     for i in range(5):
@@ -1526,6 +1575,27 @@ PROPS.update({
     'ShotRocket': shot_rocket(), 'ShotTracer': shot_rocket(small=True),
 })
 
+# --- and what they end in: a burst, a ball of light thrown out in spikes, that the game swells and
+# shrinks in a third of a second where a projectile lands.
+def burst(core, halo):
+    def build():
+        glow_ball((0, 0, 0.5), (0.2, 0.2, 0.2), core)
+        count = 16
+        for i in range(count):                                   # spikes all round, long and short
+            z = 1.0 - 2.0 * (i + 0.5) / count
+            r = math.sqrt(max(1.0 - z * z, 0.0))
+            a = i * 2.399963
+            d = (r * math.cos(a), r * math.sin(a), z)
+            reach = 0.5 if i % 3 == 0 else 0.34
+            cyl((d[0] * 0.12, d[1] * 0.12, 0.5 + d[2] * 0.12), (d[0] * reach, d[1] * reach, 0.5 + d[2] * reach), 0.09, 0.005, halo if i % 2 else core, sides=4, glow=True, smooth=False)
+    return build
+
+
+PROPS.update({
+    'BurstFire': burst(GLOW_WHITE, GLOW_FIRE), 'BurstBlue': burst((0.85, 0.95, 1.0), GLOW_BLUE),
+    'BurstGreen': burst((0.85, 1.0, 0.85), GLOW_GREEN), 'BurstPurple': burst((1.0, 0.8, 1.0), (0.75, 0.2, 1.0)),
+})
+
 # ============================================================================ the other weapons ====
 # The rest of the weapons in the hand (Doom98ViewModel.h), from one generator: a receiver, barrels,
 # a part that moves, a muzzle's flash or glow and one or two hands, with an Idle sway and a Fire as
@@ -1558,26 +1628,33 @@ def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels
 
     def mesh():
         bone_of_barrels = 'mover' if moving in ('spin', 'break') else 'gun'
-        box(at(origin, (0, 0, 0)), body, body_color, 'gun', taper=0.85)                                  # the receiver
+        rbox(at(origin, (0, 0, 0)), body, body_color, 'gun', taper=0.85)                                 # the receiver
+        rbox(at(origin, (0, -body[1] * 0.42, -body[2] * 0.1)), (body[0] * 0.8, body[1] * 0.3, body[2] * 0.75), trim, 'gun')        # the block the barrels leave from
+        box(at(origin, (0, body[1] * 0.38, body[2] / 2 + 0.012)), (0.01, 0.01, 0.009), BORE, 'gun')                              # a rear sight
+        box(at(origin, (0, -muzzle + 0.02, max(b[1] + b[2] for b in barrels) + 0.008)), (0.005, 0.012, 0.012), BORE, bone_of_barrels)   # the front sight
+        limb(at(origin, (0, body[1] * 0.12, -body[2] * 0.55)), at(origin, (0, body[1] * 0.26, -body[2] * 0.55)), 0.004, 0.004, STEEL, 'gun', sides=6)   # the trigger guard
+        limb(at(origin, (0, body[1] * 0.12, -body[2] * 0.55)), at(origin, (0, body[1] * 0.1, -body[2] * 0.3)), 0.004, 0.004, STEEL, 'gun', sides=6)
+        box(at(origin, (0, body[1] * 0.2, -body[2] * 0.42)), (0.005, 0.008, 0.022), STEEL_LIGHT, 'gun', rot=(0.3, 0, 0))             # the trigger
         box(at(origin, (0, 0.01, body[2] / 2)), (body[0] * 0.7, body[1] * 0.7, 0.008), trim, 'gun')       # a rail on it
         for i in range(4):
             box(at(origin, (0, -body[1] * 0.3 + i * body[1] * 0.2, body[2] * 0.15)), (body[0] * 1.03, 0.008, body[2] * 0.4), trim, 'gun')
         for across, up, radius in barrels:
             start = at(origin, (across, -body[1] / 2 + 0.01, up))
             end = at(origin, (across, -muzzle, up))
-            limb(start, end, radius, radius, barrel_color, bone_of_barrels, sides=10)
+            limb(start, end, radius, radius, barrel_color, bone_of_barrels, sides=14)
+            limb(at(end, (0, 0.03, 0)), at(end, (0, 0.0, 0)), radius * 1.18, radius * 1.18, STEEL, bone_of_barrels, sides=14)      # a collar at the muzzle
             limb(at(end, (0, 0.004, 0)), at(end, (0, -0.002, 0)), radius * 0.7, radius * 0.7, BORE, bone_of_barrels, sides=8)
         if bone_of_barrels == 'gun':
             box(at(origin, (body[0] * 0.5, -0.02, 0.0)), (0.008, 0.03, 0.012), trim, 'mover')             # a charging handle, so the bone has something
         if strips:
             for sx in (-1, 1):
                 glow_box(at(origin, (sx * body[0] * 0.52, 0, 0)), (0.004, body[1] * 0.6, body[2] * 0.3), strips, 'gun')
-        box(at(origin, (0, body[1] * 0.3, -body[2] * 0.9)), (0.026, 0.04, 0.09), GREEN_DARK, 'gun', rot=(-0.24, 0, 0))   # the grip
+        rbox(at(origin, (0, body[1] * 0.3, -body[2] * 0.9)), (0.026, 0.04, 0.09), GREEN_DARK, 'gun', rot=(-0.24, 0, 0), round_=0.4)   # the grip
         if stock:
-            box(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0))
+            rbox(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0), round_=0.4)
         hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)
         if left_hand:
-            box(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.03, 0.09, 0.025), GREEN_DARK, 'gun')      # the fore-end it holds
+            rbox(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.034, 0.11, 0.03), GREEN_DARK, 'gun', round_=0.45)     # the fore-end it holds
             hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1)
         centre = at(origin, (0, -muzzle - 0.01, 0.012))
         if muzzle_glow:
@@ -1617,7 +1694,7 @@ def view_fist():
 
     def mesh():
         hand(origin, (-0.24, 0.2, -0.46), 'gun', fingers_side=1)
-        box(at(origin, (0, -0.04, 0.0)), (0.056, 0.02, 0.08), ARM, 'mover')        # the knuckles' face
+        box(at(origin, (0.02, 0.0, 0.0)), (0.004, 0.004, 0.004), ARM, 'mover')     # inside the palm: a speck for the bone
         box(at(origin, (0, -0.2, 0.0)), (0.002, 0.002, 0.002), ARM, 'flash')       # nothing to flash: a speck for the bone
 
     def animate(arm):
@@ -1679,7 +1756,10 @@ VIEWS = {
 }
 
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-props_only, views_only = '--props' in sys.argv, '--views' in sys.argv
+props_only, views_only = '--props' in sys.argv, '--views' in sys.argv or '--hands' in sys.argv
+if '--hands' in sys.argv:      # everything held in a hand: the two built by hand, then VIEWS below
+    make('ViewPistol', PISTOL_BONES, pistol_mesh, pistol_animate, (('Idle', 1), ('Fire', 2), ('Fire', 4)), EYE)
+    make('ViewShotgun', SHOTGUN_BONES, shotgun_mesh, shotgun_animate, (('Idle', 1), ('Fire', 2), ('Fire', 18)), EYE)
 if not props_only and not views_only:
     make('Zombieman', ZOMBIE_BONES, zombie_mesh, zombie_animate,
          (('Idle', 1), ('Walk', 7), ('Attack', 8), ('Pain', 4), ('Death', 13), ('Death', 26)), FRONT, grim=True)
