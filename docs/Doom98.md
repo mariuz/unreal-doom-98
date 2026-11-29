@@ -331,7 +331,8 @@ see no difference.
   thick and the shoulders slope. After the reference's marine in kind (a square jaw, a heavy brow,
   cropped fair hair), as this project's own head: nothing is traced or copied from the picture.
   ![The live face, M22](screenshot-98-faces-2.png)
-* **This is not a MetaHuman**, and generated geometry will not be: no pores, no real hair, no
+* **The owner's decision (29 November 2026): the generated head stays; no MetaHuman.**
+  It is not one, and generated geometry will not be: no pores, no real hair, no
   blend shapes. It is the ceiling of what the art script can make. A MetaHuman's head could take
   this one's place in `ADoom98FaceRig` on the owner's machine (its own download from Epic, kept out
   of git), with its bones or curves mapped to the nine this rig drives.
