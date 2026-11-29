@@ -82,7 +82,9 @@ When a change alters the picture on purpose, the test fails and the Session Fron
 **Screenshot Comparison** tab shows the old and new images side by side; **Replace** approves the
 new one. A missing image is reported as new: approve it there, or copy the files the run saved under
 `Saved/Automation/Tmp/Entry/<Name>/<Platform>/<RHI>/` to the same path under `Test/Screenshots/`.
-Approved images are per platform and RHI (`Windows/D3D12_SM5` here).
+Approved images are per platform and RHI (`Windows/D3D12_SM5` here). `Toolsun_tests.bat DoomUE -sm5`
+runs the editor's tests on SM5, which is what a 2 GB card wants; the '98 picture has its SM5 image
+since M22.
 
 ## The switches
 

@@ -12,6 +12,7 @@ namespace Doom98LightImpl
 	constexpr float RowLightScale = 0.4f;  // lights in a row or a lattice overlap: each gives this much
 	constexpr int32 FlatStride = 2;        // glowing flats: a light every second texel
 	constexpr int32 SmoothPasses = 4;      // the base light's spread, in texels
+	constexpr float ContactShade = 0.62f;  // how much light is left hard into a corner
 	constexpr int32 NoSector = -1;
 
 	struct FPictureRule
@@ -507,6 +508,45 @@ Doom98::FLightStats Doom98::BakeLight(const FDoomMap& Map, const TArray<FVector2
 		AddLight(L, Walls, Sheet, Glow, Near);
 	}
 	Spread(Sheet, Glow, 4.f); // takes the stair steps off the shadows' edges
+
+	// ---- contact shade: light doesn't reach into the foot of a wall or a corner as it does the
+	// middle of a floor. How open a texel is: the share of the texels about it that are in the map,
+	// taken twice over five by five; then both lights are turned down where that is low. A wall
+	// samples just in front of itself, so walls take it too, and most in the corners.
+	{
+		TArray<float> Open, Wide;
+		Open.Init(0.f, Num);
+		for (int32 I = 0; I < Num; ++I)
+		{
+			Open[I] = Sheet.Sector[I] != NoSector ? 1.f : 0.f;
+		}
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			Wide.Init(0.f, Num);
+			for (int32 Y = 0; Y < Out.Height; ++Y)
+			{
+				for (int32 X = 0; X < Out.Width; ++X)
+				{
+					float Sum = 0.f;
+					for (int32 DY = -2; DY <= 2; ++DY)
+					{
+						for (int32 DX = -2; DX <= 2; ++DX)
+						{
+							Sum += Sheet.Inside(X + DX, Y + DY) ? Open[Sheet.Index(X + DX, Y + DY)] : 0.f;
+						}
+					}
+					Wide[Sheet.Index(X, Y)] = Sum / 25.f;
+				}
+			}
+			Open = Wide;
+		}
+		for (int32 I = 0; I < Num; ++I)
+		{
+			const float Shade = FMath::Lerp(ContactShade, 1.f, FMath::SmoothStep(0.35f, 0.95f, Open[I]));
+			Base[I] *= Shade;
+			Glow[I] *= Shade;
+		}
+	}
 
 	// ---- together, then out into the walls: a wall samples a little in front of itself, and
 	// bilinear filtering reaches one texel further

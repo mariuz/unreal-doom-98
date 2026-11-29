@@ -3,8 +3,8 @@
 //
 // The models are PROPS in Tools/Art98/make_models.py (ShotFire, ShotPlasma, ShotRocket...), built
 // pointing along a model's front. This component sits on the projectile, turns the model the way
-// it flies and shows it until the projectile bursts; the burst itself is Doom's sprite. Doom's
-// projectile is untouched. Outside '98's look and with -nomodels the sprite flies as before.
+// it flies and shows it until the projectile bursts; then a burst (BurstFire, BurstBlue...) swells
+// and shrinks where it landed, in place of Doom's burst frames. Doom's projectile is untouched. Outside '98's look and with -nomodels the sprite flies as before.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -14,6 +14,7 @@
 class ADoomProjectile;
 class UDoomWorld;
 class UMaterialInstanceDynamic;
+class UTexture2D;
 
 UCLASS()
 class DOOMUE_API UDoom98ShotModel : public USkeletalMeshComponent
@@ -32,6 +33,11 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	bool IsModelShown() const { return bModelShown; }
+	/** The burst's model for a projectile's model ("ShotPlasma" gives "BurstBlue"). */
+	static FString BurstFor(const FString& ShotModel);
+	/** Seconds a burst swells for, and shrinks for. */
+	static constexpr float BurstSwell = 0.08f;
+	static constexpr float BurstShrink = 0.26f;
 
 private:
 	UPROPERTY(Transient)
@@ -40,4 +46,13 @@ private:
 	/** The middle of the mesh, to sit on the middle of the missile. */
 	FVector Middle = FVector::ZeroVector;
 	bool bModelShown = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMesh> BurstMesh;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> BurstSkin;
+	/** The burst's full size, and how long it has been bursting (under 0: not yet). */
+	float BurstScale = 1.f;
+	FVector BurstMiddle = FVector::ZeroVector;
+	float BurstSeconds = -1.f;
 };

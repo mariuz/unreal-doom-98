@@ -1056,6 +1056,15 @@ open one in the editor to edit it, or play it directly. Projectiles are models w
 
 ![Converted levels in '98 and '98 LIT](docs/screenshot-98-levels.png)
 
+M21 and M22 (`feature/r98-m21`): the light bake shades the foot of walls and the corners; a
+projectile's burst is a model; Freedoom 2's 32 maps are levels too (68 in all). The corner face is
+rebuilt as a lofted head with a real profile, a heavy brow, a square jaw and cropped fair hair,
+and the hands holding the weapons have fingers round rounded, machined gun bodies.
+
+| The live face | Weapons in the hand |
+|---|---|
+| ![The face](docs/screenshot-98-faces-2.png) | ![Weapons](docs/screenshot-98-weapons-2.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
@@ -1073,7 +1082,7 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: the explosions and bursts (sprites still); Freedoom 2's maps as levels; a better head for the corner face (hair, ears and brows are still simple
+6. **Models, the rest**: the barrel's explosion (a sprite still); a better head for the corner face (hair, ears and brows are still simple
    shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.

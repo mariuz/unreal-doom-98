@@ -448,16 +448,17 @@ def make_signs():
 # The corner face as a live head (Doom98FaceRig.h): the same sculpted head, in parts bound to a few
 # bones, so the game can turn it, move its eyes, blink it, raise its brows and drop its jaw every
 # frame instead of choosing among still pictures. No wounds: blood is the game's own effect over it.
+EYE_Y = -0.44    # how far forward the eyes' centres are
 FACE_BONES = {
     'root': ((0, 0.1, -2.2), (0, 0.1, -1.6), None),
     'head': ((0, 0.1, -0.95), (0, 0.1, 0.0), 'root'),
     'jaw': ((0, -0.15, -0.3), (0, -0.8, -0.5), 'head'),
-    'eye_l': ((0.3, -0.655, 0.15), (0.3, -0.95, 0.15), 'head'),
-    'eye_r': ((-0.3, -0.655, 0.15), (-0.3, -0.95, 0.15), 'head'),
-    'lid_l': ((0.3, -0.66, 0.265), (0.3, -0.95, 0.265), 'head'),
-    'lid_r': ((-0.3, -0.66, 0.265), (-0.3, -0.95, 0.265), 'head'),
-    'brow_l': ((0.3, -0.76, 0.375), (0.3, -1.0, 0.375), 'head'),
-    'brow_r': ((-0.3, -0.76, 0.375), (-0.3, -1.0, 0.375), 'head'),
+    'eye_l': ((0.3, EYE_Y, 0.15), (0.3, EYE_Y - 0.3, 0.15), 'head'),
+    'eye_r': ((-0.3, EYE_Y, 0.15), (-0.3, EYE_Y - 0.3, 0.15), 'head'),
+    'lid_l': ((0.3, EYE_Y, 0.232), (0.3, EYE_Y - 0.3, 0.232), 'head'),
+    'lid_r': ((-0.3, EYE_Y, 0.232), (-0.3, EYE_Y - 0.3, 0.232), 'head'),
+    'brow_l': ((0.3, -0.7, 0.34), (0.3, -0.95, 0.34), 'head'),
+    'brow_r': ((-0.3, -0.7, 0.34), (-0.3, -0.95, 0.34), 'head'),
 }
 
 
@@ -524,6 +525,199 @@ def live_head(mat):
     return obj
 
 
+# The live head, since M22: a loft, not a pushed sphere. Half-width, depth forward and depth back of
+# the skull are curves over its height, a ring of points at each height takes its shape from them,
+# and the face is raised and sunk on that (brow, sockets, cheekbones, a nose with a tip and wings,
+# lips about a line the mouth opens along, a chin). The hair is the same skin lifted and coloured,
+# so the hairline fades as cropped hair does, and it is flat on top. Our own head, with a square
+# jaw and a heavy brow as the brief's marine has, not a copy of anyone's picture.
+H2_SEGS, H2_RINGS = 96, 72
+H2_MOUTH_Z = -0.42
+H2_SKIN = (0.62, 0.40, 0.29)
+H2_HAIR = (0.33, 0.25, 0.13)
+
+
+def h2_curve(points, z):
+    """A smooth curve through (z, value) points: linear between them, then softened."""
+    zs = np.array([p[0] for p in points], dtype=np.float64)
+    vs = np.array([p[1] for p in points], dtype=np.float64)
+    fine = np.linspace(zs[0], zs[-1], 400)
+    v = np.interp(fine, zs, vs)
+    for _ in range(3):
+        v = np.convolve(np.pad(v, 6, mode='edge'), np.ones(13) / 13.0, mode='valid')
+    return np.interp(z, fine, v)
+
+
+def h2_bump(v, centre, width):
+    return np.exp(-((v - centre) / width) ** 2)
+
+
+def h2_build():
+    """Returns (vertices (rings x segs x 3), colours (rings x segs x 3), weights dict) for the head's skin."""
+    # ring heights: denser over the face, one ring exactly on the mouth's line
+    zs = np.linspace(-0.97, 0.99, H2_RINGS)
+    zs[np.argmin(np.abs(zs - H2_MOUTH_Z))] = H2_MOUTH_Z
+    theta = np.linspace(0.0, 2.0 * math.pi, H2_SEGS, endpoint=False)     # 0 is the face's middle, going to his left
+    Z, T = np.meshgrid(zs, theta, indexing='ij')
+    # half-width, depth forward and depth back of the skull at each height (about y = 0.08)
+    width = h2_curve([(-0.97, 0.0), (-0.93, 0.2), (-0.85, 0.33), (-0.72, 0.45), (-0.58, 0.54), (-0.42, 0.61), (-0.25, 0.655), (-0.05, 0.69), (0.15, 0.7),
+                      (0.35, 0.71), (0.55, 0.69), (0.72, 0.6), (0.85, 0.45), (0.94, 0.26), (0.99, 0.0)], Z)
+    front = h2_curve([(-0.97, 0.1), (-0.93, 0.42), (-0.85, 0.66), (-0.76, 0.75), (-0.62, 0.72), (-0.5, 0.75), (-0.42, 0.745), (-0.33, 0.765), (-0.22, 0.73),
+                      (-0.05, 0.71), (0.12, 0.7), (0.28, 0.77), (0.45, 0.775), (0.62, 0.73), (0.78, 0.6), (0.9, 0.4), (0.99, 0.0)], Z)
+    back = h2_curve([(-0.97, 0.0), (-0.9, 0.05), (-0.75, 0.16), (-0.6, 0.26), (-0.45, 0.42), (-0.3, 0.7), (-0.12, 0.86), (0.1, 0.93), (0.35, 0.95),
+                     (0.58, 0.88), (0.76, 0.7), (0.9, 0.42), (0.99, 0.0)], Z)
+    # the section: squarer low on the face (a jaw), rounder over the skull
+    power = h2_curve([(-0.97, 0.9), (-0.75, 0.8), (-0.45, 0.84), (-0.1, 0.92), (0.3, 1.0), (0.99, 1.0)], Z)
+    s, c = np.sin(T), np.cos(T)
+    X = width * np.sign(s) * np.abs(s) ** power
+    depth = np.where(c >= 0, front, back)
+    Y = 0.08 - depth * np.sign(c) * np.abs(c) ** power
+    face = np.clip((-Y - 0.1) * 2.2, 0.0, 1.0)                 # 1 on the face, 0 from the ears back
+    ax = np.abs(X)
+
+    def out(amount):                                            # forward is -y
+        nonlocal Y
+        Y = Y - amount * face
+    # brow ridge over each eye, the dip between them, sockets, cheekbones
+    out(0.06 * h2_bump(Z, 0.31, 0.055) * h2_bump(ax, 0.3, 0.26))
+    out(-0.02 * h2_bump(Z, 0.3, 0.06) * h2_bump(X, 0.0, 0.07))
+    socket = h2_bump(ax, 0.3, 0.125) * h2_bump(Z, 0.15, 0.085)
+    out(-0.085 * socket)
+    out(0.04 * h2_bump(ax, 0.46, 0.13) * h2_bump(Z, -0.02, 0.1))
+    out(-0.03 * h2_bump(ax, 0.42, 0.13) * h2_bump(Z, -0.36, 0.14))                       # the cheek's hollow
+    # the nose: a bridge from the brow, its ridge, the ball of the tip, the wings, and tucked in underneath
+    down = np.clip((0.24 - Z) / 0.37, 0.0, 1.0)
+    onnose = (Z < 0.3) & (Z > -0.19)
+    ridge = h2_bump(X, 0.0, 0.055 + 0.045 * down)
+    out((0.03 + 0.145 * down ** 1.35) * ridge * onnose)
+    out(0.05 * h2_bump(X, 0.0, 0.09) * h2_bump(Z, -0.12, 0.055))
+    out(0.06 * h2_bump(ax, 0.11, 0.045) * h2_bump(Z, -0.135, 0.045))
+    out(-0.035 * h2_bump(X, 0.0, 0.1) * h2_bump(Z, -0.215, 0.03))
+    # the mouth: the muzzle, lips, the line between them, its corners; the dip and the chin
+    out(0.03 * h2_bump(X, 0.0, 0.28) * h2_bump(Z, -0.42, 0.12))
+    out(0.03 * h2_bump(X, 0.0, 0.17) * h2_bump(Z, H2_MOUTH_Z + 0.045, 0.03))
+    out(0.034 * h2_bump(X, 0.0, 0.15) * h2_bump(Z, H2_MOUTH_Z - 0.055, 0.036))
+    out(-0.03 * h2_bump(X, 0.0, 0.22) * h2_bump(Z, H2_MOUTH_Z, 0.012))
+    out(-0.02 * h2_bump(ax, 0.2, 0.035) * h2_bump(Z, H2_MOUTH_Z, 0.03))
+    out(-0.012 * h2_bump(ax, 0.2, 0.04) * h2_bump(Z, -0.3, 0.1))                        # the folds from nose to mouth
+    out(-0.008 * h2_bump(X, 0.0, 0.025) * h2_bump(Z, -0.27, 0.045))                     # the groove under the nose
+    out(0.045 * h2_bump(X, 0.0, 0.2) * h2_bump(Z, -0.78, 0.09))
+    # the jaw's corners, the temples, a flat-topped haircut
+    X = X * (1.0 + 0.06 * h2_bump(Z, -0.5, 0.14) * np.clip(1.0 - np.abs(Y + 0.1) * 2.0, 0.0, 1.0))
+    X = X * (1.0 - 0.035 * h2_bump(Z, 0.36, 0.14) * h2_bump(Y, -0.42, 0.25))
+    # hair: short, flat on top, faded down the sides and the back; the hairline squared off at the temples
+    hairline = 0.6 - 0.14 * np.clip(ax / 0.55, 0.0, 1.0) ** 3                              # across the forehead
+    side = np.clip((Y + 0.28) / 0.3, 0.0, 1.0)                                              # 0 on the face, 1 by the ear and behind
+    hairline = hairline * (1.0 - side) + (0.1 - 0.5 * np.clip((Y - 0.1) / 0.7, 0.0, 1.0)) * side
+    hair = np.clip((Z - hairline) / 0.07, 0.0, 1.0)
+    crop = np.clip((Z - hairline) / 0.45, 0.0, 1.0)                                         # longest on top
+    lift = 0.008 + 0.022 * crop
+    R = np.sqrt(X ** 2 + (Y - 0.08) ** 2) + 1e-6
+    X = X + hair * lift * X / R
+    Y = Y + hair * lift * (Y - 0.08) / R
+    Zs = Z + hair * 0.03 * crop
+    Zs = np.where(hair > 0, np.minimum(Zs, 0.985 + 0.0 * Zs), Zs)
+    top = np.clip((Zs - 0.8) / 0.18, 0.0, 1.0) * hair                                       # the flat top: out to a box's edge
+    X = X * (1.0 + 0.07 * top)
+    Y = 0.08 + (Y - 0.08) * (1.0 + 0.05 * top)
+    Zs = np.where(top > 0, np.minimum(Zs, 0.955 + 0.02 * top), Zs)
+    verts = np.stack([X, Y, Zs], axis=2)
+
+    # paint: skin with the blood under it, the shade of the sockets, a day's beard, lips, brows, hair
+    col = np.tile(np.array(H2_SKIN, dtype=np.float64), (H2_RINGS, H2_SEGS, 1))
+
+    def tint(to, amount):
+        nonlocal col
+        col = col + (np.array(to, dtype=np.float64) - col) * np.clip(amount, 0.0, 1.0)[..., None]
+    tint((0.42, 0.2, 0.16), 0.5 * socket * face)
+    tint((0.74, 0.3, 0.22), 0.25 * h2_bump(ax, 0.44, 0.15) * h2_bump(Z, -0.08, 0.15) * face)
+    tint((0.74, 0.32, 0.24), 0.22 * h2_bump(X, 0.0, 0.09) * h2_bump(Z, -0.12, 0.07) * face)
+    tint((0.5, 0.33, 0.27), 0.25 * h2_bump(Z, 0.45, 0.12) * face)                           # a paler brow
+    beard = np.clip((-Z - 0.2) / 0.22, 0.0, 1.0) * np.clip((-Y + 0.25) * 1.3, 0.0, 1.0) * (1.0 - h2_bump(X, 0.0, 0.17) * h2_bump(Z, H2_MOUTH_Z, 0.065))
+    tint((0.27, 0.23, 0.22), 0.4 * beard)
+    lip = h2_bump(X, 0.0, 0.18) * np.maximum(h2_bump(Z, H2_MOUTH_Z + 0.038, 0.03), h2_bump(Z, H2_MOUTH_Z - 0.05, 0.036)) * face
+    tint((0.48, 0.17, 0.15), 0.7 * lip)
+    tint((0.1, 0.03, 0.03), 0.75 * h2_bump(X, 0.0, 0.2) * h2_bump(Z, H2_MOUTH_Z, 0.007) * face)
+    tint((0.2, 0.1, 0.08), 0.5 * h2_bump(ax, 0.1, 0.035) * h2_bump(Z, -0.175, 0.02) * face)  # nostrils
+    brow = h2_bump(Z - 0.03 * (ax - 0.3), 0.33, 0.042) * np.clip((ax - 0.1) / 0.06, 0.0, 1.0) * np.clip((0.54 - ax) / 0.08, 0.0, 1.0) * face
+    tint(tuple(c * 0.4 for c in H2_HAIR), 1.6 * brow)
+    tint((0.28, 0.15, 0.12), 0.5 * np.clip((-Z - 0.84) / 0.1, 0.0, 1.0))
+    grain = np.sin(X * 91.0 + Z * 57.0) * np.sin(Y * 73.0 - Z * 113.0)
+    shade = 0.85 + 0.25 * crop + 0.06 * grain
+    tint((0.3, 0.2, 0.14), 0.35 * np.clip((Z - hairline + 0.1) / 0.1, 0.0, 1.0) * (1.0 - hair))   # the shaved edge under the hair
+    col = col * (1.0 - hair[..., None]) + np.array(H2_HAIR)[None, None, :] * shade[..., None] * hair[..., None]
+
+    # the jaw swings: below the mouth's line, most at the front; brows lift: about each brow
+    below = Z < H2_MOUTH_Z - 1e-6
+    jaw = np.where(below, np.clip(0.4 + (H2_MOUTH_Z - Z) / 0.12, 0.0, 1.0) * np.clip((0.1 - Y) / 0.5, 0.0, 1.0), 0.0)
+    weights = {'jaw': jaw}
+    for name, sx in (('brow_l', 1.0), ('brow_r', -1.0)):
+        weights[name] = 0.85 * h2_bump(X, sx * 0.3, 0.2) * h2_bump(Z, 0.34, 0.07) * face * (1.0 - hair)
+    return verts, col, weights, zs
+
+
+def h2_mesh(name='Head2'):
+    """The head as an object: a grid of quads closed at the chin and the crown, painted (alpha 1:
+    skin, the game may draw blood on it), cut along the mouth, with its vertex groups."""
+    verts, col, weights, zs = h2_build()
+    rings, segs = verts.shape[0], verts.shape[1]
+    bm = bmesh.new()
+    grid = [[bm.verts.new(verts[r, s]) for s in range(segs)] for r in range(rings)]
+    mouth_ring = int(np.argmin(np.abs(zs - H2_MOUTH_Z)))
+    lower = {}                                                  # the mouth's own lower lip: a second row of vertices on its line
+    for s in range(segs):
+        x, y, _ = verts[mouth_ring, s]
+        if y < 0 and abs(x) < 0.185:
+            lower[s] = bm.verts.new(verts[mouth_ring, s])
+    for r in range(rings - 1):
+        for s in range(segs):
+            s2 = (s + 1) % segs
+            a, b = grid[r][s], grid[r][s2]
+            c, d = grid[r + 1][s2], grid[r + 1][s]
+            if r + 1 == mouth_ring:                             # the quads under the mouth hang from the lower lip
+                c = lower.get(s2, c)
+                d = lower.get(s, d)
+            bm.faces.new((a, b, c, d))
+    bm.faces.new([grid[0][s] for s in range(segs)][::-1])       # under the chin (the neck hides it)
+    bm.faces.new([grid[rings - 1][s] for s in range(segs)])
+    bm.normal_update()
+    mesh = bpy.data.meshes.new(name)
+    where = {}
+    for r in range(rings):
+        for s in range(segs):
+            where[grid[r][s].index if grid[r][s].index >= 0 else id(grid[r][s])] = (r, s)
+    bm.verts.index_update()
+    where = {grid[r][s].index: (r, s) for r in range(rings) for s in range(segs)}
+    for s, v in lower.items():
+        where[v.index] = (mouth_ring, s)
+    index_of = dict(where)
+    lower_index = {v.index for v in lower.values()}
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    attr = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    for loop in mesh.loops:
+        r, s = index_of[loop.vertex_index]
+        c = np.clip(col[r, s], 0.0, 1.0) ** (1.0 / 2.2)
+        attr.data[loop.index].color_srgb = (c[0], c[1], c[2], 1.0)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    groups = {name_: obj.vertex_groups.new(name=name_) for name_ in ('head', 'jaw', 'brow_l', 'brow_r')}
+    for index, (r, s) in index_of.items():
+        jaw = float(weights['jaw'][r, s])
+        if index in lower_index:
+            jaw = 0.92
+        elif r == mouth_ring:
+            jaw = 0.0 if s in lower else jaw
+        brow_l, brow_r = float(weights['brow_l'][r, s]), float(weights['brow_r'][r, s])
+        head = max(1.0 - jaw - brow_l - brow_r, 0.0)
+        for name_, w in (('head', head), ('jaw', jaw), ('brow_l', brow_l), ('brow_r', brow_r)):
+            if w > 0.001:
+                groups[name_].add([index], w, 'REPLACE')
+    return obj
+
+
 def make_face_rig():
     clear_scene()
     pieces = []
@@ -547,20 +741,22 @@ def make_face_rig():
         pieces.append(obj)
         return obj
     dummy = material((1, 1, 1))
-    pieces.append(live_head(dummy))
-    scalp = sculpt_head(dummy, None, grow=1.035)
-    bm = bmesh.new()
-    bm.from_mesh(scalp.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < 0.36 + 0.75 * max(-v.co.y, 0.0) ** 2 - 0.6 * max(v.co.y, 0.0)], context='VERTS')
-    bm.to_mesh(scalp.data)
-    bm.free()
-    part(scalp, HAIR, 'head')
+    pieces.append(h2_mesh('HeadSkin'))
+    ear_skin = lerp(H2_SKIN, (0.6, 0.2, 0.15), 0.18)
     for sx in (-1, 1):
-        part(blob((sx * 0.76, 0.08, -0.02), (0.07, 0.14, 0.2), dummy, None, rot=(0, 0, sx * 0.25)), lerp(SKIN, (0.6, 0.2, 0.15), 0.12), 'head', skin=True)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.47, depth=0.8, location=(0, 0.12, -0.95))
-    part(smooth(bpy.context.active_object, dummy, None), lerp(SKIN, DARK, 0.2), 'root', skin=True)
-    # the armour sits higher than in the stills: a collar close under the jaw
-    for loc, size, color in (((0, 0.1, -1.83), (2.7, 1.15, 0.9), ARMOR), ((0, 0.05, -1.36), (1.5, 1.2, 0.34), ARMOR_DARK), ((0, -0.44, -1.68), (0.9, 0.22, 0.5), ARMOR_DARK)):
+        # an ear: the shell, its rim, and the dark of it
+        part(blob((sx * 0.705, 0.16, 0.06), (0.045, 0.12, 0.19), dummy, None, rot=(0.12, sx * 0.1, sx * 0.3)), ear_skin, 'head', skin=True)
+        part(blob((sx * 0.74, 0.17, 0.09), (0.03, 0.1, 0.16), dummy, None, rot=(0.12, sx * 0.1, sx * 0.3)), lerp(ear_skin, H2_SKIN, 0.5), 'head', skin=True)
+        part(blob((sx * 0.745, 0.13, 0.05), (0.02, 0.05, 0.08), dummy, None, segments=12, rings=8), lerp(ear_skin, DARK, 0.6), 'head')
+    # the neck: thick, leaning forward a little, with the muscles from behind the ears to the collar
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.56, radius2=0.44, depth=1.0, location=(0, 0.22, -0.98), rotation=(math.radians(-6), 0, 0))
+    part(smooth(bpy.context.active_object, dummy, None), lerp(H2_SKIN, DARK, 0.22), 'root', skin=True)
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.5, radius2=0.2, depth=1.1, location=(sx * 0.62, 0.3, -1.22),
+                                        rotation=(0, math.radians(sx * 62), 0))
+        part(smooth(bpy.context.active_object, dummy, None), ARMOR_DARK, 'root')                          # the shoulders' slope
+    part(blob((0, -0.19, -1.06), (0.07, 0.06, 0.09), dummy, None, segments=12, rings=8), lerp(H2_SKIN, DARK, 0.18), 'root', skin=True)   # the throat
+    for loc, size, color in (((0, 0.14, -1.9), (2.9, 1.25, 0.9), ARMOR), ((0, 0.12, -1.44), (1.5, 1.3, 0.3), ARMOR_DARK), ((0, -0.42, -1.72), (0.9, 0.22, 0.44), ARMOR_DARK)):
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
         piece = bpy.context.active_object
         piece.scale = size
@@ -568,18 +764,21 @@ def make_face_rig():
         bevel.width = 0.09
         bevel.segments = 3
         part(smooth(piece, dummy, None), color, 'root')
+    lid_skin = lerp(H2_SKIN, (0.42, 0.2, 0.16), 0.35)
     for name, sx in (('l', 1), ('r', -1)):
-        centre = Vector((sx * 0.3, -0.655, 0.15))
-        part(blob(centre, (0.135, 0.105, 0.1), dummy, None), WHITE, 'eye_' + name)
-        part(blob(centre + Vector((0, -0.09, 0)), (0.072, 0.025, 0.072), dummy, None, segments=16, rings=10), IRIS, 'eye_' + name)
-        part(blob(centre + Vector((0, -0.104, 0)), (0.036, 0.018, 0.036), dummy, None, segments=12, rings=8), DARK, 'eye_' + name)
-        part(blob(centre + Vector((0, -0.004, 0.115)), (0.15, 0.115, 0.055), dummy, None), lerp(SKIN, (0.45, 0.24, 0.18), 0.25), 'lid_' + name, skin=True)
-        part(blob(centre + Vector((0, -0.002, -0.128)), (0.145, 0.105, 0.035), dummy, None), SKIN, 'head', skin=True)
-        part(blob((sx * 0.3, -0.76, 0.375), (0.2, 0.055, 0.045), dummy, None, rot=(0.25, 0, sx * 0.12), segments=16, rings=8), HAIR, 'brow_' + name)
-    mouth_y, mouth_z, width = -0.8, MOUTH_Z, 0.2
+        centre = Vector((sx * 0.3, EYE_Y, 0.15))
+        part(blob(centre, (0.108, 0.1, 0.094), dummy, None), WHITE, 'eye_' + name)
+        part(blob(centre + Vector((0, -0.082, 0)), (0.055, 0.024, 0.055), dummy, None, segments=20, rings=10), lerp(IRIS, DARK, 0.55), 'eye_' + name)   # the iris' dark rim
+        part(blob(centre + Vector((0, -0.086, 0)), (0.047, 0.024, 0.047), dummy, None, segments=20, rings=10), IRIS, 'eye_' + name)
+        part(blob(centre + Vector((0, -0.102, 0)), (0.022, 0.014, 0.022), dummy, None, segments=12, rings=8), DARK, 'eye_' + name)
+        part(blob(centre + Vector((sx * 0.012, -0.108, 0.016)), (0.008, 0.005, 0.008), dummy, None, segments=8, rings=6), WHITE, 'eye_' + name)       # a light in it
+        # lids: thin shells over the ball, the upper one moving
+        part(blob(centre + Vector((0, -0.008, 0.082)), (0.128, 0.108, 0.058), dummy, None), lid_skin, 'lid_' + name, skin=True)
+        part(blob(centre + Vector((0, -0.004, -0.098)), (0.124, 0.104, 0.04), dummy, None), lid_skin, 'head', skin=True)
+    mouth_y, mouth_z, width = -0.72, H2_MOUTH_Z, 0.17
     part(blob((0, mouth_y + 0.2, mouth_z - 0.05), (width * 0.9, 0.07, 0.09), dummy, None, segments=16, rings=8), DARK, 'head')        # the mouth's dark
-    part(blob((0, mouth_y + 0.14, mouth_z - 0.02), (width * 0.8, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'head')   # upper teeth
-    part(blob((0, mouth_y + 0.14, mouth_z - 0.05), (width * 0.76, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'jaw')    # lower teeth
+    part(blob((0, mouth_y + 0.13, mouth_z - 0.02), (width * 0.8, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'head')   # upper teeth
+    part(blob((0, mouth_y + 0.13, mouth_z - 0.05), (width * 0.76, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'jaw')    # lower teeth
 
     bpy.ops.object.select_all(action='DESELECT')
     for obj in pieces:
@@ -626,7 +825,7 @@ def make_face_rig():
         bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0)
     if '--preview' in sys.argv:
         # a look at it without the game: the vertex colours under a studio light
-        setup_scene(576, 696, (0, -8, -0.21), (0, 0, -0.21), 2.35)
+        setup_scene(576, 696, (0, -8, -0.21), (0, 0, -0.21), 2.6)
         scene.render.engine = 'BLENDER_WORKBENCH'
         scene.display.shading.light = 'STUDIO'
         scene.display.shading.color_type = 'VERTEX'

@@ -298,6 +298,51 @@ see no difference.
   in three colours, two plasmas, the BFG's ball, the rocket and the revenant's missile, eight
   models for nine projectiles, turned to where they are going. The burst is still Doom's sprite.
 
+## M21: light that falls off into corners, bursts, the second IWAD
+
+* **Contact shade.** The comparison's second gap was the light: flat to the wall's foot. The bake
+  now works out how open each texel of the sheet is (the share of the texels about it that are in
+  the map, taken twice over five by five) and turns both lights down where that is low, to 0.62
+  hard into a corner (`ContactShade` in `Doom98Light.cpp`). Floors darken toward walls, corners
+  are the darkest, and a wall, which samples just in front of itself, takes it too. It moved the
+  '98 picture of E1M1 by 15.8%.
+* **Bursts.** A projectile that lands swaps its model for a burst (`BurstFire`, `BurstBlue`,
+  `BurstGreen`, `BurstPurple`) that swells in 0.08 seconds and shrinks in 0.26, larger for what
+  does splash damage and for the BFG, in place of Doom's burst frames. The barrel's own explosion
+  is still Doom's sprite.
+* **Freedoom 2's 32 maps are levels too** (`-importmap=all -iwad=<freedoom2.wad>`, then
+  `-rebaketiles=all` with the same `-iwad`): 68 levels in `Content/Doom/Maps`, 99 MB. A level only
+  names its map, so one of Freedoom 2's is played with that IWAD set
+  (`/Game/Doom/Maps/L_MAP02 -game -iwad=...`), like the map itself.
+
+## M22: a face and hands worth looking at
+
+* **The head is a loft now**, not a pushed sphere (`h2_build`, `h2_mesh` in `make_art.py`): the
+  skull's half-width, its depth forward and its depth back are curves over its height, each ring
+  of points takes a squarer or rounder section from them, and the face is raised and sunk on
+  that: a brow ridge, sockets, cheekbones and the hollows under them, a nose with a bridge, a tip
+  and wings, lips about a line the mouth opens along, a chin and a jaw with corners. 72 rings of
+  96 points. The hair is the same skin lifted and coloured, so the hairline fades as cropped hair
+  does, flat on top; brows, lips, a day's beard, the sockets' shade and the blood in the cheeks
+  are painted by where a point is. The brows are part of the skin and weighted to the brow bones,
+  so they move with it; the mouth is a second row of points on its own ring, weighted to the jaw.
+  Eyes have a dark rim to the iris and a light in them, the ears a rim and a hollow, the neck is
+  thick and the shoulders slope. After the reference's marine in kind (a square jaw, a heavy brow,
+  cropped fair hair), as this project's own head: nothing is traced or copied from the picture.
+  ![The live face, M22](screenshot-98-faces-2.png)
+* **This is not a MetaHuman**, and generated geometry will not be: no pores, no real hair, no
+  blend shapes. It is the ceiling of what the art script can make. A MetaHuman's head could take
+  this one's place in `ADoom98FaceRig` on the owner's machine (its own download from Epic, kept out
+  of git), with its bones or curves mapped to the nine this rig drives.
+* **Hands have fingers.** `hand()` in `make_models.py` builds a palm, four fingers of three joints
+  wrapped round the grip with knuckles and nails, a thumb over the top, a wrist and a forearm that
+  thickens to its muscle. `rbox()` is a box with its edges rounded off and smooth shading: the
+  pistol's frame, grip and slide, the shotgun's receiver and stock and the generated weapons'
+  receivers, grips, stocks and fore-ends use it, and the generated weapons gained sights, a trigger
+  with its guard, a block the barrels leave from and a collar at each muzzle.
+  `-- --hands` rebuilds all nine.
+  ![Weapons in the hand, M22](screenshot-98-weapons-2.png)
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -309,9 +354,9 @@ again on 28 November 2026 beside this project's own screenshots. Piece by piece:
 | Hazard-striped lintels over doors, an amber sign over a doorway ("nuclear plant") | door frames with hazard lintels, eight amber signs | matches; our sign set is small and generic |
 | A blue holographic panel in the air | holo panels with frames, typed lines and bars | matches |
 | Floors of worn plates with a yellow line, steps with a nosing | plates, a painted line, step nosings | the pieces match; ours have no wear |
-| Soft, directional light with dark corners and glow from fixtures | a baked light sheet with coloured fixture light | flatter here: little contact shadow, no darkening into corners |
-| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | the idea matches; our hands and guns are much simpler shapes |
-| A painted, photo-like portrait of the marine with a cut on his cheek | a live rigged head, blood drawn on by damage | ours moves and bleeds, the reference's is far better drawn |
+| Soft, directional light with dark corners and glow from fixtures | a baked light sheet with coloured fixture light | since M21 the bake shades the foot of every wall and the corners; still no cast shadows from things or soft bounce |
+| A green ribbed pump shotgun in a well-modelled bare hand and forearm | a green ribbed shotgun in a blocky hand; all nine weapons modelled | the idea matches; since M22 the hand has fingers and the guns rounded bodies and sights, still far simpler than the reference's model |
+| A painted, photo-like portrait of the marine with a cut on his cheek | a live rigged head, blood drawn on by damage | ours moves and bleeds; since M22 it is a lofted head with the same kind of features, still plainly a game model beside a painted portrait |
 | Green HUD type with small icons, a bracket round the portrait, an ammo gauge, a "new message" line | the same layout in a monospaced engine font, no icons | close; no icons, no message frame |
 | A red corporate-grunge menu with a screaming face | a printed-looking menu made from FIREBLU with a one-ink marine | the same idea, a simpler picture |
 | Monsters, pickups, effects | models for monsters and things | the reference shows none to compare |
@@ -611,7 +656,11 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     painted into the built surfaces.
 21. **M20** (done): every map of the IWAD converted to an Unreal level with baked tiles;
     projectiles as models.
-22. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+22. **M21** (done): contact shade in the light bake, bursts as models, Freedoom 2's maps as levels
+    (68 levels in all).
+23. **M22** (done, the owner's ask): the face rebuilt as a lofted head after the reference's
+    marine; hands with fingers and machined bodies for the weapons.
+24. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 
