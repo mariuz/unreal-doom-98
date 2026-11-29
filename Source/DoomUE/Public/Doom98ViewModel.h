@@ -22,6 +22,9 @@ class UDoomWorld;
 class UDynamicMeshComponent;
 class USkeletalMeshComponent;
 class UAnimSequence;
+class USkeletalMesh;
+class UPoseableMeshComponent;
+class UTexture2D;
 class UMaterialInstanceDynamic;
 
 UCLASS()
@@ -81,6 +84,23 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Skin;
 	bool bRigged = false;
+
+	/** Unreal's hands on the weapon's grips (Epic's XR mannequin hands, when the project has them):
+	 *  one where the model has a hand_r bone, one, mirrored, where it has a hand_l. The model's own
+	 *  hands (its second material slot) are hidden while they show. */
+	void BuildHands(USkeletalMesh* WeaponMesh);
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UPoseableMeshComponent>> Hands;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> HandSkin;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> HandColour;
+
+public:
+	/** How many of Unreal's hands are on the weapon now (0: the model's own). */
+	int32 NumUnrealHands() const { return Hands.Num(); }
+
+private:
 	FName Playing;
 	uint16 LastFlash = 0;
 

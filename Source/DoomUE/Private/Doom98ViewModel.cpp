@@ -14,6 +14,10 @@
 #include "Engine/Texture2D.h"
 #include "Animation/AnimSequence.h"
 #include "DoomGameMode.h"
+#include "DoomSettings.h"
+#include "ReferenceSkeleton.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Misc/CommandLine.h"
 
 namespace Doom98ViewModelImpl
 {
@@ -378,6 +382,253 @@ UDynamicMeshComponent* UDoom98ViewModel::NewPart(const TCHAR* Name, UMaterialIns
 	return C;
 }
 
+namespace Doom98HandsImpl
+{
+	const TCHAR* const RightHandPath = TEXT("/Game/XRMannequins/Meshes/SKM_MannyXR_right.SKM_MannyXR_right");
+	const TCHAR* const LeftHandPath = TEXT("/Game/XRMannequins/Meshes/SKM_MannyXR_left.SKM_MannyXR_left");
+
+	/** How Epic's hand closes on what it holds (the tuning switches in BuildHands change these, for looking). */
+	struct FHandFit
+	{
+		/** The angle at the wrist between the back of the hand and the line to the grip's middle (degrees). */
+		float Wrist = 32.f;
+		/** How far off the palm the middle of the grip is, and how far past the knuckles' roots (cm). */
+		float Depth = 3.2f;
+		float Past = 0.5f;
+		/** How far the fingers close (1: a fist), and the hand's size. */
+		float Curl = 1.f;
+		float Size = 1.f;
+	};
+
+	/** The joints of a finger, and how far each bends in a closed hand (degrees). */
+	const TCHAR* const Fingers[] = { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
+	const float FingerBend[3] = { 58.f, 78.f, 46.f };
+	const float ThumbBend[3] = { 22.f, 20.f, 34.f };
+}
+
+void UDoom98ViewModel::BuildHands(USkeletalMesh* WeaponMesh)
+{
+	using namespace Doom98HandsImpl;
+	for (UPoseableMeshComponent* Old : Hands)
+	{
+		if (Old)
+		{
+			Old->DestroyComponent();
+		}
+	}
+	Hands.Reset();
+	if (!Rigged || !WeaponMesh)
+	{
+		return;
+	}
+	Rigged->ShowMaterialSection(1, 1, true, 0);
+	static const bool bOwnHands = FParse::Param(FCommandLine::Get(), TEXT("ownhands"));
+	// (the automation tests draw the model's own hands: Epic's are in no checkout but a machine that
+	// copied them in, and the approved pictures must be the same everywhere)
+	if (bOwnHands || GIsAutomationTesting || !GetDefault<UDoomSettings>()->bDoom98UnrealHands)
+	{
+		return;
+	}
+	USkeletalMesh* RightMesh = LoadObject<USkeletalMesh>(nullptr, RightHandPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	USkeletalMesh* LeftMesh = LoadObject<USkeletalMesh>(nullptr, LeftHandPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Material = DoomAssets::Doom98SkinMaterial();
+	if (!RightMesh || !LeftMesh || !Material)
+	{
+		return; // the project hasn't Epic's hands (Tools/copy_unreal_hands.bat): the model's own
+	}
+	// where a skeleton's bones are at rest
+	const auto AtRestOf = [](const FReferenceSkeleton& Skeleton)
+	{
+		TArray<FTransform> AtRest;
+		AtRest.SetNum(Skeleton.GetNum());
+		for (int32 i = 0; i < Skeleton.GetNum(); ++i)
+		{
+			const int32 Parent = Skeleton.GetParentIndex(i);
+			AtRest[i] = Parent >= 0 ? Skeleton.GetRefBonePose()[i] * AtRest[Parent] : Skeleton.GetRefBonePose()[i];
+		}
+		return AtRest;
+	};
+	const FReferenceSkeleton& Weapon = WeaponMesh->GetRefSkeleton();
+	const TArray<FTransform> WeaponAtRest = AtRestOf(Weapon);
+	if (!HandSkin)
+	{
+		// one flat skin colour: the material shades it by the hand's own shape
+		HandColour = UTexture2D::CreateTransient(2, 2, PF_B8G8R8A8);
+		if (HandColour && HandColour->GetPlatformData() && HandColour->GetPlatformData()->Mips.Num() > 0)
+		{
+			FColor* Texels = (FColor*)HandColour->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Texels[i] = FColor(150, 100, 76, 255);
+			}
+			HandColour->GetPlatformData()->Mips[0].BulkData.Unlock();
+			HandColour->SRGB = true;
+			HandColour->UpdateResource();
+		}
+		HandSkin = UMaterialInstanceDynamic::Create(Material, this);
+		HandSkin->SetTextureParameterValue(TEXT("Skin"), HandColour);
+		HandSkin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
+	}
+	// -handwrist=deg -handdepth=cm -handpast=cm -handcurl=0..1.5 -handsize=: tuning, for looking
+	FHandFit Fit;
+	FParse::Value(FCommandLine::Get(), TEXT("-handwrist="), Fit.Wrist);
+	FParse::Value(FCommandLine::Get(), TEXT("-handdepth="), Fit.Depth);
+	FParse::Value(FCommandLine::Get(), TEXT("-handpast="), Fit.Past);
+	FParse::Value(FCommandLine::Get(), TEXT("-handcurl="), Fit.Curl);
+	FParse::Value(FCommandLine::Get(), TEXT("-handsize="), Fit.Size);
+	for (const bool bLeft : { false, true })
+	{
+		const TCHAR* const Side = bLeft ? TEXT("l") : TEXT("r");
+		const auto Named = [Side](const TCHAR* Bone) { return FName(*FString::Printf(TEXT("%s_%s"), Bone, Side)); };
+		const int32 Wrist = Weapon.FindBoneIndex(Named(TEXT("hand")));
+		const int32 Forearm = Weapon.FindBoneIndex(Named(TEXT("arm")));
+		const int32 Grip = Weapon.FindBoneIndex(Named(TEXT("grip")));
+		const int32 Axis = Weapon.FindBoneIndex(Named(TEXT("axis")));
+		if (Wrist == INDEX_NONE || Forearm == INDEX_NONE || Grip == INDEX_NONE || Axis == INDEX_NONE)
+		{
+			continue;
+		}
+		USkeletalMesh* HandMesh = bLeft ? LeftMesh : RightMesh;
+		const FReferenceSkeleton& HandSkeleton = HandMesh->GetRefSkeleton();
+		const TArray<FTransform> HandAtRest = AtRestOf(HandSkeleton);
+		const auto HandAt = [&](const TCHAR* Bone, FVector& Out)
+		{
+			const int32 Index = HandSkeleton.FindBoneIndex(Named(Bone));
+			if (Index != INDEX_NONE)
+			{
+				Out = HandAtRest[Index].GetLocation();
+			}
+			return Index != INDEX_NONE;
+		};
+		// the hand's own directions, from where its bones are: out along the hand, across the knuckles, off the palm
+		FVector HandWrist, Index1, Middle1, Middle3, Pinky1, Thumb3;
+		if (!HandAt(TEXT("hand"), HandWrist) || !HandAt(TEXT("index_01"), Index1) || !HandAt(TEXT("middle_01"), Middle1)
+			|| !HandAt(TEXT("middle_03"), Middle3) || !HandAt(TEXT("pinky_01"), Pinky1) || !HandAt(TEXT("thumb_03"), Thumb3))
+		{
+			continue;
+		}
+		const FVector Out = (Middle1 - HandWrist).GetSafeNormal();
+		FVector Palm = FVector::CrossProduct(Out, (Index1 - Pinky1).GetSafeNormal()).GetSafeNormal();
+		// the thumb's end is on the palm's side of the hand
+		if (FVector::DotProduct(Thumb3 - Middle1, Palm) < 0)
+		{
+			Palm = -Palm;
+		}
+		const FVector Across = FVector::CrossProduct(Palm, Out);
+		const FVector Knuckles = (Index1 + Middle1 + Pinky1) / 3.f;
+		// the middle of what a closed hand holds: off the palm, a little past the knuckles' roots
+		const FVector Holds = Knuckles + Palm * Fit.Depth + Out * Fit.Past;
+
+		// on the weapon: the hand carries on from the forearm, across what is held
+		const FVector GripAt = WeaponAtRest[Grip].GetLocation();
+		const FVector Held = (WeaponAtRest[Axis].GetLocation() - GripAt).GetSafeNormal();
+		const FVector FromArm = (GripAt - WeaponAtRest[Forearm].GetLocation()).GetSafeNormal();
+		const FVector InPlane = (FromArm - Held * FVector::DotProduct(FromArm, Held)).GetSafeNormal();
+		if (InPlane.IsNearlyZero() || Held.IsNearlyZero())
+		{
+			continue;
+		}
+		const FVector Other = FVector::CrossProduct(Held, InPlane);
+		// tipped back at the wrist one way or the other: the way that leaves the wrist nearest where the model has it
+		const float C = FMath::Cos(FMath::DegreesToRadians(Fit.Wrist)), Sn = FMath::Sin(FMath::DegreesToRadians(Fit.Wrist));
+		FVector WantOut = InPlane, WantPalm = Other;
+		float Best = BIG_NUMBER;
+		for (const float Way : { 1.f, -1.f })
+		{
+			const FVector TryOut = InPlane * C - Other * Sn * Way, TryPalm = InPlane * Sn + Other * C * Way;
+			// where that would put the wrist: back from the grip by what the hand holds
+			const FVector ToHeld = Holds - HandWrist;
+			const FVector TryWrist = GripAt - (TryOut * FVector::DotProduct(ToHeld, Out) + TryPalm * FVector::DotProduct(ToHeld, Palm)) * Fit.Size;
+			const float Far = FVector::DistSquared(TryWrist, WeaponAtRest[Wrist].GetLocation());
+			if (Far < Best)
+			{
+				Best = Far;
+				WantOut = TryOut;
+				WantPalm = TryPalm;
+			}
+		}
+		const FVector WantAcross = FVector::CrossProduct(WantPalm, WantOut);
+		UE_LOG(LogDoomRender, Verbose, TEXT("'98 hand %s: out %s across %s palm %s holds %s | held %s arm %s wantOut %s wantPalm %s wristOff %.1f"), Side,
+			*Out.ToCompactString(), *Across.ToCompactString(), *Palm.ToCompactString(), *(Holds - HandWrist).ToCompactString(),
+			*Held.ToCompactString(), *FromArm.ToCompactString(), *WantOut.ToCompactString(), *WantPalm.ToCompactString(), FMath::Sqrt(Best));
+		// the turn that takes the hand's directions to the wanted ones, and the move that puts what it holds on the grip
+		const FMatrix From(Out, Across, Palm, FVector::ZeroVector), To(WantOut, WantAcross, WantPalm, FVector::ZeroVector);
+		const FQuat Turn = (From.GetTransposed() * To).ToQuat();
+		const FTransform WantedMesh(Turn, GripAt - Turn.RotateVector(Holds * Fit.Size), FVector(Fit.Size));
+
+		UPoseableMeshComponent* Hand = NewObject<UPoseableMeshComponent>(GetOwner(),
+			MakeUniqueObjectName(GetOwner(), UPoseableMeshComponent::StaticClass(), bLeft ? TEXT("ViewModel98HandL") : TEXT("ViewModel98HandR")), RF_Transient);
+		Hand->SetupAttachment(Rigged, Named(TEXT("hand")));
+		Hand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Hand->SetCollisionResponseToAllChannels(ECR_Ignore); // the project's own channels default to Block
+		Hand->SetGenerateOverlapEvents(false);
+		Hand->SetCastShadow(false);
+		Hand->bAffectDistanceFieldLighting = false;
+		Hand->SetOnlyOwnerSee(true);
+		Hand->SetBoundsScale(8.f);
+		Hand->SetRelativeTransform(WantedMesh.GetRelativeTransform(WeaponAtRest[Wrist]));
+		Hand->RegisterComponent();
+		Hand->SetSkinnedAssetAndUpdate(HandMesh, true);
+		for (int32 i = 0; i < FMath::Max(Hand->GetNumMaterials(), 1); ++i)
+		{
+			Hand->SetMaterial(i, HandSkin);
+		}
+		// closed round what it holds: every finger joint turned about the knuckles' line, toward the palm
+		if (Hand->BoneSpaceTransforms.Num() == HandSkeleton.GetNum())
+		{
+			FVector Hinge = Across;
+			if (FVector::DotProduct(FQuat(Hinge, 0.3f).RotateVector(Out), Palm) < 0)
+			{
+				Hinge = -Hinge;
+			}
+			const auto Bend = [&](const TCHAR* Bone, const FVector& About, float Degrees)
+			{
+				const int32 Index = HandSkeleton.FindBoneIndex(Named(Bone));
+				const int32 Parent = Index != INDEX_NONE ? HandSkeleton.GetParentIndex(Index) : INDEX_NONE;
+				if (Parent != INDEX_NONE)
+				{
+					// in the hand's directions at rest, carried by the joints before it
+					FTransform Local = HandSkeleton.GetRefBonePose()[Index];
+					Local.SetRotation((HandAtRest[Parent].GetRotation().Inverse() * FQuat(About, FMath::DegreesToRadians(Degrees * Fit.Curl))
+						* HandAtRest[Index].GetRotation()).GetNormalized());
+					Hand->BoneSpaceTransforms[Index] = Local;
+				}
+			};
+			for (const TCHAR* Finger : Fingers)
+			{
+				for (int32 Joint = 0; Joint < 3; ++Joint)
+				{
+					Bend(*FString::Printf(TEXT("%s_0%d"), Finger, Joint + 1), Hinge, FingerBend[Joint]);
+				}
+			}
+			// the thumb closes on what is held: each joint turned whichever way brings its end nearer the
+			// middle of the grip, the root about the hand's length, the others about the palm's own direction
+			FVector Thumb1 = Thumb3, Thumb2 = Thumb3;
+			HandAt(TEXT("thumb_01"), Thumb1);
+			HandAt(TEXT("thumb_02"), Thumb2);
+			const auto Toward = [&](const FVector& Joint, const FVector& About, float Degrees)
+			{
+				const FVector Reach = Thumb3 - Joint;
+				const float Angle = FMath::DegreesToRadians(Degrees);
+				const float Plus = FVector::DistSquared(Joint + FQuat(About, Angle).RotateVector(Reach), Holds);
+				const float Minus = FVector::DistSquared(Joint + FQuat(-About, Angle).RotateVector(Reach), Holds);
+				return Plus <= Minus ? About : -About;
+			};
+			Bend(TEXT("thumb_01"), Toward(Thumb1, Out, ThumbBend[0]), ThumbBend[0]);
+			Bend(TEXT("thumb_02"), Toward(Thumb2, Palm, ThumbBend[1]), ThumbBend[1]);
+			Bend(TEXT("thumb_03"), Toward(Thumb2, Palm, ThumbBend[2]), ThumbBend[2]);
+			Hand->MarkRefreshTransformDirty();
+			Hand->RefreshBoneTransforms();
+		}
+		Hands.Add(Hand);
+	}
+	if (Hands.Num() > 0)
+	{
+		Rigged->ShowMaterialSection(1, 1, false, 0); // the model's own hands give way
+		UE_LOG(LogDoomRender, Log, TEXT("'98 view model: %d of Unreal's hands on it"), Hands.Num());
+	}
+}
+
 void UDoom98ViewModel::Build(const FString& WeaponSprite)
 {
 	using namespace Doom98ViewModelImpl;
@@ -424,6 +675,7 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 			Skin->SetScalarParameterValue(TEXT("UseSkin"), Baked ? 1.f : 0.f);
 			IdleAnim = Idle;
 			FireAnim = Fire;
+			BuildHands(Mesh);
 			Rigged->PlayAnimation(IdleAnim, true);
 			Playing = TEXT("Idle");
 			LastFlash = 0;
@@ -493,6 +745,13 @@ void UDoom98ViewModel::Update(const ADoomPlayer& Player, const UDoomWorld* World
 	if (Rigged)
 	{
 		Rigged->SetVisibility(bShow && bRigged);
+		for (UPoseableMeshComponent* Hand : Hands)
+		{
+			if (Hand)
+			{
+				Hand->SetVisibility(bShow && bRigged);
+			}
+		}
 	}
 	if (!bShow)
 	{
@@ -527,6 +786,10 @@ void UDoom98ViewModel::Update(const ADoomPlayer& Player, const UDoomWorld* World
 		if (World && Skin)
 		{
 			Skin->SetVectorParameterValue(TEXT("Light"), WeaponLight(Player, *World));
+			if (HandSkin)
+			{
+				HandSkin->SetVectorParameterValue(TEXT("Light"), WeaponLight(Player, *World));
+			}
 		}
 		return;
 	}

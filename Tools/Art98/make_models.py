@@ -285,9 +285,26 @@ def bake_skin(name, body, grim=False):
 def make(name, bones, build_mesh, animate, shots, camera, grim=False):
     """One model: mesh, armature, actions, FBX; and its preview pictures when asked."""
     clear_scene()
+    HANDS.clear()
     build_mesh()
     body = join(name)
     bake_skin(name, body, grim)
+    if HANDS:
+        bones = dict(bones)
+        for side, wrist, forearm, rides, grip, held in HANDS:
+            bones['hand_' + side] = (wrist, at(wrist, (0, -0.05, 0)), rides)
+            bones['arm_' + side] = (forearm, at(forearm, (0, -0.05, 0)), 'hand_' + side)
+            bones['grip_' + side] = (grip, at(grip, (0, -0.05, 0)), 'hand_' + side)
+            bones['axis_' + side] = (held, at(held, (0, -0.05, 0)), 'hand_' + side)
+        # slot 0: the weapon and the forearms; slot 1: the hands
+        body.data.materials.append(bpy.data.materials.new('Body98'))
+        body.data.materials.append(bpy.data.materials.new('Hands98'))
+        group = body.vertex_groups.get('hands98')
+        if group:
+            marked = {v.index for v in body.data.vertices if any(g.group == group.index for g in v.groups)}
+            for poly in body.data.polygons:
+                poly.material_index = 1 if all(v in marked for v in poly.vertices) else 0
+            body.vertex_groups.remove(group)
     arm = build_armature(bones)
     body.parent = arm
     modifier = body.modifiers.new('Armature', 'ARMATURE')
@@ -489,15 +506,28 @@ def rbox(center, size, color, bone, taper=1.0, rot=(0, 0, 0), round_=0.22, smoot
     return finish(obj, color, bone, smooth=smooth)
 
 
+HANDS = []          # the hands of the model being built: (side, wrist, a point up the forearm, the bone it rides)
+
+
+def mark_hand(first):
+    """Marks the parts made since `first` as hand: they get their own material slot (make()), which
+    the game hides when it draws Unreal's hand there instead."""
+    for obj in parts[first:]:
+        group = obj.vertex_groups.new(name='hands98')
+        group.add([v.index for v in obj.data.vertices], 1.0, 'REPLACE')
+
+
 KNUCKLE = (0.56, 0.33, 0.24)
 NAIL = (0.62, 0.48, 0.42)
 
 
-def hand(grip, elbow, bone, fingers_side=1):
+def hand(grip, elbow, bone, fingers_side=1, axis=(0, 0, 1)):
     """A bare hand closed round a grip at `grip`: a palm, four fingers of three joints each wrapped
     round its front, a thumb over the other side, a band on the wrist and the forearm running to
-    `elbow` out of view. fingers_side: which side of the grip the palm is on."""
+    `elbow` out of view. fingers_side: which side of the grip the palm is on. axis: the way the thing
+    held runs through the fist (up a pistol's grip, along a pump), for Unreal's hand to close round."""
     f = fingers_side
+    first = len(parts)
     rbox(at(grip, (f * 0.02, 0.008, 0.0)), (0.03, 0.062, 0.088), ARM, bone, round_=0.4)                 # the palm
     rbox(at(grip, (f * 0.026, 0.03, -0.03)), (0.032, 0.04, 0.05), ARM, bone, round_=0.45)                # the heel of the hand
     for i in range(4):                                                                                  # index finger first, down the grip
@@ -528,6 +558,17 @@ def hand(grip, elbow, bone, fingers_side=1):
     def along(t):
         return [wrist[i] + (elbow[i] - wrist[i]) * t for i in range(3)]
     ball(wrist, (0.03, 0.03, 0.03), ARM, bone, subdivisions=2)
+    mark_hand(first)
+    # where Unreal's own hand goes when the game has it (Doom98ViewModel.h): a bone at the wrist and
+    # one up the forearm, each with a speck so that the importer keeps it
+    side = 'r' if f == 1 else 'l'
+    through = Vector(axis).normalized() * 0.05
+    held = (grip[0] + through.x, grip[1] + through.y, grip[2] + through.z)
+    HANDS.append((side, tuple(wrist), tuple(along(0.3)), bone, tuple(grip), held))
+    box(wrist, (0.002, 0.002, 0.002), ARM, 'hand_' + side)
+    box(along(0.3), (0.002, 0.002, 0.002), ARM, 'arm_' + side)
+    box(grip, (0.002, 0.002, 0.002), ARM, 'grip_' + side)
+    box(held, (0.002, 0.002, 0.002), ARM, 'axis_' + side)
     limb(wrist, along(0.12), 0.029, 0.031, ARM, bone, sides=12)
     limb(along(0.1), along(0.2), 0.034, 0.036, STRAP, bone, sides=12, smooth=False)                     # the wristband
     limb(along(0.18), along(0.55), 0.033, 0.047, ARM, bone, sides=12)                                   # the forearm thickens to its muscle
@@ -579,7 +620,7 @@ def pistol_mesh():
         box(at(PG, (sx * 0.006, 0.0675, 0.05)), (0.003, 0.002, 0.004), FLAME_CORE, 'slide')                    # its two dots
     box(at(PG, (0, -0.104, 0.048)), (0.004, 0.01, 0.007), BORE, 'slide')                                       # front sight
     box(at(PG, (0, -0.0985, 0.049)), (0.003, 0.002, 0.004), FLAME_CORE, 'slide')
-    hand(at(PG, (0, 0.05, -0.055)), (-0.2, 0.12, -0.42), 'gun', fingers_side=1)
+    hand(at(PG, (0, 0.05, -0.055)), (-0.2, 0.12, -0.42), 'gun', fingers_side=1, axis=(0, 0.24, 1))
     flash(at(PG, (0, -0.125, 0.03)), 0.05, 'flash')
 
 
@@ -650,8 +691,8 @@ def shotgun_mesh():
     for y in (-0.105, -0.225):
         limb(at(SG, (0, y + 0.003, -0.016)), at(SG, (0, y - 0.003, -0.016)), 0.0225, 0.0225, STEEL, 'pump', sides=14)
     box(at(SG, (0.012, -0.06, -0.02)), (0.004, 0.11, 0.006), STEEL, 'pump')                                    # the bar that works the action
-    hand(at(SG, (0, 0.105, -0.045)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)              # the right hand on the wrist
-    hand(at(SG, (0, -0.165, -0.05)), (0.24, -0.02, -0.4), 'pump', fingers_side=-1)           # the left hand under the pump
+    hand(at(SG, (0, 0.105, -0.045)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1, axis=(0, 1, -0.35))   # the right hand on the wrist
+    hand(at(SG, (0, -0.165, -0.05)), (0.24, -0.02, -0.4), 'pump', fingers_side=-1, axis=(0, 1, 0))    # the left hand under the pump
     flash(at(SG, (0, -0.31, 0.014)), 0.085, 'flash')
 
 
@@ -1694,10 +1735,10 @@ def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels
         rbox(at(origin, (0, body[1] * 0.3, -body[2] * 0.9)), (0.026, 0.04, 0.09), GREEN_DARK, 'gun', rot=(-0.24, 0, 0), round_=0.4)   # the grip
         if stock:
             rbox(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0), round_=0.4)
-        hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1)
+        hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1, axis=(0, 0.24, 1))
         if left_hand:
             rbox(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.034, 0.11, 0.03), GREEN_DARK, 'gun', round_=0.45)     # the fore-end it holds
-            hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1)
+            hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1, axis=(0, 1, 0))
         centre = at(origin, (0, -muzzle - 0.01, 0.012))
         if muzzle_glow:
             bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=flame, location=centre)
@@ -1733,53 +1774,112 @@ def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels
     return view_bones(origin, muzzle), mesh, animate
 
 
+WRAP = (0.62, 0.56, 0.44)
+
+
+def fist(origin, elbow, bone, side):
+    """A fist as a boxer's: the hand closed, cloth wound round the palm and the wrist, and a bar of
+    steel with four studs across the knuckles."""
+    hand(origin, elbow, bone, fingers_side=side)
+    first = len(parts)
+    for z, w in ((-0.012, 0.074), (-0.034, 0.07)):                                                  # the winding round the palm
+        rbox(at(origin, (side * 0.012, 0.006, z)), (0.066, w, 0.019), WRAP, bone, round_=0.45)
+    rbox(at(origin, (side * 0.02, 0.028, -0.06)), (0.07, 0.072, 0.03), WRAP, bone, round_=0.45)     # and the wrist
+    box(at(origin, (side * 0.012, -0.031, -0.023)), (0.05, 0.004, 0.006), (0.5, 0.44, 0.34), bone)  # where it crosses
+    rbox(at(origin, (side * 0.024, -0.034, -0.001)), (0.014, 0.012, 0.092), STEEL, bone, round_=0.4)   # the bar over the knuckles
+    for i in range(4):
+        ball(at(origin, (side * 0.024, -0.042, 0.03 - i * 0.0205)), (0.0075, 0.0075, 0.0075), STEEL_BRIGHT, bone, subdivisions=1)
+    mark_hand(first)
+
+
 def view_fist():
-    origin = (-0.14, -0.3, -0.16)
+    origin = (-0.15, -0.3, -0.11)
+    guard = (0.16, -0.29, -0.135)      # the other fist, held up on the left
 
     def mesh():
-        hand(origin, (-0.24, 0.2, -0.46), 'gun', fingers_side=1)
-        box(at(origin, (0.02, 0.0, 0.0)), (0.004, 0.004, 0.004), ARM, 'mover')     # inside the palm: a speck for the bone
+        fist(origin, (-0.26, 0.2, -0.46), 'gun', 1)
+        fist(guard, (0.3, 0.18, -0.5), 'mover', -1)
         box(at(origin, (0, -0.2, 0.0)), (0.002, 0.002, 0.002), ARM, 'flash')       # nothing to flash: a speck for the bone
 
     def animate(arm):
-        lengths = {'Idle': view_idle(arm, 1.5)}
-        new_action(arm, 'Fire')       # Doom's punch: 22 tics, out by the ninth
+        new_action(arm, 'Idle')       # a guard that breathes: the two fists a little out of step
+        for frame, t in ((1, 0.0), (23, 1.0), (45, 0.0), (67, -1.0), (89, 0.0)):
+            key(arm, frame, {'gun': [(X, 0.9 * t), (Z, 0.6 * t)], 'mover': [(X, -0.7 * t)]},
+                {'gun': (0.002 * t, 0, 0.004 * abs(t)), 'mover': (0, 0, 0.003 * (1.0 - abs(t)))}, {'flash': 0.001})
+        lengths = {'Idle': 89}
+        new_action(arm, 'Fire')       # Doom's punch: 22 tics, out by the ninth; the guard tucks in as the right goes
         key(arm, 1, None, None, {'flash': 0.001})
-        key(arm, 3, {'gun': [(X, 14)]}, {'gun': (0, 0.06, -0.03)}, {'flash': 0.001})
-        key(arm, 7, {'gun': [(X, -22), (Z, -10)]}, {'gun': (0.06, -0.26, 0.11)}, {'flash': 0.001})
-        key(arm, 10, {'gun': [(X, -18), (Z, -8)]}, {'gun': (0.05, -0.22, 0.1)}, {'flash': 0.001})
+        key(arm, 3, {'gun': [(X, 14)], 'mover': [(X, 4)]}, {'gun': (0, 0.06, -0.03), 'mover': (0.01, 0.02, 0.01)}, {'flash': 0.001})
+        key(arm, 7, {'gun': [(X, -22), (Z, -10)], 'mover': [(X, 6), (Z, 6)]}, {'gun': (0.06, -0.26, 0.11), 'mover': (0.02, 0.04, 0.02)}, {'flash': 0.001})
+        key(arm, 10, {'gun': [(X, -18), (Z, -8)], 'mover': [(X, 5), (Z, 5)]}, {'gun': (0.05, -0.22, 0.1), 'mover': (0.02, 0.035, 0.02)}, {'flash': 0.001})
         key(arm, 18, None, None, {'flash': 0.001})
         lengths['Fire'] = 18
         return lengths
     return view_bones(origin, 0.2), mesh, animate
 
 
+SAW_ORANGE = (0.5, 0.2, 0.04)
+
+
 def view_saw():
-    origin = (-0.05, -0.36, -0.2)      # low and well forward: its top hand must not fill the view
+    origin = (-0.14, -0.33, -0.19)     # low and to the right, so the blade runs out past the engine into view
 
     def mesh():
-        box(origin, (0.11, 0.16, 0.1), (0.45, 0.2, 0.05), 'gun')                                   # the engine
-        box(at(origin, (0, 0, 0.055)), (0.07, 0.1, 0.012), STEEL, 'gun')
-        box(at(origin, (0, -0.25, 0.0)), (0.014, 0.36, 0.07), STEEL_BRIGHT, 'mover')              # the bar
-        for i in range(12):                                                                       # the chain's teeth
-            box(at(origin, (0, -0.09 - i * 0.03, 0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
-            box(at(origin, (0, -0.09 - i * 0.03, -0.038)), (0.018, 0.012, 0.01), BORE, 'mover')
-        box(at(origin, (0, 0.02, 0.09)), (0.14, 0.02, 0.02), STEEL, 'gun')                         # the top handle
-        hand(at(origin, (0.05, 0.02, 0.09)), (0.26, 0.1, -0.4), 'gun', fingers_side=-1)
-        hand(at(origin, (0, 0.11, -0.03)), (-0.2, 0.24, -0.42), 'gun', fingers_side=1)
-        box(at(origin, (0, -0.45, 0.0)), (0.002, 0.002, 0.002), STEEL, 'flash')
+        # the engine: a rounded housing, a dark cover on it, fins down one flank, the starter and its
+        # cord's handle on the other, a fuel cap, an exhaust
+        rbox(origin, (0.11, 0.17, 0.1), SAW_ORANGE, 'gun', round_=0.3)
+        rbox(at(origin, (0, 0.005, 0.052)), (0.08, 0.12, 0.014), STEEL, 'gun', round_=0.4)
+        for i in range(6):
+            box(at(origin, (0.056, -0.05 + i * 0.02, 0.0)), (0.006, 0.008, 0.07), STEEL, 'gun')
+        bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=0.036, radius2=0.036, depth=0.012, location=at(origin, (-0.058, 0.01, 0.0)), rotation=(0, math.radians(90), 0))
+        finish(bpy.context.active_object, STEEL, 'gun', smooth=True)
+        for i in range(6):                                                                         # the starter's vents, round its hub
+            ang = math.radians(i * 60)
+            box(at(origin, (-0.0645, 0.01 + math.cos(ang) * 0.022, math.sin(ang) * 0.022)), (0.002, 0.008, 0.008), BORE, 'gun')
+        rbox(at(origin, (-0.07, 0.05, 0.03)), (0.016, 0.03, 0.012), BORE, 'gun', round_=0.4)       # the cord's handle
+        limb(at(origin, (0.025, 0.06, 0.05)), at(origin, (0.025, 0.06, 0.066)), 0.014, 0.014, BORE, 'gun', sides=10)   # the fuel cap
+        rbox(at(origin, (-0.04, -0.092, -0.02)), (0.03, 0.02, 0.03), STEEL_LIGHT, 'gun', round_=0.3)                    # the exhaust
+        box(at(origin, (-0.04, -0.1035, -0.02)), (0.018, 0.002, 0.016), BORE, 'gun')
+        rbox(at(origin, (0, -0.1, 0.0)), (0.05, 0.03, 0.08), STEEL, 'gun', round_=0.3)             # the clutch cover the bar leaves from
+        for z in (-0.02, 0.02):
+            limb(at(origin, (-0.026, -0.1, z)), at(origin, (-0.029, -0.1, z)), 0.006, 0.006, STEEL_BRIGHT, 'gun', sides=6)   # its two nuts
+        # the bar: a blade with a round nose, the chain round all of it
+        rbox(at(origin, (0, -0.27, 0.0)), (0.01, 0.34, 0.062), STEEL_BRIGHT, 'mover', round_=0.2)
+        bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.031, radius2=0.031, depth=0.01, location=at(origin, (0, -0.44, 0.0)), rotation=(0, math.radians(90), 0))
+        finish(bpy.context.active_object, STEEL_BRIGHT, 'mover', smooth=True)
+        box(at(origin, (0.0055, -0.27, 0.0)), (0.002, 0.26, 0.012), STEEL, 'mover')               # the groove along the blade
+        for z in (-0.034, 0.034):
+            box(at(origin, (0, -0.27, z)), (0.013, 0.34, 0.006), BORE, 'mover')                   # the chain's run
+        for i in range(15):
+            for z in (-0.039, 0.039):
+                box(at(origin, (0, -0.105 - i * 0.0235, z)), (0.015, 0.011, 0.007), STEEL, 'mover', rot=(0.5 if z > 0 else -0.5, 0, 0))
+        for i in range(7):                                                                         # and round the nose
+            ang = math.radians(-90 + i * 30)
+            box(at(origin, (0, -0.44 - math.cos(ang) * 0.036, math.sin(ang) * 0.036)), (0.015, 0.011, 0.007), STEEL, 'mover', rot=(ang, 0, 0))
+        # the handles: a bar wrapped over the engine with a guard ahead of it, a loop behind with the trigger
+        limb(at(origin, (-0.07, 0.0, 0.1)), at(origin, (0.07, 0.0, 0.1)), 0.011, 0.011, BORE, 'gun', sides=10)
+        for sx in (-1, 1):
+            limb(at(origin, (sx * 0.07, 0.0, 0.1)), at(origin, (sx * 0.058, 0.0, 0.03)), 0.011, 0.011, BORE, 'gun', sides=10)
+        rbox(at(origin, (0, -0.055, 0.105)), (0.13, 0.008, 0.06), BORE, 'gun', rot=(0.25, 0, 0), round_=0.3)           # the hand guard
+        limb(at(origin, (0, 0.085, 0.03)), at(origin, (0, 0.2, 0.01)), 0.012, 0.012, BORE, 'gun', sides=10)
+        limb(at(origin, (0, 0.2, 0.01)), at(origin, (0, 0.19, -0.05)), 0.012, 0.012, BORE, 'gun', sides=10)
+        limb(at(origin, (0, 0.19, -0.05)), at(origin, (0, 0.085, -0.04)), 0.012, 0.012, BORE, 'gun', sides=10)
+        box(at(origin, (0, 0.125, 0.006)), (0.008, 0.03, 0.012), SAW_ORANGE, 'gun')                # the trigger
+        hand(at(origin, (0.035, 0.0, 0.1)), (0.26, 0.1, -0.4), 'gun', fingers_side=-1, axis=(1, 0, 0))
+        hand(at(origin, (0, 0.14, 0.02)), (-0.2, 0.26, -0.42), 'gun', fingers_side=1, axis=(0, 1, -0.15))
+        box(at(origin, (0, -0.48, 0.0)), (0.002, 0.002, 0.002), STEEL, 'flash')
 
     def animate(arm):
-        new_action(arm, 'Idle')       # it idles shaking
+        new_action(arm, 'Idle')       # it idles shaking, the chain creeping
         for frame in range(1, 10):
             t = 1.0 if frame % 2 else -1.0
-            key(arm, frame, {'gun': [(Y, 0.6 * t)]}, {'gun': (0, 0, 0.0015 * t)}, {'flash': 0.001})
+            key(arm, frame, {'gun': [(Y, 0.6 * t)]}, {'gun': (0, 0, 0.0015 * t), 'mover': (0, 0.002 * t, 0)}, {'flash': 0.001})
         new_action(arm, 'Fire')       # and bites harder, pushed in
         for frame in range(1, 6):
             t = 1.0 if frame % 2 else -1.0
-            key(arm, frame, {'gun': [(Y, 2.0 * t), (X, -3)]}, {'gun': (0.003 * t, -0.03, 0.004 * t), 'mover': (0, 0.006 * t, 0)}, {'flash': 0.001})
+            key(arm, frame, {'gun': [(Y, 2.0 * t), (X, -3)]}, {'gun': (0.003 * t, -0.03, 0.004 * t), 'mover': (0, 0.008 * t, 0)}, {'flash': 0.001})
         return {'Idle': 9, 'Fire': 5}
-    return view_bones(origin, 0.45), mesh, animate
+    return view_bones(origin, 0.48), mesh, animate
 
 
 def ring(centre, radius, length, color, bone, glow=False, sides=14):

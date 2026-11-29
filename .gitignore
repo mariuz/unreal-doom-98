@@ -17,3 +17,6 @@ Content/Doom/Tiles/
 
 # the cooker's file-open-order logs, written by every web cook
 Build/Wasm/FileOpenOrder/
+
+# Epic's XR mannequin hands (Tools/copy_unreal_hands.bat): their content, not ours to publish
+Content/XRMannequins/

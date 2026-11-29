@@ -254,6 +254,11 @@ Tools/run_tests.bat DoomUE
   no longer fit. The sky in '98 is the engine's (`Sky98` in `BuildSky`, textures from
   `/Engine/EngineSky`), drawn on Doom's sky surfaces: don't make those surfaces see-through, maps
   hide things behind them.
+* **Unreal's hands on the weapons are Epic's content**: `Content/XRMannequins` is git-ignored and
+  filled by `Tools\copy_unreal_hands.bat`. Never commit it. The game must work without it (the
+  model's own hands), and the automation tests never use it (`GIsAutomationTesting` in
+  `UDoom98ViewModel::BuildHands`), so the approved pictures don't depend on it. A new hand-held
+  model calls `hand(..., axis=<the way what is held runs>)`; the rest follows.
 * **A new weapon in the hand is a row in `VIEWS`** (`make_models.py`: bones `root`, `gun`, `mover`,
   `flash`, each with at least one vertex; actions `Idle` and `Fire`) and its sprite in
   `UDoom98ViewModel::ModelFor`; build with `-- --views --only <Name>`.
@@ -369,6 +374,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M26, the fist and the chainsaw rebuilt; Unreal's hands on the weapons (`BuildHands`, `Tools/copy_unreal_hands.bat`);
   * '98 M25, the other five guns' own parts (`extras=` on `view_gun`: `chaingun_extras`, `bfg_extras`...);
   * '98 M24, the shotgun and the pistol rebuilt (`shotgun_mesh`, `pistol_mesh`, `-- --two`), steel's highlight in `M_Doom98Skin`;
   * '98 M23, the barrel's burst (`UDoom98ThingModel::BurstTime`), the chainsaw's place in the view;

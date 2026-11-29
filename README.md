@@ -210,6 +210,7 @@ without saved tiles are baked when they load.
 | `-modern` / `-classic` / `-r98` | renderer |
 | `-nomodels` | '98 with Doom's sprites instead of the view models and the monster models |
 | `-nofeel` | '98 without its combat feedback (hit markers, the shot's punch, the damage arc, the low-health pulse) |
+| `-ownhands` | '98's weapons held by the art script's hands, not Unreal's (which need `Tools\copy_unreal_hands.bat` first) |
 | `-atlasface` | '98's corner face from the atlas of still pictures instead of the live head |
 | `-autoface=<lump>[,<health>]` | that face in '98's status bar whatever the game says (`STFOUCH2,50`), for pictures of each |
 | `-autokill=<seconds>` | with `-autotest`: every monster dies that long before the picture |
@@ -1072,6 +1073,15 @@ takes a highlight. The maps' layouts stay Doom's, by the owner's decision.
 | The shotgun | The pistol |
 |---|---|
 | ![The shotgun](docs/screenshot-98-shotgun-3.png) | ![The pistol](docs/screenshot-98-pistol-3.png) |
+
+M26 (`feature/r98-m26`): the fist (two of them, wound with cloth, a studded bar over the
+knuckles) and the chainsaw (engine, starter, a round-nosed blade with its chain) rebuilt, and
+Unreal's own hands on every weapon: Epic's XR mannequin hands, copied from the engine by
+`Tools\copy_unreal_hands.bat` into a git-ignored folder (Epic's content is never committed here),
+fitted to each grip from the hand's own skeleton and closed round it. Without them the art
+script's hands are drawn.
+
+![Unreal's hands on the nine weapons](docs/screenshot-98-unreal-hands.png)
 
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
