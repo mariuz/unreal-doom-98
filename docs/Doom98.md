@@ -308,8 +308,9 @@ see no difference.
   '98 picture of E1M1 by 15.8%.
 * **Bursts.** A projectile that lands swaps its model for a burst (`BurstFire`, `BurstBlue`,
   `BurstGreen`, `BurstPurple`) that swells in 0.08 seconds and shrinks in 0.26, larger for what
-  does splash damage and for the BFG, in place of Doom's burst frames. The barrel's own explosion
-  is still Doom's sprite.
+  does splash damage and for the BFG, in place of Doom's burst frames. Since M23 a barrel ends the
+  same way (`UDoom98ThingModel`: `BurstFire` three times its height across, 0.4 seconds).
+  ![The chainsaw; barrels before, bursting and after](screenshot-98-saw-barrels.png)
 * **Freedoom 2's 32 maps are levels too** (`-importmap=all -iwad=<freedoom2.wad>`, then
   `-rebaketiles=all` with the same `-iwad`): 68 levels in `Content/Doom/Maps`, 99 MB. A level only
   names its map, so one of Freedoom 2's is played with that IWAD set
@@ -660,7 +661,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     (68 levels in all).
 23. **M22** (done, the owner's ask): the face rebuilt as a lofted head after the reference's
     marine; hands with fingers and machined bodies for the weapons.
-24. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+24. **M23** (done): the barrel's explosion as a burst (no sprite is left in '98 but the gibs of a
+    crushed corpse and Commander Keen); the chainsaw moved out of the view's middle.
+25. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

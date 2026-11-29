@@ -1711,7 +1711,7 @@ def view_fist():
 
 
 def view_saw():
-    origin = (-0.09, -0.24, -0.12)
+    origin = (-0.05, -0.36, -0.2)      # low and well forward: its top hand must not fill the view
 
     def mesh():
         box(origin, (0.11, 0.16, 0.1), (0.45, 0.2, 0.05), 'gun')                                   # the engine

@@ -1082,7 +1082,7 @@ Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 5. **The front end, the rest**: the title, intermission, finale, automap and messages in '98's
    style; an Options row for the front end (it is `-classicui` and a setting now); the typed font
    in a packaged build (an engine font loaded by path: check that it cooks).
-6. **Models, the rest**: the barrel's explosion (a sprite still); a better head for the corner face (hair, ears and brows are still simple
+6. **Models, the rest**: ragdolls and blended animation; a better head for the corner face (hair, ears and brows are still simple
    shapes; a MetaHuman would need the owner's own download and can't be committed here); blending and animation blueprints; walk speed matched to the ground;
    ragdolls; attack animations fitted to each monster's own attack; the monsters' projectiles and
    the pickups (sprites still); lit materials for the models.
