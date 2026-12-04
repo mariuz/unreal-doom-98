@@ -105,6 +105,11 @@ UDoom98MonsterModel* UDoom98MonsterModel::Attach(ADoomMonster& Monster)
 	{
 		Model->Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
 		Model->Skin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
+		// a monster's finish: a lumpy hide, wet where the light catches it (M_Doom98Skin)
+		Model->Skin->SetScalarParameterValue(TEXT("Bump"), 0.5f);
+		Model->Skin->SetScalarParameterValue(TEXT("BumpScale"), 0.3f);
+		Model->Skin->SetScalarParameterValue(TEXT("Gloss"), 0.6f);
+		Model->Skin->SetScalarParameterValue(TEXT("Lift"), 1.8f);
 	}
 	for (int32 i = 0; i < FMath::Max(Model->GetNumMaterials(), 1); ++i)
 	{

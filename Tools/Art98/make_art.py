@@ -581,8 +581,9 @@ def h2_build():
     # brow ridge over each eye, the dip between them, sockets, cheekbones
     out(0.06 * h2_bump(Z, 0.31, 0.055) * h2_bump(ax, 0.3, 0.26))
     out(-0.02 * h2_bump(Z, 0.3, 0.06) * h2_bump(X, 0.0, 0.07))
-    socket = h2_bump(ax, 0.3, 0.125) * h2_bump(Z, 0.15, 0.085)
+    socket = h2_bump(ax, 0.3, 0.16) * h2_bump(Z, 0.15, 0.085)
     out(-0.085 * socket)
+    out(-0.012 * h2_bump(ax, 0.3, 0.13) * h2_bump(Z, 0.03, 0.035))                       # the crease under the eye
     out(0.04 * h2_bump(ax, 0.46, 0.13) * h2_bump(Z, -0.02, 0.1))
     out(-0.03 * h2_bump(ax, 0.42, 0.13) * h2_bump(Z, -0.36, 0.14))                       # the cheek's hollow
     # the nose: a bridge from the brow, its ridge, the ball of the tip, the wings, and tucked in underneath
@@ -595,8 +596,10 @@ def h2_build():
     out(-0.035 * h2_bump(X, 0.0, 0.1) * h2_bump(Z, -0.215, 0.03))
     # the mouth: the muzzle, lips, the line between them, its corners; the dip and the chin
     out(0.03 * h2_bump(X, 0.0, 0.28) * h2_bump(Z, -0.42, 0.12))
-    out(0.03 * h2_bump(X, 0.0, 0.17) * h2_bump(Z, H2_MOUTH_Z + 0.045, 0.03))
-    out(0.034 * h2_bump(X, 0.0, 0.15) * h2_bump(Z, H2_MOUTH_Z - 0.055, 0.036))
+    out(0.036 * h2_bump(X, 0.0, 0.17) * h2_bump(Z, H2_MOUTH_Z + 0.045, 0.032))
+    out(-0.01 * h2_bump(X, 0.0, 0.03) * h2_bump(Z, H2_MOUTH_Z + 0.07, 0.022))            # the bow of the upper lip
+    out(0.044 * h2_bump(X, 0.0, 0.15) * h2_bump(Z, H2_MOUTH_Z - 0.06, 0.042))
+    out(-0.014 * h2_bump(X, 0.0, 0.16) * h2_bump(Z, H2_MOUTH_Z - 0.135, 0.03))           # and the fold under the lower one
     out(-0.03 * h2_bump(X, 0.0, 0.22) * h2_bump(Z, H2_MOUTH_Z, 0.012))
     out(-0.02 * h2_bump(ax, 0.2, 0.035) * h2_bump(Z, H2_MOUTH_Z, 0.03))
     out(-0.012 * h2_bump(ax, 0.2, 0.04) * h2_bump(Z, -0.3, 0.1))                        # the folds from nose to mouth
@@ -633,14 +636,25 @@ def h2_build():
     tint((0.74, 0.3, 0.22), 0.25 * h2_bump(ax, 0.44, 0.15) * h2_bump(Z, -0.08, 0.15) * face)
     tint((0.74, 0.32, 0.24), 0.22 * h2_bump(X, 0.0, 0.09) * h2_bump(Z, -0.12, 0.07) * face)
     tint((0.5, 0.33, 0.27), 0.25 * h2_bump(Z, 0.45, 0.12) * face)                           # a paler brow
+    tint((0.36, 0.2, 0.2), 0.32 * h2_bump(ax, 0.3, 0.12) * h2_bump(Z, 0.035, 0.04) * face)   # tired under the eyes
+    tint((0.3, 0.16, 0.13), 0.35 * h2_bump(ax, 0.3, 0.15) * h2_bump(Z, 0.235, 0.022) * face) # the fold of the upper lid
+    mottle = np.sin(X * 23.0 + Z * 17.0) * np.sin(Y * 19.0 - Z * 29.0) + 0.6 * np.sin(X * 61.0 - Z * 47.0) * np.sin(Y * 53.0 + Z * 71.0)
+    tint((0.7, 0.36, 0.28), 0.07 * np.clip(mottle, 0.0, 1.0))                               # skin is never one colour
+    tint((0.48, 0.33, 0.25), 0.08 * np.clip(-mottle, 0.0, 1.0))
+    tint((0.44, 0.25, 0.2), 0.22 * h2_bump(ax, 0.19, 0.04) * h2_bump(Z, -0.3, 0.1) * face)   # the folds from nose to mouth, shaded
+    for k in range(3):                                                                       # lines across the forehead
+        tint((0.46, 0.28, 0.22), 0.16 * h2_bump(Z + 0.012 * np.cos(X * 5.0), 0.43 + k * 0.045, 0.006) * h2_bump(X, 0.0, 0.3) * face)
     beard = np.clip((-Z - 0.2) / 0.22, 0.0, 1.0) * np.clip((-Y + 0.25) * 1.3, 0.0, 1.0) * (1.0 - h2_bump(X, 0.0, 0.17) * h2_bump(Z, H2_MOUTH_Z, 0.065))
     tint((0.27, 0.23, 0.22), 0.4 * beard)
     lip = h2_bump(X, 0.0, 0.18) * np.maximum(h2_bump(Z, H2_MOUTH_Z + 0.038, 0.03), h2_bump(Z, H2_MOUTH_Z - 0.05, 0.036)) * face
-    tint((0.48, 0.17, 0.15), 0.7 * lip)
+    tint((0.5, 0.22, 0.2), 0.75 * lip)
     tint((0.1, 0.03, 0.03), 0.75 * h2_bump(X, 0.0, 0.2) * h2_bump(Z, H2_MOUTH_Z, 0.007) * face)
     tint((0.2, 0.1, 0.08), 0.5 * h2_bump(ax, 0.1, 0.035) * h2_bump(Z, -0.175, 0.02) * face)  # nostrils
-    brow = h2_bump(Z - 0.03 * (ax - 0.3), 0.33, 0.042) * np.clip((ax - 0.1) / 0.06, 0.0, 1.0) * np.clip((0.54 - ax) / 0.08, 0.0, 1.0) * face
-    tint(tuple(c * 0.4 for c in H2_HAIR), 1.6 * brow)
+    # brows: thick by the nose, arching over the eye, thinning to nothing at the temple; hairs, not a bar
+    along = np.clip((ax - 0.09) / 0.47, 0.0, 1.0)
+    arch = 0.3 + 0.055 * np.sin(along * 2.4) - 0.03 * along ** 3
+    brow = h2_bump(Z, arch + 0.025, 0.046 - 0.02 * along) * np.clip(along / 0.08, 0.0, 1.0) * np.clip((1.0 - along) / 0.2, 0.0, 1.0) * face
+    tint(tuple(c * 0.36 for c in H2_HAIR), 1.9 * brow)
     tint((0.28, 0.15, 0.12), 0.5 * np.clip((-Z - 0.84) / 0.1, 0.0, 1.0))
     grain = np.sin(X * 91.0 + Z * 57.0) * np.sin(Y * 73.0 - Z * 113.0)
     shade = 0.85 + 0.25 * crop + 0.06 * grain
@@ -767,14 +781,16 @@ def make_face_rig():
     lid_skin = lerp(H2_SKIN, (0.42, 0.2, 0.16), 0.35)
     for name, sx in (('l', 1), ('r', -1)):
         centre = Vector((sx * 0.3, EYE_Y, 0.15))
-        part(blob(centre, (0.108, 0.1, 0.094), dummy, None), WHITE, 'eye_' + name)
-        part(blob(centre + Vector((0, -0.082, 0)), (0.055, 0.024, 0.055), dummy, None, segments=20, rings=10), lerp(IRIS, DARK, 0.55), 'eye_' + name)   # the iris' dark rim
-        part(blob(centre + Vector((0, -0.086, 0)), (0.047, 0.024, 0.047), dummy, None, segments=20, rings=10), IRIS, 'eye_' + name)
-        part(blob(centre + Vector((0, -0.102, 0)), (0.022, 0.014, 0.022), dummy, None, segments=12, rings=8), DARK, 'eye_' + name)
-        part(blob(centre + Vector((sx * 0.012, -0.108, 0.016)), (0.008, 0.005, 0.008), dummy, None, segments=8, rings=6), WHITE, 'eye_' + name)       # a light in it
+        part(blob(centre, (0.135, 0.105, 0.1), dummy, None), lerp(WHITE, (0.8, 0.62, 0.58), 0.25), 'eye_' + name)
+        part(blob(centre + Vector((sx * 0.014, -0.082, 0)), (0.066, 0.024, 0.066), dummy, None, segments=20, rings=10), lerp(IRIS, DARK, 0.55), 'eye_' + name)   # the iris' dark rim
+        part(blob(centre + Vector((sx * 0.014, -0.086, 0)), (0.057, 0.024, 0.057), dummy, None, segments=20, rings=10), IRIS, 'eye_' + name)
+        part(blob(centre + Vector((sx * 0.014, -0.102, 0)), (0.026, 0.014, 0.026), dummy, None, segments=12, rings=8), DARK, 'eye_' + name)
+        part(blob(centre + Vector((sx * 0.026, -0.108, 0.016)), (0.008, 0.005, 0.008), dummy, None, segments=8, rings=6), WHITE, 'eye_' + name)       # a light in it
         # lids: thin shells over the ball, the upper one moving
-        part(blob(centre + Vector((0, -0.008, 0.082)), (0.128, 0.108, 0.058), dummy, None), lid_skin, 'lid_' + name, skin=True)
-        part(blob(centre + Vector((0, -0.004, -0.098)), (0.124, 0.104, 0.04), dummy, None), lid_skin, 'head', skin=True)
+        part(blob(centre + Vector((0, -0.014, 0.1)), (0.165, 0.112, 0.062), dummy, None, rot=(0, sx * -0.1, 0)), lid_skin, 'lid_' + name, skin=True)
+        part(blob(centre + Vector((0, -0.02, 0.078)), (0.15, 0.1, 0.045), dummy, None, rot=(0, sx * -0.1, 0)), lerp(lid_skin, DARK, 0.75), 'lid_' + name)   # lashes
+        part(blob(centre + Vector((0, 0.004, -0.118)), (0.16, 0.1, 0.05), dummy, None, rot=(0, sx * 0.06, 0)), lerp(H2_SKIN, lid_skin, 0.45), 'head', skin=True)
+        part(blob(centre + Vector((sx * -0.125, 0.03, -0.01)), (0.03, 0.05, 0.028), dummy, None, segments=10, rings=6), (0.62, 0.3, 0.28), 'head')          # the inner corner
     mouth_y, mouth_z, width = -0.72, H2_MOUTH_Z, 0.17
     part(blob((0, mouth_y + 0.2, mouth_z - 0.05), (width * 0.9, 0.07, 0.09), dummy, None, segments=16, rings=8), DARK, 'head')        # the mouth's dark
     part(blob((0, mouth_y + 0.13, mouth_z - 0.02), (width * 0.8, 0.04, 0.026), dummy, None, segments=16, rings=8), WHITE, 'head')   # upper teeth

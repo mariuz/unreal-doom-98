@@ -1024,7 +1024,16 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 		Light->DefaultValue = FLinearColor::White;
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
 		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
-			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = UseSkin > 0.5 ? SkinRGB : pow(VC.rgb, 2.2);\n"
+			? TEXT("float3 n98 = normalize(N);\n"
+				// Bump: the surface roughened, as hide or pitted metal is, from a pattern in the model's own space before
+				// its bones move it (two sizes of it); the light then picks every lump out, which flat faces never gave it
+				"#define BUMP98(p) (sin((p).x * 1.7 + sin((p).y * 2.3)) * sin((p).y * 1.9 + sin((p).z * 2.1)) * sin((p).z * 1.3 + sin((p).x * 2.7)) \\\n"
+				"  + 0.45 * sin((p).x * 4.1 + sin((p).z * 5.3)) * sin((p).y * 4.7 + sin((p).x * 3.9)) * sin((p).z * 3.7 + sin((p).y * 4.3)))\n"
+				"if (Bump > 0.001) { float3 q98 = P * BumpScale; float h0 = BUMP98(q98);\n"
+				"  float3 g98 = float3(BUMP98(q98 + float3(0.3, 0, 0)) - h0, BUMP98(q98 + float3(0, 0.3, 0)) - h0, BUMP98(q98 + float3(0, 0, 0.3)) - h0) / 0.3;\n"
+				// (faded out where a lump is smaller than a pixel or two: there it would only sparkle)
+				"  g98 -= n98 * dot(g98, n98); n98 = normalize(n98 - g98 * Bump * 0.3 * saturate(1.0 - length(fwidth(q98)) * 0.9)); }\n"
+				"float facing = dot(n98, normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = (UseSkin > 0.5 ? SkinRGB : pow(VC.rgb, 2.2)) * Lift;\n"
 				// cloth wound round a hand (Unreal's hands on '98's fists, Doom98ViewModel.h): drawn, from the wrist
 				// to short of the knuckles, in the hand's own space before its bones move it; each turn's edge a little darker
 				"if (WrapOn > 0.5) { float t = dot(P - WrapAt, WrapAlong); float turn98 = frac(t * 0.55 + P.x * 0.2);\n"
@@ -1032,12 +1041,18 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 				// what has no colour of its own is steel: it takes a highlight from the lamp, skin and cloth a trace of one
 				"float steel = 1.0 - saturate((max(own.r, max(own.g, own.b)) - min(own.r, min(own.g, own.b))) * 7.0);\n"
 				"float3 half98 = normalize(normalize(float3(-0.3, -0.35, 0.89)) + normalize(V));\n"
-				"float shine = pow(saturate(dot(normalize(N), half98)), 26.0) * (0.06 + 0.5 * steel) + pow(1.0 - saturate(dot(normalize(N), normalize(V))), 4.0) * 0.12 * steel;\n"
-				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing) + Light.rgb * shine, saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
+				"float nh98 = saturate(dot(n98, half98)), edge98 = pow(1.0 - saturate(dot(n98, normalize(V))), 4.0);\n"
+				"float shine = pow(nh98, 26.0) * (0.06 + 0.5 * steel) + edge98 * 0.12 * steel;\n"
+				// Gloss: wet hide and oiled metal, as a light close by shows them: a small hard highlight on a broad soft one,
+				// shadows that go nearly to black, and a cold edge of light that keeps the shape readable in the dark
+				"shine += Gloss * (pow(nh98, 56.0) * 0.8 + pow(nh98, 9.0) * 0.1);\n"
+				"float shade98 = lerp(0.3 + 0.7 * facing * facing, 0.16 + 0.95 * pow(facing, 2.4), saturate(Gloss));\n"
+				"float3 lit98 = own * Light.rgb * shade98 + Light.rgb * shine + Light.rgb * float3(0.5, 0.65, 1.0) * edge98 * 0.16 * Gloss;\n"
+				"float3 c = lerp(own * 2.5, lit98, saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
 			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
 			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin"), TEXT("V"),
-			TEXT("P"), TEXT("WrapAt"), TEXT("WrapAlong"), TEXT("WrapOn"), TEXT("WrapTo") });
+			TEXT("P"), TEXT("WrapAt"), TEXT("WrapAlong"), TEXT("WrapOn"), TEXT("WrapTo"), TEXT("Bump"), TEXT("BumpScale"), TEXT("Gloss"), TEXT("Lift") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
 		{
 			// where a hand's wrapping starts and which way it runs (off unless a component turns it on)
@@ -1054,6 +1069,12 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 			WireIndex(WrapAlong, 0, Out, TEXT("WrapAlong"));
 			Wire(Scalar(M, -600, 1700, TEXT("WrapOn"), 0.f), TEXT(""), Out, TEXT("WrapOn"));
 			Wire(Scalar(M, -600, 1800, TEXT("WrapTo"), 0.f), TEXT(""), Out, TEXT("WrapTo"));
+			// the monsters' and the weapons' finish (off unless a component asks: things and shots are plain)
+			Wire(Scalar(M, -600, 1900, TEXT("Bump"), 0.f), TEXT(""), Out, TEXT("Bump"));
+			Wire(Scalar(M, -600, 2000, TEXT("BumpScale"), 0.5f), TEXT(""), Out, TEXT("BumpScale"));
+			Wire(Scalar(M, -600, 2100, TEXT("Gloss"), 0.f), TEXT(""), Out, TEXT("Gloss"));
+			// how much of its own colour a model shows (a monster's baked hide is dark, and Gloss deepens its shadows)
+			Wire(Scalar(M, -600, 2200, TEXT("Lift"), 1.f), TEXT(""), Out, TEXT("Lift"));
 		}
 		WireIndex(Expr<UMaterialExpressionCameraVectorWS>(M, -600, 1000), 0, Out, TEXT("V"));
 		{
@@ -1147,7 +1168,9 @@ float3 c = base * (0.14 + 1.0 * wrap * wrap);
 c += base * float3(0.55, 0.09, 0.05) * saturate(1.0 - abs(nl * 1.8 - 0.1)) * 0.35 * VCA; // light through the skin
 float rim = pow(1.0 - saturate(dot(n, v)), 3.0);
 c += float3(0.09, 0.2, 0.025) * rim * 0.7;
-c += pow(saturate(dot(n, normalize(lamp + v))), 40.0) * (0.04 + 0.45 * b); // wet blood shines
+float nh = saturate(dot(n, normalize(lamp + v)));
+c += pow(nh, 40.0) * (0.04 + 0.45 * b); // wet blood shines
+c += pow(nh, 14.0) * 0.07 * VCA + pow(nh, 120.0) * 0.9 * (1.0 - VCA); // skin has oil on it; eyes and teeth are wet
 c = lerp(c, dot(c, float3(0.3, 0.59, 0.11)) * float3(2.4, 1.8, 0.45), God * 0.8);
 return c;)"), CMOT_Float3, { TEXT("VC"), TEXT("VCA"), TEXT("N"), TEXT("V"), TEXT("P"), TEXT("Unit"), TEXT("Blood"), TEXT("God") });
 		WireIndex(VC, 0, Out, TEXT("VC"));

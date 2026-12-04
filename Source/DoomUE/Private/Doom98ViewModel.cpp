@@ -684,6 +684,10 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 				Skin->SetTextureParameterValue(TEXT("Skin"), Baked);
 			}
 			Skin->SetScalarParameterValue(TEXT("UseSkin"), Baked ? 1.f : 0.f);
+			// a weapon's finish: metal pitted finely and oiled (M_Doom98Skin)
+			Skin->SetScalarParameterValue(TEXT("Bump"), 0.1f);
+			Skin->SetScalarParameterValue(TEXT("BumpScale"), 7.f);
+			Skin->SetScalarParameterValue(TEXT("Gloss"), 0.55f);
 			IdleAnim = Idle;
 			FireAnim = Fire;
 			BuildHands(Mesh, Name == TEXT("ViewFist"));

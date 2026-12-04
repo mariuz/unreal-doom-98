@@ -263,8 +263,14 @@ Tools/run_tests.bat DoomUE
   hand under it (the chaingun and the BFG have `side_grip=` for that), and a hand near the eye's
   height puts a forearm across the view. What is modelled round the art script's hand (the fists'
   cloth) doesn't fit Unreal's: draw it in `M_Doom98Skin` instead (`WrapOn`).
-* **`-run=DoomContent -models98` can hang after its work is done** (seen once, ten minutes in
-  shutdown): its log's last lines are plugins unloading. Kill that commandlet, your own, and go on.
+* **A monster's flesh is rounded as it is built** (`ORGANIC` in `make_models.py`): a new part
+  that must stay hard uses a colour in `MADE`, the `gun` bone or `cone`. Watch the triangle
+  count the script prints (about 7,000 for a humanoid). `M_Doom98Skin`'s `Bump` wants to be
+  small: at 1 it sparkled on monsters across a room. The '98 screenshot test shows the pistol and
+  the face, so a change to either means approving new pictures for SM5 and SM6 (one `-sm5` run
+  writes both `Incoming.png`).
+* **`-run=DoomContent -models98` can hang after its work is done** (`-materials` too; seen several times, ten minutes in
+  shutdown; run them under `timeout`): its log's last lines are plugins unloading. Kill that commandlet, your own, and go on.
 * **A new weapon in the hand is a row in `VIEWS`** (`make_models.py`: bones `root`, `gun`, `mover`,
   `flash`, each with at least one vertex; actions `Idle` and `Fire`) and its sprite in
   `UDoom98ViewModel::ModelFor`; build with `-- --views --only <Name>`.
@@ -380,6 +386,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M28, a more realistic head, monsters rounded into flesh, the dark wet finish (`Bump`, `Gloss`, `Lift` in `M_Doom98Skin`);
   * '98 M27, side grips for the chaingun and the BFG (`side_grip=`), cloth drawn on Unreal's fists (`WrapOn` in `M_Doom98Skin`);
   * '98 M26, the fist and the chainsaw rebuilt; Unreal's hands on the weapons (`BuildHands`, `Tools/copy_unreal_hands.bat`);
   * '98 M25, the other five guns' own parts (`extras=` on `view_gun`: `chaingun_extras`, `bfg_extras`...);

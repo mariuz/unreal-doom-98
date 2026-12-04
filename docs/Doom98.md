@@ -435,6 +435,60 @@ M26 left two things open, both found by looking at the game.
 The wrapping is off by default, so every other user of the material (monsters, weapons, things)
 draws as before; the '98 screenshot test, which uses the art script's hands, checks that.
 
+## M28: a more realistic head; weapons and monsters dark, wet and lit hard
+
+The owner's ask: "make the head more realistic, improve the weapons and enemies look (close to
+doom3 bfg look)". That look is taken as a direction (dark surfaces, wet highlights, hard light,
+flesh with masses under it), as Arvy's concept is; no creature or weapon of that game is copied,
+and the designs stay this project's own.
+
+**The head** (`h2_build`, `make_face_rig` in `make_art.py`):
+
+* the eyes were a doll's, small and round. The ball is wider and its socket too, so that the
+  opening is about a fifth of the face across; the upper lid is a wide shell tipped down at the
+  outside with a dark line of lashes under it, the lower lid is nearer the skin's colour, and
+  there is an inner corner. The iris is larger and sits a little outward (straight on, it read
+  as a squint);
+* the brows were a painted bar: they now start thick by the nose, arch over the eye and thin to
+  nothing at the temple;
+* the lips are fuller, the upper one with its bow, with the fold under the lower one;
+* the skin is not one colour: tired under the eyes, the upper lid's fold, mottling at two sizes,
+  the folds from nose to mouth shaded, three lines across the forehead;
+* `M_Doom98Face` adds a soft highlight to skin (oil) and a hard one to what is not skin (eyes,
+  teeth).
+
+![The head](screenshot-98-head-3.png)
+
+**The monsters** (`make_models.py`): while a monster is built (`ORGANIC`), `finish()` rounds
+every box and prism of flesh: grown a little about its middle (rounding takes volume, and takes
+the ends of a limb first, which opened the joints), a box cut once so that it becomes a cushion
+and not a ball, then one or two levels of subdivision. What is made (the colours in `MADE`:
+steel, wood, straps), what is on the `gun` bone, horns, claws and teeth (`cone`) and anything
+small stay as they were. Hips and a waist join the legs and the chest; a bare hide (no vest) has
+a chest, rows on the belly, shoulder blades, the knobs of the spine, a brow and cheekbones, and
+the big muscle of each limb. A humanoid is about 7,000 triangles (the first try, rounding the
+balls too, was 30,000).
+
+![Six of the monsters](screenshot-98-bestiary-2.png)
+
+**The finish** (`M_Doom98Skin`, parameters off by default so that things and shots draw as before):
+
+| Parameter | What it does | Monsters | Weapons |
+|---|---|---|---|
+| `Bump`, `BumpScale` | the surface roughened by a pattern in the model's own space, at two sizes, faded out where a lump is under a pixel or two | 0.5, 0.3 | 0.1, 7 |
+| `Gloss` | a small hard highlight on a broad soft one, shadows near black, a cold edge of light | 0.6 | 0.55 |
+| `Lift` | how much of its own colour shows (the baked hide is dark) | 1.8 | 1 |
+
+The first values (`Bump` 1 and 0.35) sparkled on a monster across a room and made the guns look
+like tread plate: roughness wants to be nearly invisible. A weapon's baked texture
+(`bake_skin`, names starting `View`) turns its metal dark and a little blue, worn paler in
+streaks; what has a colour of its own (skin, wood, paint, lights) is left alone.
+
+![A former human and the shotgun](screenshot-98-m28-game.png)
+
+Not done: the monsters' animation is as it was, the hide's detail is a pattern and not a
+sculpt, and only the former human has been looked at in the game (the others in Blender).
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -760,7 +814,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     every weapon.
 27. **M27** (done): side grips that bring a hand into view on the chaingun and the BFG; cloth
     drawn on Unreal's fists.
-28. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+28. **M28** (done, the owner's ask): a more realistic head; monsters rounded into flesh; a dark,
+    wet, hard-lit finish for monsters and weapons.
+29. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

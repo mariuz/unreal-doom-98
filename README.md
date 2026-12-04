@@ -1090,6 +1090,24 @@ by the skin material (the modelled wraps fit only the art script's hands).
 
 ![The chaingun's and the BFG's side grips, the wrapped fists](docs/screenshot-98-side-grips.png)
 
+M28 (`feature/r98-m28`, the owner's ask: a more realistic head, weapons and enemies nearer the
+look of a 2004 horror shooter). The look is taken as a direction, dark, wet and lit hard; the
+designs stay this project's own.
+
+* **The head**: eyes a fifth of the face across under lids that leave an almond, with lashes and
+  an inner corner; brows that arch and thin out; fuller lips; skin that is not one colour (tired
+  under the eyes, lines on the forehead, folds shaded); oil on the skin and wet eyes in the material.
+* **The monsters**: every box and prism of flesh is rounded as it is built, and the bare ones have
+  the masses under the hide (chest, belly, shoulder blades, spine, the muscles of each limb). About
+  7,000 triangles each, from about 1,500.
+* **The finish** (`M_Doom98Skin`): a roughened surface the light picks out (`Bump`), a hard
+  highlight on a soft one, shadows near black and a cold edge of light (`Gloss`). The monsters'
+  hide is lumpy and wet, the weapons' metal dark gunmetal, oiled, worn paler in streaks.
+
+| In the game | The monsters, as modelled |
+|---|---|
+| ![A former human and the shotgun](docs/screenshot-98-m28-game.png) | ![Six of the monsters](docs/screenshot-98-bestiary-2.png) |
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more
