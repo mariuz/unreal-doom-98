@@ -87,8 +87,9 @@ private:
 
 	/** Unreal's hands on the weapon's grips (Epic's XR mannequin hands, when the project has them):
 	 *  one where the model has a hand_r bone, one, mirrored, where it has a hand_l. The model's own
-	 *  hands (its second material slot) are hidden while they show. */
-	void BuildHands(USkeletalMesh* WeaponMesh);
+	 *  hands (its second material slot) are hidden while they show. bWrapped: cloth wound round them
+	 *  from the wrist to the knuckles (the fists), drawn by the skin material. */
+	void BuildHands(USkeletalMesh* WeaponMesh, bool bWrapped);
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UPoseableMeshComponent>> Hands;
 	UPROPERTY(Transient)

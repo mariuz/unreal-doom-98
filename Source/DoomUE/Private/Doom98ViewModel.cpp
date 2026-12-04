@@ -406,7 +406,7 @@ namespace Doom98HandsImpl
 	const float ThumbBend[3] = { 22.f, 20.f, 34.f };
 }
 
-void UDoom98ViewModel::BuildHands(USkeletalMesh* WeaponMesh)
+void UDoom98ViewModel::BuildHands(USkeletalMesh* WeaponMesh, bool bWrapped)
 {
 	using namespace Doom98HandsImpl;
 	for (UPoseableMeshComponent* Old : Hands)
@@ -469,6 +469,7 @@ void UDoom98ViewModel::BuildHands(USkeletalMesh* WeaponMesh)
 		HandSkin->SetTextureParameterValue(TEXT("Skin"), HandColour);
 		HandSkin->SetScalarParameterValue(TEXT("UseSkin"), 1.f);
 	}
+	HandSkin->SetScalarParameterValue(TEXT("WrapOn"), 0.f);
 	// -handwrist=deg -handdepth=cm -handpast=cm -handcurl=0..1.5 -handsize=: tuning, for looking
 	FHandFit Fit;
 	FParse::Value(FCommandLine::Get(), TEXT("-handwrist="), Fit.Wrist);
@@ -518,6 +519,16 @@ void UDoom98ViewModel::BuildHands(USkeletalMesh* WeaponMesh)
 		const FVector Knuckles = (Index1 + Middle1 + Pinky1) / 3.f;
 		// the middle of what a closed hand holds: off the palm, a little past the knuckles' roots
 		const FVector Holds = Knuckles + Palm * Fit.Depth + Out * Fit.Past;
+		if (bWrapped)
+		{
+			// the cloth: from the wrist (and what there is of the arm) to a finger's width short of the
+			// knuckles. One material for both hands: the left is the right mirrored across X, which the
+			// wrapping's direction hardly has.
+			HandSkin->SetVectorParameterValue(TEXT("WrapAt"), FLinearColor(0.f, HandWrist.Y, HandWrist.Z, 0.f));
+			HandSkin->SetVectorParameterValue(TEXT("WrapAlong"), FLinearColor(0.f, Out.Y, Out.Z, 0.f));
+			HandSkin->SetScalarParameterValue(TEXT("WrapTo"), FVector::DotProduct(Knuckles - HandWrist, Out) - 1.6f);
+			HandSkin->SetScalarParameterValue(TEXT("WrapOn"), 1.f);
+		}
 
 		// on the weapon: the hand carries on from the forearm, across what is held
 		const FVector GripAt = WeaponAtRest[Grip].GetLocation();
@@ -675,7 +686,7 @@ void UDoom98ViewModel::Build(const FString& WeaponSprite)
 			Skin->SetScalarParameterValue(TEXT("UseSkin"), Baked ? 1.f : 0.f);
 			IdleAnim = Idle;
 			FireAnim = Fire;
-			BuildHands(Mesh);
+			BuildHands(Mesh, Name == TEXT("ViewFist"));
 			Rigged->PlayAnimation(IdleAnim, true);
 			Playing = TEXT("Idle");
 			LastFlash = 0;

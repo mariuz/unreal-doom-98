@@ -1083,6 +1083,13 @@ script's hands are drawn.
 
 ![Unreal's hands on the nine weapons](docs/screenshot-98-unreal-hands.png)
 
+M27 (`feature/r98-m27`): a hand in view on the two guns that hid theirs. The chaingun and the BFG
+are wide enough to cover a hand under them, so each has an upright grip out on its left for the
+left hand. Unreal's hands on the fists are wound with cloth from the wrist to the knuckles, drawn
+by the skin material (the modelled wraps fit only the art script's hands).
+
+![The chaingun's and the BFG's side grips, the wrapped fists](docs/screenshot-98-side-grips.png)
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

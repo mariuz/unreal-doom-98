@@ -1025,6 +1025,10 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 		UMaterialExpressionCollectionParameter* Fixed = Global(M, MPC, -600, 400, TEXT("FixedColormap"));
 		UMaterialExpressionCustom* Out = Custom(M, -250, 0, TEXT("Doom98Model"), FString(bSkin
 			? TEXT("float facing = dot(normalize(N), normalize(float3(-0.3, -0.35, 0.89))) * 0.5 + 0.5;\nfloat3 own = UseSkin > 0.5 ? SkinRGB : pow(VC.rgb, 2.2);\n"
+				// cloth wound round a hand (Unreal's hands on '98's fists, Doom98ViewModel.h): drawn, from the wrist
+				// to short of the knuckles, in the hand's own space before its bones move it; each turn's edge a little darker
+				"if (WrapOn > 0.5) { float t = dot(P - WrapAt, WrapAlong); float turn98 = frac(t * 0.55 + P.x * 0.2);\n"
+				"  own = lerp(own, float3(0.35, 0.28, 0.165) * (0.7 + 0.3 * smoothstep(0.0, 0.16, turn98)), step(t, WrapTo)); }\n"
 				// what has no colour of its own is steel: it takes a highlight from the lamp, skin and cloth a trace of one
 				"float steel = 1.0 - saturate((max(own.r, max(own.g, own.b)) - min(own.r, min(own.g, own.b))) * 7.0);\n"
 				"float3 half98 = normalize(normalize(float3(-0.3, -0.35, 0.89)) + normalize(V));\n"
@@ -1032,8 +1036,25 @@ return Modern > 0.5 ? sky * 0.5 : sky;)"), CMOT_Float3,
 				"float3 c = lerp(own * 2.5, own * Light.rgb * (0.3 + 0.7 * facing * facing) + Light.rgb * shine, saturate(VCA));\n") // alpha 0: a face that glows (a muzzle flash)
 			: TEXT("float3 c = VC.rgb * Light.rgb;\n")) + TEXT(
 			"if (Fixed > 31.5) { float g = 1.0 - dot(pow(saturate(c), 1.0/2.2), float3(0.299,0.587,0.114)); return pow(saturate(g), 2.2).xxx; }\n"
-			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin"), TEXT("V") });
+			"return c;"), CMOT_Float3, { TEXT("VC"), TEXT("Light"), TEXT("Fixed"), TEXT("N"), TEXT("VCA"), TEXT("SkinRGB"), TEXT("UseSkin"), TEXT("V"),
+			TEXT("P"), TEXT("WrapAt"), TEXT("WrapAlong"), TEXT("WrapOn"), TEXT("WrapTo") });
 		WireIndex(VC, 0, Out, TEXT("VC"));
+		{
+			// where a hand's wrapping starts and which way it runs (off unless a component turns it on)
+			UMaterialExpressionVertexInterpolator* Rest = Expr<UMaterialExpressionVertexInterpolator>(M, -500, 1200);
+			Rest->Input.Connect(0, Expr<UMaterialExpressionPreSkinnedPosition>(M, -700, 1200));
+			WireIndex(Rest, 0, Out, TEXT("P"));
+			UMaterialExpressionVectorParameter* WrapAt = Expr<UMaterialExpressionVectorParameter>(M, -600, 1300);
+			WrapAt->ParameterName = TEXT("WrapAt");
+			WrapAt->DefaultValue = FLinearColor(0, 0, 0, 0);
+			WireIndex(WrapAt, 0, Out, TEXT("WrapAt"));
+			UMaterialExpressionVectorParameter* WrapAlong = Expr<UMaterialExpressionVectorParameter>(M, -600, 1500);
+			WrapAlong->ParameterName = TEXT("WrapAlong");
+			WrapAlong->DefaultValue = FLinearColor(0, 1, 0, 0);
+			WireIndex(WrapAlong, 0, Out, TEXT("WrapAlong"));
+			Wire(Scalar(M, -600, 1700, TEXT("WrapOn"), 0.f), TEXT(""), Out, TEXT("WrapOn"));
+			Wire(Scalar(M, -600, 1800, TEXT("WrapTo"), 0.f), TEXT(""), Out, TEXT("WrapTo"));
+		}
 		WireIndex(Expr<UMaterialExpressionCameraVectorWS>(M, -600, 1000), 0, Out, TEXT("V"));
 		{
 			// the model's baked texture (Tools/Art98/make_models.py), when the component gives one

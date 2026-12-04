@@ -413,6 +413,28 @@ detail, light and the Lumen option is the modernisation; no map is to be redesig
     looking; `LogDoomRender Verbose` prints each hand's directions.
   ![Unreal's hands on the nine weapons](screenshot-98-unreal-hands.png)
 
+## M27: a hand in view on every gun, cloth on Unreal's fists
+
+M26 left two things open, both found by looking at the game.
+
+* **The chaingun and the BFG showed no hand**, of either kind: both hands were under the gun (the
+  grip and a fore-end below the barrels), and from the eye a body that wide covers them. A hand on
+  the carrying handle on top was tried first and dropped: the handle is near the eye's own height,
+  and the forearm reaching it crossed the middle of the view. Each now has an upright, ribbed grip
+  out on its left, on an arm off the body (`side_grip=` on `view_gun`), which the left hand holds
+  low in the view. The fore-end is not built on a gun with a side grip.
+* **Unreal's fists were bare**: the cloth and the knuckle bar are modelled round the art script's
+  hand and hidden with it. The cloth is now drawn on Unreal's hand by `M_Doom98Skin` (`WrapOn`,
+  `WrapAt`, `WrapAlong`, `WrapTo`): from the wrist to a finger's width short of the knuckles,
+  measured in the hand's own space before its bones move it, each turn's edge a little darker.
+  `BuildHands(Mesh, bWrapped)` turns it on for the fists only. The steel bar over the knuckles is
+  still only on the art script's hand.
+
+![The chaingun's and the BFG's side grips, the wrapped fists](screenshot-98-side-grips.png)
+
+The wrapping is off by default, so every other user of the material (monsters, weapons, things)
+draws as before; the '98 screenshot test, which uses the art script's hands, checks that.
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -736,7 +758,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     part by part; steel that shines. The owner also decided the maps' layouts stay as Doom's.
 26. **M26** (done, the owner's asks): the fist and the chainsaw rebuilt; Unreal's own hands on
     every weapon.
-27. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+27. **M27** (done): side grips that bring a hand into view on the chaingun and the BFG; cloth
+    drawn on Unreal's fists.
+28. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

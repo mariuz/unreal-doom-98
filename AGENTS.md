@@ -258,7 +258,13 @@ Tools/run_tests.bat DoomUE
   filled by `Tools\copy_unreal_hands.bat`. Never commit it. The game must work without it (the
   model's own hands), and the automation tests never use it (`GIsAutomationTesting` in
   `UDoom98ViewModel::BuildHands`), so the approved pictures don't depend on it. A new hand-held
-  model calls `hand(..., axis=<the way what is held runs>)`; the rest follows.
+  model calls `hand(..., axis=<the way what is held runs>)`; the rest follows. Look at a new
+  weapon in the game with both kinds of hand (`-autoweapon=`, `-ownhands`): a wide body hides a
+  hand under it (the chaingun and the BFG have `side_grip=` for that), and a hand near the eye's
+  height puts a forearm across the view. What is modelled round the art script's hand (the fists'
+  cloth) doesn't fit Unreal's: draw it in `M_Doom98Skin` instead (`WrapOn`).
+* **`-run=DoomContent -models98` can hang after its work is done** (seen once, ten minutes in
+  shutdown): its log's last lines are plugins unloading. Kill that commandlet, your own, and go on.
 * **A new weapon in the hand is a row in `VIEWS`** (`make_models.py`: bones `root`, `gun`, `mover`,
   `flash`, each with at least one vertex; actions `Idle` and `Fire`) and its sprite in
   `UDoom98ViewModel::ModelFor`; build with `-- --views --only <Name>`.
@@ -374,6 +380,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M27, side grips for the chaingun and the BFG (`side_grip=`), cloth drawn on Unreal's fists (`WrapOn` in `M_Doom98Skin`);
   * '98 M26, the fist and the chainsaw rebuilt; Unreal's hands on the weapons (`BuildHands`, `Tools/copy_unreal_hands.bat`);
   * '98 M25, the other five guns' own parts (`extras=` on `view_gun`: `chaingun_extras`, `bfg_extras`...);
   * '98 M24, the shotgun and the pistol rebuilt (`shotgun_mesh`, `pistol_mesh`, `-- --two`), steel's highlight in `M_Doom98Skin`;
