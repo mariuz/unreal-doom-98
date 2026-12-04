@@ -489,6 +489,32 @@ streaks; what has a colour of its own (skin, wood, paint, lights) is left alone.
 Not done: the monsters' animation is as it was, the hide's detail is a pattern and not a
 sculpt, and only the former human has been looked at in the game (the others in Blender).
 
+## M29: a research lab's colours
+
+The owner's ask: "use the Half Life / Portal look and feel (and colors)". Taken as a palette and a
+mood, a clean research facility, not as content: no logo, sign, texture or character of either
+game is used.
+
+| What | Was | Now |
+|---|---|---|
+| The readout (HUD numbers, bracket, weapon row), the face's outline | green | a hazard suit's amber (0.9, 0.4, 0.02) |
+| Walls (role 0), their ribbed kind (6) | blue-grey steel | pale concrete and panel grey |
+| Floors (5) | dark | grey; ceilings lighter grey |
+| Wood (2) | brown | charcoal |
+| Crates and padding (4) | brown | off-white padded panels |
+| Railings, floor stripes | safety yellow | warning orange |
+| Consoles' screens | green and blue | orange and blue |
+| The front end's type | cream | pale grey (the menu's blood stays red) |
+
+All of it is in `Surface98HLSL` (`DoomContentMaterials.cpp`) and the two palettes at the top of
+the HUD and front-end drawing in `Doom98FrontEnd.cpp`; the colour names there (`Green`, `Red`)
+are the roles they had, kept so that the code reads as before.
+
+![The lab palette](screenshot-98-lab.png)
+
+Not done: lighting is as it was (the facility's bright, even light would want the light sheet
+retuned), the sky is Doom's, and the monsters keep M28's finish.
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -816,7 +842,9 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     drawn on Unreal's fists.
 28. **M28** (done, the owner's ask): a more realistic head; monsters rounded into flesh; a dark,
     wet, hard-lit finish for monsters and weapons.
-29. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+29. **M29** (done, the owner's ask): a research lab's colours: an amber readout, pale concrete,
+    charcoal, white panels, warning orange.
+30. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

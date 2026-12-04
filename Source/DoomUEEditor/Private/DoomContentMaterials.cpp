@@ -157,20 +157,20 @@ if (L98 > 0.5 && Role98 > 0.5)
 		st = float2(dot(mp.xy, along), mp.z);
 	}
 	float2 cell = float2(64.0, 128.0);
-	float3 base = float3(0.19, 0.205, 0.22);
+	float3 base = float3(0.33, 0.33, 0.315); // (the palette: a research lab's. Pale concrete and panels, charcoal, white, orange for what warns)
 	float bolts = 1.0, padded = 0.0, bevel = 0.22;
 	if (Role98 > 4.5)
 	{
 		cell = float2(64.0, 64.0); bolts = 0.0;
-		base = sn.z > 0.0 ? float3(0.1, 0.1, 0.105) : float3(0.15, 0.16, 0.17);
+		base = sn.z > 0.0 ? float3(0.115, 0.12, 0.125) : float3(0.27, 0.275, 0.27);
 		bevel = 0.1;
 	}
-	else if (Role98 > 3.5) { cell = float2(64.0, 64.0); base = float3(0.27, 0.155, 0.045); bolts = 0.0; padded = 1.0; }
-	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.17, 0.165, 0.155); bolts = 0.0; bevel = 0.12; }
-	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.21, 0.125, 0.04); }
+	else if (Role98 > 3.5) { cell = float2(64.0, 64.0); base = float3(0.5, 0.5, 0.475); bolts = 0.0; padded = 1.0; }
+	else if (Role98 > 2.5) { cell = float2(64.0, 32.0); base = float3(0.24, 0.23, 0.21); bolts = 0.0; bevel = 0.12; }
+	else if (Role98 > 1.5) { cell = float2(32.0, 64.0); base = float3(0.075, 0.08, 0.088); }
 	float ribbed = 0.0, rocky = 0.0;
 	if (Role98 > 6.5 && Role98 < 7.5) { rocky = 1.0; bolts = 0.0; bevel = 0.0; cell = float2(96.0, 96.0); base = float3(0.105, 0.085, 0.065) * Tint98; }
-	else if (Role98 > 5.5 && Role98 < 6.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.13, 0.145, 0.165); }
+	else if (Role98 > 5.5 && Role98 < 6.5) { ribbed = 1.0; bolts = 1.0; cell = float2(64.0, 128.0); base = float3(0.2, 0.205, 0.2); }
 	float2 q = st / cell;
 	if (Role98 > 2.5 && Role98 < 3.5) q.x += 0.5 * fmod(abs(floor(q.y)), 2.0);
 	float2 id = floor(q);
@@ -256,7 +256,7 @@ if (L98 > 0.5 && Role98 > 0.5)
 	{
 		// a floor: a yellow line along every fourth row of plates
 		float row = fmod(abs(id.y), 4.0);
-		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.5, 0.33, 0.02), 0.75 * fade);
+		if (row < 0.5 && f.y > 0.44 && f.y < 0.56) col = lerp(col, float3(0.62, 0.23, 0.015), 0.75 * fade);
 	}
 	if (Role98 > 7.5)
 	{
@@ -321,7 +321,7 @@ if (L98 > 0.5 && Role98 > 0.5)
 				float row = floor(cf.y * 7.0);
 				float typed = step(0.4, frac(cf.y * 7.0)) * step(cf.x, 0.2 + 0.6 * frac(ch * 13.0 + row * 0.31));
 				float blink = 0.75 + 0.25 * sin(t98 * (2.0 + ch * 5.0) + ch * 40.0);
-				float3 screen = ch > 0.75 ? float3(0.1, 0.8, 0.25) : float3(0.08, 0.4, 0.95);
+				float3 screen = ch > 0.75 ? float3(0.95, 0.42, 0.04) : float3(0.08, 0.45, 0.95);
 				glow98 = screen * inside * (0.12 + 0.75 * typed * fade) * blink;
 				col = lerp(col, float3(0.005, 0.01, 0.02), inside);
 			}
@@ -337,12 +337,12 @@ if (L98 > 0.5 && Role98 > 0.5)
 	}
 	if (Mark > 0.25 && Mark < 0.75)
 	{
-		col = float3(0.55, 0.36, 0.02); // safety yellow: a railing
+		col = float3(0.7, 0.26, 0.015); // warning orange: a railing
 	}
 	if (Mark > 0.75)
 	{
 		// a door's lintel: hazard stripes
-		col = frac((st.x + st.y) / 14.0) < 0.5 ? float3(0.5, 0.31, 0.02) : float3(0.015, 0.015, 0.015);
+		col = frac((st.x + st.y) / 14.0) < 0.5 ? float3(0.62, 0.23, 0.015) : float3(0.015, 0.015, 0.015);
 		col *= lerp(0.6, 1.0, smoothstep(0.6, 1.6, min(abs(frac(st.y / 10.0) - 0.5) * 10.0, 5.0)));
 	}
 	c = col;
@@ -1167,7 +1167,7 @@ float wrap = saturate(nl * 0.6 + 0.4);
 float3 c = base * (0.14 + 1.0 * wrap * wrap);
 c += base * float3(0.55, 0.09, 0.05) * saturate(1.0 - abs(nl * 1.8 - 0.1)) * 0.35 * VCA; // light through the skin
 float rim = pow(1.0 - saturate(dot(n, v)), 3.0);
-c += float3(0.09, 0.2, 0.025) * rim * 0.7;
+c += float3(0.24, 0.11, 0.008) * rim * 0.7;
 float nh = saturate(dot(n, normalize(lamp + v)));
 c += pow(nh, 40.0) * (0.04 + 0.45 * b); // wet blood shines
 c += pow(nh, 14.0) * 0.07 * VCA + pow(nh, 120.0) * 0.9 * (1.0 - VCA); // skin has oil on it; eyes and teeth are wet

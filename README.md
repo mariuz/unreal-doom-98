@@ -1108,6 +1108,14 @@ designs stay this project's own.
 |---|---|
 | ![A former human and the shotgun](docs/screenshot-98-m28-game.png) | ![Six of the monsters](docs/screenshot-98-bestiary-2.png) |
 
+M29 (`feature/r98-m29`, the owner's ask: the colours and feel of a research-lab shooter). The
+palette is taken as a direction, no logo, sign or texture of any game is used: the readout and the
+face's outline are a hazard suit's amber instead of green; walls are pale concrete and panels,
+floors grey, the brown wood charcoal, crates' brown off-white padded panels; railings and floor
+stripes warning orange; consoles orange and blue.
+
+![The lab palette](docs/screenshot-98-lab.png)
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

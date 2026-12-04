@@ -24,10 +24,12 @@ namespace Doom98FrontEndImpl
 {
 	// the print's colours: dark paper, one red ink, one cream ink
 	const FColor PaperInk(20, 17, 16), RedInk(150, 24, 18), CreamInk(214, 200, 170);
-	const FLinearColor Cream(0.66f, 0.57f, 0.40f, 1.f);
-	const FLinearColor Dim(0.22f, 0.20f, 0.17f, 1.f);
-	const FLinearColor Red(0.36f, 0.012f, 0.008f, 1.f);
-	const FLinearColor BrightRed(0.75f, 0.03f, 0.02f, 1.f);
+	// (the front end's inks: pale type, and a suit readout's amber and orange where the reds were;
+	// the names are the roles they had)
+	const FLinearColor Cream(0.72f, 0.69f, 0.62f, 1.f);
+	const FLinearColor Dim(0.2f, 0.2f, 0.2f, 1.f);
+	const FLinearColor Red(0.42f, 0.15f, 0.008f, 1.f);
+	const FLinearColor BrightRed(0.9f, 0.36f, 0.02f, 1.f);
 	const FLinearColor Paper(0.007f, 0.006f, 0.005f, 1.f);
 
 	float Hash(int32 X, int32 Y)
@@ -378,8 +380,9 @@ void Doom98::DrawStatusBar(ADoomHUD& HUD, const FHudFrame& Frame, ADoomPlayer& P
 		return;
 	}
 	// an overlay on the view, not a bar: green type, the portrait in a corner bracket
-	const FLinearColor Green(0.30f, 0.62f, 0.06f, 1.f);
-	const FLinearColor Faint(0.30f, 0.62f, 0.06f, 0.42f);
+	// (the readout: amber, as a hazard suit's is; the name is the colour it had)
+	const FLinearColor Green(0.9f, 0.4f, 0.02f, 1.f);
+	const FLinearColor Faint(0.9f, 0.4f, 0.02f, 0.42f);
 	const FLinearColor Shade(0.f, 0.f, 0.f, 0.6f);
 	const float SX = Frame.SX, SY = Frame.SY;
 	auto FX = [&](float X) { return Frame.OX + X * SX; };
