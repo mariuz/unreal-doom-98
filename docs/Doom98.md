@@ -515,6 +515,26 @@ are the roles they had, kept so that the code reads as before.
 Not done: lighting is as it was (the facility's bright, even light would want the light sheet
 retuned), the sky is Doom's, and the monsters keep M28's finish.
 
+## M30: the monsters in natural shapes
+
+The owner asked why the monsters had become rounded (M28), chose blocky, then asked for shapes
+closer to normal. The default (`SHAPE` in `make_models.py`) is now `natural`: a limb of flesh is a
+cylinder of 12 sides with its ends bevelled round, a block of flesh has its edges bevelled
+(about a quarter of its least size, three segments); the masses under a bare hide are not added
+and nothing is subdivided. What is made (`MADE` colours, the `gun` bone, `cone`) keeps its edges.
+A humanoid is 4,000 to 5,800 triangles.
+
+| Switch | Shapes |
+|---|---|
+| (none) | natural: round limbs, softened blocks |
+| `--blocky` | boxes and prisms, as before M28 |
+| `--rounded` | M28's: blocks subdivided into cushions, the masses under a bare hide |
+
+The finish from M28 (`Bump`, `Gloss`, `Lift` in `M_Doom98Skin`) is kept: it is a material, not
+a shape.
+
+![The monsters in natural shapes](screenshot-98-bestiary-3.png)
+
 ## Against the reference, as a whole
 
 Arvy's four pictures (the post linked at the top; none of the art is copied here) were looked at
@@ -844,7 +864,8 @@ UMAPINFO) or set per map in a data asset; the rest follows from texture roles.
     wet, hard-lit finish for monsters and weapons.
 29. **M29** (done, the owner's ask): a research lab's colours: an amber readout, pale concrete,
     charcoal, white panels, warning orange.
-30. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
+30. **M30** (done, the owner's choice): the monsters in natural shapes (`--blocky`, `--rounded` keep the others).
+31. **Next, in the new direction**: the other monsters and weapons; animation blueprints and
    blending; lit materials and real lights where the classic pipeline's unlit ones hold the models
    back.
 

@@ -1116,6 +1116,13 @@ stripes warning orange; consoles orange and blue.
 
 ![The lab palette](docs/screenshot-98-lab.png)
 
+M30 (`feature/r98-m30`, the owner's choice): the monsters in plain, natural shapes, neither
+M28's rounded muscle nor the old boxes: limbs are smooth tapered cylinders with rounded ends,
+blocks have softened edges, nothing bulges. `--blocky` and `--rounded` in the art script keep the
+other two; the dark, wet finish stays.
+
+![The monsters in natural shapes](docs/screenshot-98-bestiary-3.png)
+
 Not done yet for '98 (the milestones in [docs/Doom98.md](docs/Doom98.md)):
 
 1. **The modern look, the rest**: signs for doors under low ceilings; '98 LIT measured on more

@@ -50,8 +50,14 @@ FLAME_CORE = (1.0, 0.96, 0.75)
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 parts = []
-# a monster's flesh is rounded as it is built (finish()): boxes and prisms become muscle. Not what is
-# made (guns, straps, teeth and claws) nor what is too small to round.
+# How a monster's flesh is shaped as it is built (finish(), limb()); what is made (guns, straps,
+# teeth and claws) and what is too small keep their edges whatever this is:
+#   natural (the default, the owner's choice in M30): limbs smooth tapered cylinders with rounded
+#           ends, blocks with softened edges; the plain shapes of a body, nothing bulging;
+#   --blocky: boxes and prisms, as before M28;
+#   --rounded: M28's, every block subdivided into a cushion, the masses under a bare hide added.
+SHAPE = 'rounded' if '--rounded' in sys.argv else 'blocky' if '--blocky' in sys.argv else 'natural'
+ROUNDED = SHAPE == 'rounded'
 ORGANIC = [False]
 MADE = set()
 
@@ -72,7 +78,28 @@ def finish(obj, color, bone, smooth=False, glow=False):
     obj.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     mesh = obj.data
-    if ORGANIC[0] and not glow and bone != 'gun' and tuple(color) not in MADE and max(obj.dimensions) > 0.075 and min(obj.dimensions) > 0.03:
+    if flesh(color, bone, glow) and max(obj.dimensions) > 0.075 and min(obj.dimensions) > 0.03 and SHAPE == 'natural':
+        if len(mesh.vertices) <= 40:
+            # a block's edges and a limb's ends softened (a limb's sides are smooth already, from
+            # limb(): only the edges sharper than 40 degrees are cut)
+            soft = obj.modifiers.new('soft', 'BEVEL')
+            soft.width = min(obj.dimensions) * (0.28 if len(mesh.vertices) == 8 else 0.32)
+            soft.segments = 3
+            soft.limit_method = 'ANGLE'
+            soft.angle_limit = math.radians(40)
+            soft.harden_normals = False
+            bpy.ops.object.modifier_apply(modifier=soft.name)
+            mesh = obj.data
+            # a narrow end (a limb tapering to almost nothing) bevels into slivers the importer
+            # refuses (the pain elemental's): merged and dissolved away
+            tidy = bmesh.new()
+            tidy.from_mesh(mesh)
+            bmesh.ops.remove_doubles(tidy, verts=tidy.verts, dist=0.0005)
+            bmesh.ops.dissolve_degenerate(tidy, edges=tidy.edges, dist=0.0005)
+            tidy.to_mesh(mesh)
+            tidy.free()
+        smooth = True
+    elif flesh(color, bone, glow) and max(obj.dimensions) > 0.075 and min(obj.dimensions) > 0.03:
         if len(mesh.vertices) <= 20:
             # a box or a prism (a ball is round already). Rounding takes a good part of it away, and
             # the ends of a limb most, which would leave the joints open: grown first, about its middle
@@ -115,8 +142,15 @@ def box(center, size, color, bone, taper=1.0, rot=(0, 0, 0)):
     return finish(obj, color, bone)
 
 
+def flesh(color, bone, glow=False):
+    """Whether a part being built is a monster's flesh, to be shaped (SHAPE)."""
+    return ORGANIC[0] and not glow and bone != 'gun' and tuple(color) not in MADE
+
+
 def limb(p0, p1, r0, r1, color, bone, sides=6, smooth=True):
     """A tapered prism from p0 (radius r0) to p1 (radius r1)."""
+    if SHAPE == 'natural' and flesh(color, bone):
+        sides = max(sides, 12)                  # a limb is round
     p0, p1 = Vector(p0), Vector(p1)
     axis = p1 - p0
     bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=r0, radius2=r1, depth=axis.length, location=(p0 + p1) / 2)
@@ -319,7 +353,7 @@ def make(name, bones, build_mesh, animate, shots, camera, grim=False):
     clear_scene()
     HANDS.clear()
     MADE.update((STEEL, STEEL_LIGHT, STEEL_BRIGHT, WOOD, BORE, STRAP, GREEN_DARK))
-    ORGANIC[0] = grim
+    ORGANIC[0] = grim and SHAPE != 'blocky'
     try:
         build_mesh()
     finally:
@@ -828,7 +862,7 @@ def humanoid(w=1.0, bulk=1.0, head=1.0, hunch=0.0, skin=SKIN, cloth=FATIGUES, cl
             box((0, -0.015, 1.23), (hx(0.36), 0.22 * belly, 0.26), vest, 'spine', taper=1.2)
             box((hx(0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
             box((hx(-0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
-        if not vest:
+        if not vest and ORGANIC[0] and ROUNDED:
             # what is under a bare hide: chest, the belly's rows, the slope from neck to shoulder, the
             # knobs of the spine, and the big muscles of each limb
             ridge = lerp_color(skin, (0, 0, 0), 0.3)
