@@ -386,6 +386,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M29, a research lab's colours (amber readout, pale concrete, charcoal, warning orange; `Surface98HLSL`, `Doom98FrontEnd.cpp`);
   * '98 M28, a more realistic head, monsters rounded into flesh, the dark wet finish (`Bump`, `Gloss`, `Lift` in `M_Doom98Skin`);
   * '98 M27, side grips for the chaingun and the BFG (`side_grip=`), cloth drawn on Unreal's fists (`WrapOn` in `M_Doom98Skin`);
   * '98 M26, the fist and the chainsaw rebuilt; Unreal's hands on the weapons (`BuildHands`, `Tools/copy_unreal_hands.bat`);
