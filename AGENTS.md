@@ -263,9 +263,10 @@ Tools/run_tests.bat DoomUE
   hand under it (the chaingun and the BFG have `side_grip=` for that), and a hand near the eye's
   height puts a forearm across the view. What is modelled round the art script's hand (the fists'
   cloth) doesn't fit Unreal's: draw it in `M_Doom98Skin` instead (`WrapOn`).
-* **A monster's flesh is rounded as it is built** (`ORGANIC` in `make_models.py`): a new part
-  that must stay hard uses a colour in `MADE`, the `gun` bone or `cone`. Watch the triangle
-  count the script prints (about 7,000 for a humanoid). `M_Doom98Skin`'s `Bump` wants to be
+* **The monsters' shapes are the owner's choice** (M30): natural (round limbs, softened blocks),
+  not M28's bulging muscle and not boxes. Don't change it unasked; `--blocky` and `--rounded`
+  (`SHAPE` in `make_models.py`) keep the other two for a look. A part that must keep its edges
+  uses a colour in `MADE`, the `gun` bone or `cone`. `M_Doom98Skin`'s `Bump` wants to be
   small: at 1 it sparkled on monsters across a room. The '98 screenshot test shows the pistol and
   the face, so a change to either means approving new pictures for SM5 and SM6 (one `-sm5` run
   writes both `Incoming.png`).
@@ -386,6 +387,7 @@ Tools/run_tests.bat DoomUE
 ## Where things stand
 
 * **Done, newest first:**
+  * '98 M30, the monsters in natural shapes (`SHAPE` in `make_models.py`; `--blocky`, `--rounded`);
   * '98 M29, a research lab's colours (amber readout, pale concrete, charcoal, warning orange; `Surface98HLSL`, `Doom98FrontEnd.cpp`);
   * '98 M28, a more realistic head, monsters rounded into flesh, the dark wet finish (`Bump`, `Gloss`, `Lift` in `M_Doom98Skin`);
   * '98 M27, side grips for the chaingun and the BFG (`side_grip=`), cloth drawn on Unreal's fists (`WrapOn` in `M_Doom98Skin`);
