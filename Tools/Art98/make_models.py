@@ -50,6 +50,10 @@ FLAME_CORE = (1.0, 0.96, 0.75)
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 parts = []
+# a monster's flesh is rounded as it is built (finish()): boxes and prisms become muscle. Not what is
+# made (guns, straps, teeth and claws) nor what is too small to round.
+ORGANIC = [False]
+MADE = set()
 
 
 def clear_scene():
@@ -68,6 +72,25 @@ def finish(obj, color, bone, smooth=False, glow=False):
     obj.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     mesh = obj.data
+    if ORGANIC[0] and not glow and bone != 'gun' and tuple(color) not in MADE and max(obj.dimensions) > 0.075 and min(obj.dimensions) > 0.03:
+        if len(mesh.vertices) <= 20:
+            # a box or a prism (a ball is round already). Rounding takes a good part of it away, and
+            # the ends of a limb most, which would leave the joints open: grown first, about its middle
+            boxed = len(mesh.vertices) == 8
+            middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
+            for v in mesh.vertices:
+                v.co = middle + (v.co - middle) * (1.1 if boxed else 1.16)
+            if boxed:
+                # cut once before it is rounded: a cushion that keeps the block's shape, not a ball
+                cut = obj.modifiers.new('cut', 'SUBSURF')
+                cut.subdivision_type = 'SIMPLE'
+                cut.levels = 1
+                bpy.ops.object.modifier_apply(modifier=cut.name)
+            rounding = obj.modifiers.new('round', 'SUBSURF')
+            rounding.levels = 2 if not boxed and max(obj.dimensions) > 0.3 else 1
+            bpy.ops.object.modifier_apply(modifier=rounding.name)
+            mesh = obj.data
+        smooth = True
     attr = mesh.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
     for item in attr.data:
         item.color_srgb = (color[0], color[1], color[2], 0.0 if glow else 1.0)
@@ -272,6 +295,15 @@ def bake_skin(name, body, grim=False):
         grey = out[..., 0:1] * 0.3 + out[..., 1:2] * 0.59 + out[..., 2:3] * 0.11
         coarse = np.kron(np.random.default_rng(7).random((SKIN_SIZE // 16, SKIN_SIZE // 16, 1), dtype=np.float32), np.ones((16, 16, 1), dtype=np.float32))
         out[..., 0:3] = np.clip((out[..., 0:3] * 0.6 + grey * 0.4) * 0.6 * (0.35 + 0.65 * shade ** 2) * (0.8 + 0.4 * coarse), 0.0, 1.0)
+    if name.startswith('View'):
+        # a weapon in the hand: its metal dark and a little blue, as gunmetal is, worn paler in
+        # streaks; what has a colour of its own (skin, wood, paint, lights) is left alone
+        spread = out[..., 0:3].max(axis=2, keepdims=True) - out[..., 0:3].min(axis=2, keepdims=True)
+        metal = np.clip(1.0 - spread * 7.0, 0.0, 1.0)
+        streak = np.kron(np.random.default_rng(31).random((SKIN_SIZE // 4, SKIN_SIZE // 32, 1), dtype=np.float32), np.ones((4, 32, 1), dtype=np.float32))
+        worn = np.clip((streak - 0.82) * 5.0, 0.0, 1.0) * shade
+        gunmetal = out[..., 0:3] * np.array([0.7, 0.75, 0.84], dtype=np.float32) * (0.85 + 0.6 * worn)
+        out[..., 0:3] = np.clip(out[..., 0:3] * (1.0 - metal) + gunmetal * metal, 0.0, 1.0)
     out[..., 3] = 1.0
     skin = bpy.data.images.new(name + '_skin', SKIN_SIZE, SKIN_SIZE, alpha=False)
     skin.pixels = out.reshape(-1).tolist()
@@ -286,7 +318,12 @@ def make(name, bones, build_mesh, animate, shots, camera, grim=False):
     """One model: mesh, armature, actions, FBX; and its preview pictures when asked."""
     clear_scene()
     HANDS.clear()
-    build_mesh()
+    MADE.update((STEEL, STEEL_LIGHT, STEEL_BRIGHT, WOOD, BORE, STRAP, GREEN_DARK))
+    ORGANIC[0] = grim
+    try:
+        build_mesh()
+    finally:
+        ORGANIC[0] = False
     body = join(name)
     bake_skin(name, body, grim)
     if HANDS:
@@ -730,7 +767,11 @@ def glow_box(center, size, color, bone):
 
 
 def cone(p0, p1, r0, color, bone, sides=5):
-    return limb(p0, p1, r0, 0.004, color, bone, sides=sides, smooth=False)
+    was, ORGANIC[0] = ORGANIC[0], False        # horns, claws and teeth stay sharp
+    try:
+        return limb(p0, p1, r0, 0.004, color, bone, sides=sides, smooth=False)
+    finally:
+        ORGANIC[0] = was
 
 
 def humanoid(w=1.0, bulk=1.0, head=1.0, hunch=0.0, skin=SKIN, cloth=FATIGUES, cloth2=FATIGUES_DARK, vest=None, boots=BOOT, hair=None,
@@ -775,6 +816,10 @@ def humanoid(w=1.0, bulk=1.0, head=1.0, hunch=0.0, skin=SKIN, cloth=FATIGUES, cl
                 box((hx(sx * 0.2), 0.06, 1.5), (0.1, 0.22, 0.1), STEEL, 'spine')
                 limb((hx(sx * 0.2), -0.05, 1.5), (hx(sx * 0.2), -0.12, 1.5), 0.03, 0.03, BORE, 'spine', sides=6)
         box((0, 0, 0.92), (hx(0.33), 0.20 * belly, 0.16), cloth2, 'pelvis')
+        if ORGANIC[0]:
+            for sx in (1, -1):                                                                  # the hips, so that the legs hang from something
+                ball((hx(sx * 0.1), 0, 0.89), (0.105 * bulk, 0.11 * bulk, 0.1 * bulk), cloth2, 'pelvis', subdivisions=1)
+            ball((0, 0, 1.04), (hx(0.16), 0.105 * belly, 0.09), cloth if vest else skin, 'spine', subdivisions=1)   # and the waist
         box((0, 0, 1.01), (hx(0.35), 0.22 * belly, 0.05), STRAP if vest else cloth2, 'pelvis')
         box((0, 0, 1.20), (hx(0.34), 0.20 * belly, 0.36), cloth if vest else skin, 'spine', taper=1.22)
         if belly > 1.2:
@@ -783,6 +828,27 @@ def humanoid(w=1.0, bulk=1.0, head=1.0, hunch=0.0, skin=SKIN, cloth=FATIGUES, cl
             box((0, -0.015, 1.23), (hx(0.36), 0.22 * belly, 0.26), vest, 'spine', taper=1.2)
             box((hx(0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
             box((hx(-0.09), -0.125 * belly, 1.16), (0.09, 0.03, 0.09), STRAP, 'spine')
+        if not vest:
+            # what is under a bare hide: chest, the belly's rows, the slope from neck to shoulder, the
+            # knobs of the spine, and the big muscles of each limb
+            ridge = lerp_color(skin, (0, 0, 0), 0.3)
+            for sx in (1, -1):
+                ball((hx(sx * 0.085), -0.085 * belly, 1.29), (hx(0.1), 0.065, 0.08), skin, 'spine')
+                ball((hx(sx * 0.11), 0.035, 1.4), (hx(0.1), 0.075, 0.055), skin, 'spine')
+                ball((hx(sx * 0.1), 0.09 * belly, 1.26), (hx(0.085), 0.05, 0.1), skin, 'spine')        # the shoulder blades
+                if belly <= 1.2:
+                    for row in range(3):
+                        ball((hx(sx * 0.045), -0.098 * belly, 1.175 - row * 0.058), (0.042, 0.032, 0.027), skin, 'spine', subdivisions=1)
+                side = 'l' if sx == 1 else 'r'
+                ball((hx(sx * 0.235), -0.02, 1.24), (0.06 * bulk, 0.065 * bulk, 0.1 * bulk), skin, 'upperarm_' + side)
+                ball((hx(sx * 0.105), -0.035, 0.7), (0.09 * bulk, 0.095 * bulk, 0.16 * bulk), cloth, 'thigh_' + side)
+                ball((hx(sx * 0.11), 0.04, 0.36), (0.065 * bulk, 0.075 * bulk, 0.12 * bulk), cloth2, 'shin_' + side)
+                ball((hx(sx * 0.11), -0.05, 0.5), (0.05 * bulk, 0.05 * bulk, 0.05 * bulk), ridge, 'shin_' + side, subdivisions=1)   # the knee
+            for i in range(6):
+                ball((0, 0.105 * belly, 1.02 + i * 0.07), (0.024, 0.032, 0.027), ridge, 'spine', subdivisions=1)
+            ball(hp(0, -0.075, 1.615), (0.1 * head, 0.045 * head, 0.03 * head), ridge, 'head', subdivisions=1)                       # a heavy brow
+            for sx in (1, -1):
+                ball(hp(sx * 0.07, -0.06, 1.545), (0.035 * head, 0.045 * head, 0.035 * head), skin, 'head', subdivisions=1)          # cheekbones
         limb((0, 0, 1.38), (0, 0, 1.46), 0.06 * bulk, 0.055 * bulk, skin, 'spine')
         ball(hp(0, 0, 1.56), (0.095 * head, 0.105 * head, 0.12 * head), skin, 'head')
         box(hp(0, -0.02, 1.485), (0.13 * head, 0.13 * head, 0.07 * head), skin, 'head', taper=1.15)
