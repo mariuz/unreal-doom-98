@@ -1703,10 +1703,13 @@ def view_idle(arm, sway=1.0):
 
 def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels=((0, 0.012, 0.011),), barrel_len=0.2, barrel_color=STEEL_BRIGHT,
              moving='none', stock=True, left_hand=True, flame=0.08, glow=None, muzzle_glow=None, strips=None,
-             kick=10.0, back=0.04, frames=16, origin=VG, extras=None):
+             kick=10.0, back=0.04, frames=16, origin=VG, extras=None, side_grip=None):
     """barrels: (across, up, radius) each. moving: 'spin' (the barrels turn, a chaingun), 'break' (they
     drop open and shut, a double barrel), 'none'. muzzle_glow: a ball of light in place of a flame.
-    extras: what makes this weapon itself, built after the rest: extras(origin, body, muzzle, bone_of_barrels)."""
+    extras: what makes this weapon itself, built after the rest: extras(origin, body, muzzle, bone_of_barrels).
+    side_grip: (across, where its arm leaves the body, where the grip is), from the origin: an upright
+    grip out on the left for the left hand, in view, in place of a fore-end under the barrels (where
+    a wide gun hides the hand)."""
     muzzle = body[1] / 2 + barrel_len
 
     def mesh():
@@ -1736,7 +1739,16 @@ def view_gun(body=(0.04, 0.2, 0.06), body_color=STEEL, trim=STEEL_LIGHT, barrels
         if stock:
             rbox(at(origin, (0, body[1] / 2 + 0.11, -0.04)), (0.03, 0.2, 0.065), GREEN, 'gun', rot=(0.2, 0, 0), round_=0.4)
         hand(at(origin, (0, body[1] * 0.3, -body[2] * 0.95)), (-0.2, 0.2, -0.42), 'gun', fingers_side=1, axis=(0, 0.24, 1))
-        if left_hand:
+        if left_hand and side_grip:
+            across, mount, forward = side_grip
+            rbox(at(origin, ((body[0] / 2 + across) / 2, mount, 0.02)), (across - body[0] / 2 + 0.02, 0.022, 0.016), STEEL, 'gun', round_=0.3)   # its arm off the body
+            if abs(forward - mount) > 0.02:
+                rbox(at(origin, (across, (mount + forward) / 2, 0.02)), (0.02, abs(forward - mount) + 0.02, 0.016), STEEL, 'gun', round_=0.3)
+            rbox(at(origin, (across, forward, -0.03)), (0.028, 0.034, 0.104), GREEN_DARK, 'gun', round_=0.4)                                      # the grip
+            for i in range(4):
+                box(at(origin, (across, forward, -0.062 + i * 0.021)), (0.0295, 0.0355, 0.004), BORE, 'gun')                                      # ribbed
+            hand(at(origin, (across, forward, -0.03)), (0.3, 0.0, -0.42), 'gun', fingers_side=-1)
+        elif left_hand:
             rbox(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45)), (0.034, 0.11, 0.03), GREEN_DARK, 'gun', round_=0.45)     # the fore-end it holds
             hand(at(origin, (0, -body[1] / 2 - 0.06, -body[2] * 0.45 - 0.035)), (0.24, -0.02, -0.4), 'gun', fingers_side=-1, axis=(0, 1, 0))
         centre = at(origin, (0, -muzzle - 0.01, 0.012))
@@ -1955,14 +1967,15 @@ VIEWS = {
                                  moving='break', flame=0.11, kick=18.0, back=0.07, frames=46, extras=ssg_extras),
     'ViewChaingun': view_gun(body=(0.06, 0.2, 0.075), body_color=STEEL, barrels=((0.014, 0.014, 0.007), (-0.014, 0.014, 0.007), (0.014, -0.014, 0.007), (-0.014, -0.014, 0.007),
                                                                                 (0, 0.02, 0.007), (0, -0.02, 0.007)),
-                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4, extras=chaingun_extras),
+                             barrel_len=0.22, barrel_color=STEEL_LIGHT, moving='spin', stock=False, flame=0.07, kick=2.5, back=0.012, frames=4, extras=chaingun_extras,
+                             side_grip=(0.078, -0.085, -0.16)),
     'ViewRocketLauncher': view_gun(body=(0.075, 0.3, 0.08), body_color=GREEN, trim=GREEN_DARK, barrels=((0, 0.0, 0.034),), barrel_len=0.16, barrel_color=STEEL,
                                    stock=False, flame=0.1, kick=9.0, back=0.06, frames=16, extras=rocket_extras),
     'ViewPlasma': view_gun(body=(0.07, 0.24, 0.08), body_color=(0.3, 0.32, 0.36), barrels=((0, 0.0, 0.026),), barrel_len=0.1, barrel_color=STEEL,
                            stock=False, flame=0.035, muzzle_glow=(0.3, 0.6, 1.0), strips=(0.25, 0.6, 1.0), kick=2.0, back=0.01, frames=3, extras=plasma_extras),
     'ViewBFG': view_gun(body=(0.11, 0.3, 0.11), body_color=(0.34, 0.36, 0.38), barrels=((0, 0.0, 0.045),), barrel_len=0.1, barrel_color=STEEL,
                         stock=False, flame=0.09, muzzle_glow=(0.3, 1.0, 0.3), strips=(0.3, 1.0, 0.25), kick=14.0, back=0.08, frames=20,
-                        origin=(-0.11, -0.26, -0.13), extras=bfg_extras),
+                        origin=(-0.11, -0.26, -0.13), extras=bfg_extras, side_grip=(0.104, -0.125, -0.125)),
 }
 
 only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
